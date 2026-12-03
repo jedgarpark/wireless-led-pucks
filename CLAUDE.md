@@ -49,3 +49,5 @@ Lighting console ──► SHoW Baby (wireless DMX, City Theatrical) set as rece
 - `reference/juggling-balls-espnow-bridge.py` — earlier CircuitPython ESP-NOW bridge, for reference only.
 
 Live plan doc: https://claude.ai/artifact/LjKdZPBV5xyujstVkCHfB1
+
+Repo: https://github.com/jedgarpark/wireless-led-pucks (private, branch `main`)
