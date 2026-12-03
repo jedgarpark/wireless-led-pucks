@@ -49,6 +49,10 @@ constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, acc
   constexpr int SHOW_PIXEL_PIN = 6;              // external NeoPixel on TX/D6
   constexpr int STATUS_PIXEL_POWER = 12;         // variant.cpp: D12 = on-board NeoPixel power
   #define STATUS_ON_PIXEL 1
+#elif defined(ARDUINO_ADAFRUIT_QTPY_RP2040)
+  constexpr int SHOW_PIXEL_PIN = 20;             // external NeoPixel on the TX pad (GPIO20), same spot as the M0
+  constexpr int STATUS_PIXEL_POWER = NEOPIXEL_POWER;   // GPIO11 = on-board NeoPixel power
+  #define STATUS_ON_PIXEL 1
 #else
   constexpr int SHOW_PIXEL_PIN = PIN_NEOPIXEL;   // Feather: on-board NeoPixel is the show light for now
 #endif

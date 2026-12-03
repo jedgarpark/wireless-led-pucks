@@ -37,9 +37,13 @@ Do these in order; each step isolates one new piece.
 - Full-length run of the brightest cues, puck sewn into a costume.
 - **Pass:** skin-side surface stays below ~40–43 °C.
 
+## 8. Firmware update over the air (planned feature)
+- Bridge broadcasts a signed puck image in maintenance mode (`protocol.md`).
+- **Pass:** two or more pucks update together and report the new firmware version; a puck that misses chunks catches up on a later pass; an unsigned or corrupt image is rejected; pulling power mid-update doesn't brick the puck (it boots and finishes, or keeps the old firmware); show-mode pucks ignore update packets.
+
 ## Results
 
-Bench tests use the on-board NeoPixel; the 3W LED and battery path aren't wired yet. Sketches are in `firmware/tests/`; flash with `tools/flash.sh <bridge|puck> <sketch>`.
+Bench tests use the on-board NeoPixel; the 3W LED and battery path aren't wired yet. Sketches are in `firmware/tests/`; flash with `tools/flash.sh <bridge|puck|qtpuck> <sketch>`.
 
 ### 2026-12-02: bring-up and radio link (2× Feather RP2040 RFM69)
 
@@ -72,7 +76,7 @@ Implications for test 6: plan coverage assuming the wearer's body is in the path
 
 ### 2026-12-02: QT Py M0 breadboard puck + two zones
 
-Setup: QT Py M0 + RFM69HCW breakout (#3070) + one small NeoPixel on a breadboard, wired per `hardware.md`. Same `zone_puck` firmware as the Feather; zone set per board by `tools/flash.sh` (Feather `puck` = zone 1, `qtpuck` = zone 2). Bridge running `fx_bridge` (46.5 s cycle including two 6 s slow fades): odd zones get color A, even zones color B, same timing.
+Setup: QT Py M0 + RFM69HCW breakout (#3070) + one small NeoPixel on a breadboard, wired per `hardware.md`. Same `zone_puck` firmware as the Feather; zone set per board by `tools/flash.sh` (Feather `puck` = zone 1, QT Py M0 = zone 2; its flash role is now `qtpuckm0`, since `qtpuck` moved to the QT Py RP2040). Bridge running `fx_bridge` (46.5 s cycle including two 6 s slow fades): odd zones get color A, even zones color B, same timing.
 
 | Test | Result |
 | --- | --- |

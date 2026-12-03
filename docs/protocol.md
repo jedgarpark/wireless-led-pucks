@@ -74,6 +74,17 @@ Fixed-length packet, no library header. Must stay ≤ 64 bytes.
 
 Proposed: magic, version, zone, battery mV (2 bytes), chemistry flag, RSSI of last frame, firmware version. Send after a random backoff (0–500 ms) to avoid collisions across 200 pucks.
 
+## Firmware updates over the air (planned)
+
+Planned feature, not built yet. Pucks must be updatable over the RFM69 link, so 200 units don't each need USB or the pogo jig after the first flash.
+
+- **Install side:** the RP2040 Arduino core's built-in OTA support. The new image is written as a file to a LittleFS partition in flash. On reboot, the core's small OTA loader copies it over the running program; a power cut mid-copy restarts the copy rather than bricking the puck. Images are **signed** (SHA-256 + RSA, the core's `Update.installSignature`), so a puck rejects firmware not signed with our key.
+- **Transfer:** the bridge enters maintenance mode (command 2) and **broadcasts** the image in numbered chunks to all pucks at once. Each puck tracks missing chunks; the bridge repeats passes (or pucks request missing chunks on the telemetry back-channel). Size today: `zone_puck` ≈ 77 KB on RP2040 ≈ 1,600 chunks of ~48 bytes ≈ 10–15 s per pass at 100 kbps; under a minute for every puck, versus ~2 h on the pogo jig.
+- **Rules:** accept an update only in maintenance mode, never while showing; require enough battery to finish; verify the whole image (signature) before installing; report the new firmware version in telemetry afterwards.
+- **First flash** is still over USB (or the pogo jig): only firmware with OTA support can receive OTA.
+- Chunk frame layout: not designed yet. It must fit the same 64-byte FIFO and use a different command so show-mode pucks ignore it.
+- **QT Py M0 / SAMD21:** no ready-made OTA loader; would need a custom bootloader. Another point for RP2040 on the real puck.
+
 ## Puck behavior rules
 
 - **Smoothing:** Dimmer and RGB glide linearly from the previous value to the new one over one frame interval (~50 ms), rendered at ~200 Hz, so console fades don't step at the 20 Hz radio rate. Costs one frame of latency, like fixture "smoothing" modes. Strobe is not smoothed.

@@ -2,7 +2,7 @@
 
 About 200 battery-powered RGB LED "pucks" for on-stage concert use: sewn into costumes, attached to props, or held as spheres. They are run from the lighting console over DMX, like any other fixture. Think DIY PixMob, but for performers on stage rather than the audience.
 
-Status: bench prototype. The radio link, DMX-style fades, strobe, two zones on two radio banks, and range walks all pass on Feather RP2040 RFM69 boards and a QT Py M0 breadboard puck. DMX input, the 3W LED, the rotary zone switch and the battery path are next. See [`docs/test-plan.md`](docs/test-plan.md).
+Status: bench prototype. The radio link, DMX-style fades, strobe, two zones on two radio banks, and range walks all pass on Feather RP2040 RFM69 boards and a QT Py M0 breadboard puck. The small prototype is moving to a QT Py RP2040 (same chip as the planned puck PCB). DMX input, the 3W LED, the rotary zone switch and the battery path are next. See [`docs/test-plan.md`](docs/test-plan.md).
 
 ## How it works
 
@@ -38,12 +38,12 @@ Lighting console ──► SHoW Baby (wireless DMX receiver)
 
 ## Building and flashing
 
-Requires `arduino-cli` with the Earle Philhower RP2040 core (Feather) and/or Adafruit SAMD core (QT Py), [RadioLib](https://github.com/jgromes/RadioLib) v8, and Adafruit NeoPixel. RP2040 uploads also need `picotool`.
+Requires `arduino-cli` with the Earle Philhower RP2040 core (Feather, QT Py RP2040; Adafruit SAMD core only for the older QT Py M0), [RadioLib](https://github.com/jgromes/RadioLib) v8, and Adafruit NeoPixel. RP2040 uploads also need `picotool`.
 
 ```sh
 tools/flash.sh bridge firmware/tests/fx_bridge     # bridge Feather
 tools/flash.sh puck   firmware/tests/zone_puck     # Feather puck, zone 1
-ZONE=10 tools/flash.sh qtpuck firmware/tests/zone_puck   # QT Py puck, zone 10
+ZONE=10 tools/flash.sh qtpuck firmware/tests/zone_puck   # QT Py RP2040 puck, zone 10
 ```
 
 `flash.sh` finds each board by its USB serial number; edit the serials at the top of the script for your own boards, or pass a serial port instead of a role.

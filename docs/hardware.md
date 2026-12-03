@@ -44,32 +44,45 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 - Cap brightness in code from the first upload (~85/255). Thermal-tape the LED to scrap aluminum.
 - Don't stare into it.
 
-### QT Py M0 breadboard puck (smaller alternate)
+### QT Py RP2040 breadboard puck (small prototype)
 
-QT Py M0 (SAMD21) + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/qtpy_m0/variant.cpp`.
+QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chip as the planned puck PCB (so OTA updates and power can be tested), 13 GPIOs including the STEMMA QT port, and the same Arduino core and `picotool` upload path as the Feathers. Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/adafruit_qtpy/pins_arduino.h`; built, not yet run on hardware.
 
-| RFM69 breakout | QT Py M0 | Notes |
-| --- | --- | --- |
-| VIN | 5V | Breakout has its own 3.3 V regulator and level shifting |
-| GND | GND | |
-| SCK | SCK (D8) | |
-| MISO | MI (D9) | |
-| MOSI | MO (D10) | |
-| CS | A3 | |
-| G0 | A2 | Packet-received interrupt (EXTINT 4, no conflicts) |
-| RST | A1 | Optional; RadioLib can run without it if a pin is needed later |
-| EN | — | Leave unconnected (pulled up on the breakout) |
-| ANT | — | **Needs an antenna**: 78 mm (3.1") wire on the ANT pad, or uFL/SMA |
+The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `test-plan.md`). It has the same pad labels, so the **wiring below is identical**: swap the board on the breadboard. Flash role for the M0 is now `qtpuckm0`. The M0 isn't planned for the real puck: 11 GPIOs for 13 needs, and no ready-made OTA loader.
 
-| NeoPixel | QT Py M0 | Notes |
-| --- | --- | --- |
-| DIN | TX (D6) | ~330 Ω series resistor |
-| + | 3V | One small pixel only; 3.3 V supply avoids a level shifter. The 3W LED needs 5 V + 74AHCT1G125 |
-| − | GND | |
+| RFM69 breakout | QT Py pad | RP2040 GPIO | Notes |
+| --- | --- | --- | --- |
+| VIN | 5V | — | Breakout has its own 3.3 V regulator and level shifting |
+| GND | GND | — | |
+| SCK | SCK | 6 | SPI0 |
+| MISO | MI | 4 | |
+| MOSI | MO | 3 | |
+| CS | A3 | 26 | |
+| G0 | A2 | 27 | Packet-received interrupt |
+| RST | A1 | 28 | Optional; RadioLib can run without it if a pin is needed later |
+| EN | — | — | Leave unconnected (pulled up on the breakout) |
+| ANT | — | — | **Needs an antenna**: 78 mm (3.1") wire on the ANT pad, or uFL/SMA |
 
-- The QT Py has **no D13 LED** (`LED_BUILTIN` is a dummy pin). Its on-board NeoPixel (D11, power on D12) is the status light: green blip = good, amber blink = losing packets, red = no signal, magenta blink = radio not found.
-- Left free for later: A0 (battery voltage), SDA/SCL (OLED for range tests, or the rotary switch), RX.
-- Pin budget for the real puck is 13 needed vs. 11 available: skip radio RST and use the on-board NeoPixel for status, or read the rotary switch on one analog pin through a resistor ladder (frees 3 pins).
+| NeoPixel | QT Py pad | RP2040 GPIO | Notes |
+| --- | --- | --- | --- |
+| DIN | TX | 20 | ~330 Ω series resistor |
+| + | 3V | — | One small pixel only; 3.3 V supply avoids a level shifter. The 3W LED needs 5 V + 74AHCT1G125 |
+| − | GND | — | |
+
+- The QT Py has **no D13 LED**. Its on-board NeoPixel (RP2040: GPIO12, power on GPIO11; M0: D11, power D12) is the status light: green blip = good, amber blink = losing packets, red = no signal, magenta blink = radio not found.
+- Left free for later: A0 (battery voltage), SDA/SCL (OLED for range tests, or the rotary switch), RX, and on the RP2040 the STEMMA QT pair (SDA1/SCL1 = GPIO22/23) and the BOOT button (readable as an input).
+- Pin budget for the real puck is 13 needed, 13 available on the RP2040 (11 on the M0, which needs workarounds: skip radio RST, or read the rotary switch on one analog pin through a resistor ladder).
+
+## Real puck PCB: requirements for OTA updates
+
+Over-the-air firmware updates are a planned feature (see `protocol.md`). Design the puck PCB so they work:
+
+- **MCU:** RP2040 (or RP2350), whose Arduino core already has power-fail-safe, signed OTA updates.
+- **QSPI flash:** room for the program, a LittleFS partition holding at least one compressed update image plus settings, and growth. 2 MB is plenty for today's ~77 KB firmware; 4 MB costs little more.
+- **Battery sense** on an ADC pin (divider from the pack, switched so it doesn't drain in storage): pucks refuse an update when the battery is too low to finish.
+- **Keep a wired recovery path** for the first flash and for a bad update: USB data pins or pogo pads (USB D+/D−, or SWD), plus BOOTSEL and RUN reachable on test pads.
+- **Status LED** so a puck can show "updating" and "update failed".
+- Optional: a button or arming jumper, so pucks accept updates only after a physical action, if signing alone isn't enough.
 
 ## Power / runtime estimates (unverified — measure with INA260)
 
