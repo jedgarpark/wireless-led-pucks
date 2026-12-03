@@ -1,0 +1,270 @@
+// PUCK test firmware: render one zone (Dimmer, R, G, B, Strobe) on the on-board NeoPixel.
+// Behaves like a pro LED fixture: no built-in programs, console does fades/chases.
+//
+//   Smoothing    Dimmer/RGB glide to each new value over one frame interval (~50 ms),
+//                rendered at ~200 Hz, so 20 Hz radio updates don't step.
+//   Dimmer curve intensity = (dimmer/255)^2.2; RGB are the color mix (linear).
+//   Strobe       0 = open, 1..255 = 1..20 Hz; 30 ms flash (or half period if shorter).
+//                Phase comes from the bridge's strobe clock in every packet and is carried
+//                forward on the puck's clock between packets, so all pucks (any bank) flash together.
+//   Failsafe     no packet for 2 s -> hold, then fade to dark over 1 s.
+//   Cap          hard brightness cap applied last.
+//
+// Boards:
+//   Feather RP2040 RFM: show light = on-board NeoPixel, status = red D13 LED
+//   QT Py M0 + RFM69 breakout: show light = external NeoPixel on TX/D6, status = on-board
+//                              NeoPixel (the QT Py has no D13 LED). Wiring: docs/hardware.md
+//
+// Status (for untethered tests):
+//   Show light pink = booted, nothing received yet
+//   Status       1 Hz blip = good link (>= 18 of 20 packets/s for our bank)   [QT Py: green]
+//                fast blink = losing packets                                   [QT Py: amber]
+//                solid = no signal                                             [QT Py: red]
+//
+// Later: zone from the rotary switch, external 3W NeoPixel, power tuning, telemetry.
+
+#include <stdarg.h>
+#include <PuckProtocol.h>
+#include <Adafruit_NeoPixel.h>
+
+// Zone 1..16. Until the rotary switch is wired it's a build setting: tools/flash.sh passes
+// -DPUCK_ZONE=<n> per role (puck = 1, qtpuck = 2). Default 1.
+#ifndef PUCK_ZONE
+#define PUCK_ZONE 1
+#endif
+constexpr uint8_t  ZONE        = PUCK_ZONE;
+static_assert(ZONE >= 1 && ZONE <= 16, "PUCK_ZONE must be 1..16");
+// Hard cap. 255 = no cap: OK ONLY for the tiny on-board NeoPixel.
+// The external 3W NeoPixel MUST use ~85 (~1/3 power, per protocol.md / CLAUDE.md).
+constexpr uint8_t  BRIGHT_CAP  = 255;
+constexpr float    DIMMER_GAMMA = 2.2f;
+constexpr float    STROBE_FLASH_S = 0.030f;
+constexpr uint32_t HOLD_MS = 2000, FADE_MS = 1000;
+constexpr uint32_t RENDER_US = 5000;     // 200 Hz
+constexpr uint32_t GOOD_FPS = 18;
+constexpr uint32_t OUTAGE_MS = 500;      // a gap longer than this counts as a dropout
+constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, accept any sequence number
+
+#if defined(ADAFRUIT_QTPY_M0)
+  constexpr int SHOW_PIXEL_PIN = 6;              // external NeoPixel on TX/D6
+  constexpr int STATUS_PIXEL_POWER = 12;         // variant.cpp: D12 = on-board NeoPixel power
+  #define STATUS_ON_PIXEL 1
+#else
+  constexpr int SHOW_PIXEL_PIN = PIN_NEOPIXEL;   // Feather: on-board NeoPixel is the show light for now
+#endif
+
+const uint8_t MY_BANK = puck::bankOf(ZONE);
+
+Adafruit_NeoPixel pixel(1, SHOW_PIXEL_PIN, NEO_GRB + NEO_KHZ800);
+#ifdef STATUS_ON_PIXEL
+Adafruit_NeoPixel statusPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
+#endif
+RF69 radio = puck::makeModule();
+volatile bool rxFlag = false;
+void onRx() { rxFlag = true; }
+
+uint8_t frame[puck::FRAME_LEN];
+
+// --- Received state + smoothing (index 0..3 = Dimmer, R, G, B) ---
+float fromV[4] = {0}, toV[4] = {0};
+uint32_t segStartMs = 0, segLenMs = 50;
+uint8_t strobeRaw = 0;
+float strobePhaseRx = 0;        // bridge's phase for our zone when the last packet was sent
+uint32_t strobeRxUs = 0;        // when we handled that packet
+uint8_t rawIn[puck::ZONE_BYTES] = {0};
+
+bool haveFrame = false, haveSeq = false;
+uint8_t lastSeq = 0;
+uint32_t lastFrameMs = 0;
+
+// --- Stats ---
+uint32_t totGood = 0, totLost = 0, totCrc = 0, totBad = 0, totOther = 0;
+uint32_t winGood = 0, winLost = 0, lastFps = 0;
+float rssiSum = 0, rssiMin = 0;
+// Session stats for range walks (since boot)
+float sessRssiMin = 0;
+uint32_t longestGapMs = 0, outages = 0, outageMs = 0, degradedSecs = 0;
+uint8_t outR = 0, outG = 0, outB = 0;
+
+float smoothed(int i, uint32_t now) {
+  float t = (float)(now - segStartMs) / segLenMs;
+  if (t >= 1.0f) return toV[i];
+  return fromV[i] + (toV[i] - fromV[i]) * t;
+}
+
+// Serial log with a full-size buffer: the SAMD core's Serial.printf truncates at ~80 chars.
+void logf(const char* fmt, ...) {
+  char buf[256];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(buf, sizeof(buf), fmt, ap);
+  va_end(ap);
+  Serial.print(buf);
+}
+
+// Status light: red D13 LED on the Feather; on-board NeoPixel (with color) on the QT Py.
+void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
+#ifdef STATUS_ON_PIXEL
+  static uint32_t last = 0xFFFFFFFF;
+  uint32_t c = on ? statusPixel.Color(r, g, b) : 0;
+  if (c != last) { statusPixel.setPixelColor(0, c); statusPixel.show(); last = c; }
+#else
+  (void)r; (void)g; (void)b;
+  digitalWrite(LED_BUILTIN, on);
+#endif
+}
+
+void setup() {
+  pixel.begin();
+  pixel.setBrightness(255);  // brightness handled explicitly below
+  pixel.setPixelColor(0, pixel.Color(40, 3, 16));  // pink = waiting
+  pixel.show();
+
+  Serial.begin(115200);
+  while (!Serial && millis() < 3000) {}
+#ifdef STATUS_ON_PIXEL
+  pinMode(STATUS_PIXEL_POWER, OUTPUT);
+  digitalWrite(STATUS_PIXEL_POWER, HIGH);
+  statusPixel.begin();
+  statusPixel.setBrightness(20);
+#else
+  pinMode(LED_BUILTIN, OUTPUT);
+#endif
+
+  int16_t s = puck::beginRadio(radio, 13);
+  logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
+                ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
+                s == RADIOLIB_ERR_NONE ? "OK" : "FAIL", s);
+  while (s != RADIOLIB_ERR_NONE) {   // radio not found: fast blink (QT Py: magenta)
+    setStatus((millis() / 100) % 2, 255, 0, 255);
+    delay(10);
+  }
+
+  radio.setIrqAction(onRx);
+  radio.startReceive();
+}
+
+void handlePacket() {
+  int16_t s = radio.readData(frame, puck::FRAME_LEN);
+  float rssi = radio.getRSSI();
+  radio.startReceive();
+
+  if (s == RADIOLIB_ERR_CRC_MISMATCH) { totCrc++; return; }
+  if (s != RADIOLIB_ERR_NONE || !puck::frameValid(frame)) { totBad++; return; }
+  if (puck::frameBank(frame) != MY_BANK) { totOther++; return; }   // other bank: not for us
+
+  uint32_t now = millis();
+  uint32_t sinceLast = haveFrame ? now - lastFrameMs : 0;
+  uint8_t seq = frame[puck::OFF_SEQ];
+  if (haveSeq) {
+    uint8_t gap = (uint8_t)(seq - lastSeq);
+    if (sinceLast >= RESYNC_MS) {
+      // Long silence: the 8-bit sequence may have wrapped, so the gap is meaningless.
+      // Resync and estimate the loss from elapsed time (bank rate 20 Hz).
+      uint32_t est = sinceLast / 50; if (est) est--;
+      totLost += est; winLost += est;
+    } else {
+      if (gap == 0 || gap >= 128) return;         // duplicate or old
+      totLost += gap - 1; winLost += gap - 1;
+    }
+  }
+  haveSeq = true;
+  lastSeq = seq;
+
+  if (sinceLast > longestGapMs) longestGapMs = sinceLast;
+  if (sinceLast > OUTAGE_MS) { outages++; outageMs += sinceLast; }
+  if (puck::frameCmd(frame) == puck::CMD_SHOW) {
+    const uint8_t* z = puck::zoneData(frame, ZONE);
+    memcpy(rawIn, z, puck::ZONE_BYTES);
+    // New smoothing segment: glide from where we are now to the new values over one frame interval.
+    uint32_t interval = haveFrame ? now - lastFrameMs : 0;
+    for (int i = 0; i < 4; i++) {
+      fromV[i] = haveFrame ? smoothed(i, now) : z[i];
+      toV[i] = z[i];
+    }
+    segStartMs = now;
+    segLenMs = interval < 30 ? 30 : interval > 100 ? 100 : interval;
+    strobeRaw = z[puck::CH_STROBE];
+    strobePhaseRx = puck::zoneStrobePhase(frame, ZONE);
+    strobeRxUs = micros();
+  }
+
+  haveFrame = true;
+  lastFrameMs = now;
+  totGood++; winGood++;
+  rssiSum += rssi;
+  if (winGood == 1 || rssi < rssiMin) rssiMin = rssi;
+  if (totGood == 1 || rssi < sessRssiMin) sessRssiMin = rssi;
+}
+
+void render(uint32_t nowMs, uint32_t nowUs) {
+  static uint8_t r0 = 1, g0 = 1, b0 = 1;
+  if (!haveFrame) return;   // keep showing pink
+
+  // Strobe gate
+  float gate = 1.0f;
+  if (strobeRaw) {
+    float hz = puck::strobeHz(strobeRaw);
+    float phase = strobePhaseRx + (nowUs - strobeRxUs) * 1e-6f * hz;   // bridge phase, carried forward
+    phase -= (int)phase;
+    float onFrac = STROBE_FLASH_S * hz; if (onFrac > 0.5f) onFrac = 0.5f;
+    gate = phase < onFrac ? 1.0f : 0.0f;
+  }
+
+  // Failsafe fade
+  uint32_t age = nowMs - lastFrameMs;
+  float fail = 1.0f;
+  if (age > HOLD_MS) fail = age >= HOLD_MS + FADE_MS ? 0.0f : 1.0f - (float)(age - HOLD_MS) / FADE_MS;
+
+  float dim = powf(smoothed(0, nowMs) / 255.0f, DIMMER_GAMMA);
+  float k = dim * gate * fail * (BRIGHT_CAP / 255.0f);
+  outR = (uint8_t)(smoothed(1, nowMs) * k + 0.5f);
+  outG = (uint8_t)(smoothed(2, nowMs) * k + 0.5f);
+  outB = (uint8_t)(smoothed(3, nowMs) * k + 0.5f);
+
+  if (outR != r0 || outG != g0 || outB != b0) {
+    pixel.setPixelColor(0, pixel.Color(outR, outG, outB));
+    pixel.show();
+    r0 = outR; g0 = outG; b0 = outB;
+  }
+}
+
+void updateStatusLed(uint32_t now) {
+  bool signal = haveFrame && (now - lastFrameMs) < 500;
+  if (!signal)                  setStatus(true, 255, 0, 0);                    // solid = no signal
+  else if (lastFps >= GOOD_FPS) setStatus((now % 1000) < 80, 0, 255, 0);       // 1 Hz blip = good
+  else                          setStatus((now % 200) < 100, 255, 120, 0);     // 5 Hz = losing packets
+}
+
+void loop() {
+  if (rxFlag) { rxFlag = false; handlePacket(); }
+
+  static uint32_t lastRenderUs = micros();
+  uint32_t nowUs = micros();
+  if (nowUs - lastRenderUs >= RENDER_US) {
+    lastRenderUs = nowUs;
+    render(millis(), nowUs);
+  }
+
+  uint32_t now = millis();
+  updateStatusLed(now);
+
+  static uint32_t lastReport = 0;
+  if (now - lastReport >= 1000) {
+    lastReport = now;
+    lastFps = winGood;
+    if (haveFrame && winGood < GOOD_FPS) degradedSecs++;
+    if (winGood) {
+      logf("[puck] %lu fps lost=%lu RSSI avg/min=%.0f/%.0f | in D=%u RGB=%u,%u,%u S=%u | out %u,%u,%u | total good=%lu lost=%lu (%.2f%%) crc=%lu bad=%lu\n",
+                    winGood, winLost, rssiSum / winGood, rssiMin,
+                    rawIn[0], rawIn[1], rawIn[2], rawIn[3], rawIn[4], outR, outG, outB,
+                    totGood, totLost, 100.0f * totLost / (totGood + totLost), totCrc, totBad);
+    } else {
+      logf("[puck] NO FRAMES for bank %u | total good=%lu lost=%lu crc=%lu bad=%lu other-bank=%lu\n",
+                    MY_BANK, totGood, totLost, totCrc, totBad, totOther);
+    }
+    logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu\n",
+                  now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs);
+    winGood = winLost = 0; rssiSum = 0;
+  }
+}

@@ -1,0 +1,85 @@
+# Protocol: DMX map and RFM69 frame
+
+Status: draft v3 (8-channel zone footprint, two radio banks, shared strobe clock). Code is the place to settle details; update this file when it changes.
+
+## DMX channel map
+
+Each zone is patched on the console as one fixture with an **8-channel footprint**, the way pro LED fixtures are. 16 zones × 8 = 128 channels, starting at the bridge's start address (default 1).
+
+Zone *n* starts at channel `start + 8(n−1)`: zone 1 = ch 1–8, zone 2 = ch 9–16, … zone 16 = ch 121–128.
+
+| Offset | Function | Notes |
+| --- | --- | --- |
+| 1 | Dimmer | Intensity, kept separate from color. The puck applies a dimmer curve to it |
+| 2 | Red | |
+| 3 | Green | |
+| 4 | Blue | |
+| 5 | Strobe | 0 = no strobe (open); 1–255 = 1 → 20 Hz, linear |
+| 6–8 | Reserved | Not transmitted. Fixed so new features don't require re-patching the console |
+
+No built-in effect programs (chases, color fades, sound-active): fades and chases come from the console, the way concert fixtures are run. Strobe is on the puck because DMX (and our 20 Hz radio) can't produce a crisp, evenly timed strobe.
+
+There is no global master channel: use the console's grand master.
+
+## Zone selection on the puck
+
+- 16-position rotary coded switch (SUNGMUN TDR-16(LG), LCSC C51025660), 4 code bits.
+- Bits to 4 GPIOs with internal pull-ups, common to GND → read value is inverted; invert in software.
+- Switch position 0–F → zone 1–16.
+- Read at boot and every few seconds; changes take effect without a power cycle.
+- At boot, blink the status LED to show the zone (e.g. long blinks = tens, short = ones).
+
+## RFM69 radio settings
+
+Implemented in `firmware/libraries/PuckProtocol/src/PuckProtocol.h` (RadioLib). Bridge and pucks must match.
+
+| Setting | Value |
+| --- | --- |
+| Frequency | 915.0 MHz |
+| Modulation | FSK, 100 kbps, ±50 kHz deviation |
+| RX bandwidth | 250 kHz (RadioLib double-sided value) |
+| Preamble | 32 bits |
+| Sync word | `4E 50 55 4B` ("NPUK") |
+| Packet | Fixed length 52 bytes, CRC-16 on, no address filtering |
+| Encoding | Data whitening. Required: without it, frames full of 0x00/0xFF (blackout, full white) were silently dropped (~1.5% loss on the bench, 0% with whitening) |
+| TX power | High-power PA (RFM69HCW); 13 dBm on the bench, up to 20 dBm at shows |
+
+Measured with the old 55-byte frame: ~6.1 ms per `transmit()` call (~5.2 ms of air time). The 52-byte frame is ~4.9 ms on air.
+
+## RFM69 radio frame (bridge → pucks): two banks, 52 bytes each
+
+All 16 zones (16 × 5 = 80 bytes) don't fit in one packet (64-byte RFM69 FIFO, 4-byte header), so zones are split into **two banks of 8**. The bridge alternates bank 0 and bank 1, sending each at 20 Hz (40 packets/s total, ~20–25% air time). A puck uses only its own bank's packets.
+
+| Bank | Zones |
+| --- | --- |
+| 0 | 1–8 |
+| 1 | 9–16 |
+
+Fixed-length packet, no library header. Must stay ≤ 64 bytes.
+
+| Byte(s) | Field | Notes |
+| --- | --- | --- |
+| 0 | Magic | `0x50` |
+| 1 | Version | `3` |
+| 2 | Sequence | Per bank. Increments every packet of that bank; pucks drop duplicates / out-of-order |
+| 3 | Command + bank | Low nibble: command (0 = show, 1 = ping, 2 = maintenance). High nibble: bank (0–1) |
+| 4–43 | Zone data | 8 zones × 5 bytes (Dimmer, R, G, B, Strobe), a straight copy of offsets 1–5 of each zone's footprint. Zone slot = (zone − 1) mod 8 |
+| 44–51 | Strobe phase | 8 zones × 1 byte: the bridge's strobe phase for that zone when the packet was sent, 0–255 = 0–1 cycle |
+
+- Broadcast, no ack, resent continuously even if DMX hasn't changed.
+- Multiple bridges may send the same packets; pucks de-duplicate by sequence number. (Multiple bridges will also need a shared strobe clock; not designed yet.)
+- If reserved channels are used later, the same scheme extends to 4 banks of 4 zones.
+
+## Puck → bridge telemetry (on ping)
+
+Proposed: magic, version, zone, battery mV (2 bytes), chemistry flag, RSSI of last frame, firmware version. Send after a random backoff (0–500 ms) to avoid collisions across 200 pucks.
+
+## Puck behavior rules
+
+- **Smoothing:** Dimmer and RGB glide linearly from the previous value to the new one over one frame interval (~50 ms), rendered at ~200 Hz, so console fades don't step at the 20 Hz radio rate. Costs one frame of latency, like fixture "smoothing" modes. Strobe is not smoothed.
+- **Dimmer curve:** output intensity = (dimmer / 255)^2.2, so fades look even to the eye. RGB set the color mix and are not curved.
+- **Open: temporal dithering** for the 3W LED. 8-bit output steps visibly at the bottom of slow fades and shifts hue near black. Evaluate in test 2 (`test-plan.md`); if needed, dither between neighbouring levels in the ~200 Hz render loop.
+- **Strobe:** flash on-time = 30 ms or half the period, whichever is shorter. The **bridge** keeps one phase accumulator per zone (reset to 0 when that zone's strobe goes from 0 to non-zero, so the first flash is immediate) and stamps the phase in every packet. The puck carries that phase forward on its own clock between packets. All pucks flash in sync regardless of bank; per-puck timing put banks 25 ms apart, which was visible.
+- **Output** = RGB × curve(dimmer) × strobe gate × failsafe fade, then a **hard firmware cap** (~1/3 of the 3W LED's max) before writing the pixel.
+- No packet for ~2 s → hold last state, then fade to dark over 1 s. Never flicker randomly.
+- Low battery → status-LED double blink and flag in telemetry; threshold depends on chemistry (NiMH flat ~1.2 V/cell then cliff; alkaline slopes from ~1.5 V).

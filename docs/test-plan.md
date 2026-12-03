@@ -1,0 +1,91 @@
+# Test plan
+
+Do these in order; each step isolates one new piece.
+
+## 1. DMX into the bridge
+- Setup: QLC+ → ENTTEC DMX USB Pro → XLR5M/XLR3M cable → Unit DMX (termination on) → Grove UART → Feather RP2040 RFM69.
+- In QLC+: a custom 8-channel fixture (Dimmer, R, G, B, Strobe, 3 reserved; see `protocol.md`) patched 16 times from address 1, or Simple Desk sliders on ch 1–128.
+- **Pass:** Feather prints zone 1 (ch 1–5) and zone 16 (ch 121–125) over serial; values track the sliders; no dropped or corrupt frames over several minutes.
+
+## 2. 3W NeoPixel on a Feather (bench 5 V supply)
+- Wiring per `hardware.md` (5 V supply, 74AHCT125, cap, resistor, common ground).
+- **Pass:** stable color at capped brightness; correct color order; LED warm, not hot, after 10 minutes.
+- Record current at several brightness levels with the INA260.
+- **Consider temporal dithering.** Check the bottom of slow (6 s) dimmer fades on the 3W LED. At 8 bits per channel, the last few levels step visibly (e.g. 2 → 3 → 4) and colors drift as each channel rounds separately; warm white at 4,3,2 isn't the same hue as 255,180,100. Seen on the on-board NeoPixel 2026-12-02, but acceptable there. If it shows on the 3W LED (likely, since it's much brighter), add temporal dithering in the puck render loop: alternate between neighbouring levels fast enough to read as the in-between value. Watch for interaction with the WS2811's own PWM rate (flicker, or banding on camera).
+
+## 3. Radio link, bridge → one puck
+- Bridge packs the two 52-byte bank frames (`protocol.md`), each at 20 Hz.
+- Puck uses a hard-coded zone first.
+- **Pass:** puck color follows the QLC+ sliders for its zone; dimmer (with curve) and strobe work; failsafe fades to dark ~2 s after the bridge is unplugged.
+- Radio side already passes with synthetic data from the bridge; see Results. Remaining: drive it from real DMX.
+- Log sequence gaps → missed-frame rate.
+
+## 4. Zone switch + status LED
+- Read the rotary switch; boot blink shows zone.
+- **Pass:** all 16 positions map to the right DMX channels; changing the switch takes effect within a few seconds without power cycling.
+
+## 5. Battery power path
+- Swap the bench supply for 3×AA NiMH → MiniBoost → LED + Feather.
+- **Pass:** ≥3 h at the ~1 W cap with brightest planned cues; no brownout resets as cells drain. Repeat with alkaline.
+
+## 6. Range and real-world RF
+- Several pucks, bridge antenna mounted high. Walk the stage; sew one puck into a worn costume.
+- Log RSSI and missed frames (OLED FeatherWing on one puck helps).
+- Then repeat at a rehearsal with the SHoW Baby and all production wireless active.
+
+## 7. Heat (costume pucks)
+- Full-length run of the brightest cues, puck sewn into a costume.
+- **Pass:** skin-side surface stays below ~40–43 °C.
+
+## Results
+
+Bench tests use the on-board NeoPixel; the 3W LED and battery path aren't wired yet. Sketches are in `firmware/tests/`; flash with `tools/flash.sh <bridge|puck> <sketch>`.
+
+### 2026-12-02: bring-up and radio link (2× Feather RP2040 RFM69)
+
+| Test | Sketch(es) | Result |
+| --- | --- | --- |
+| Toolchain + upload | `blink` | Pass |
+| RFM69 responds over SPI (board's `PIN_RFM_*`) | `radio_version` | Pass: RegVersion 0x24, write/readback OK |
+| Link, bench, 13 dBm | `radio_tx_bridge` / `radio_rx_puck` | Pass: 0 lost of 999 (both banks, 20 Hz each), RSSI ~−30 dBm, ~5.1 ms per `transmit()` |
+| Solid colors | `color_bridge` / (old) `color_puck` | Pass after fix: ~1.5% silent loss on frames full of 0x00/0xFF until **data whitening** was enabled; then 0 lost |
+| Console-style sequence (fades on dimmer, puck-timed strobe) | `fx_bridge` / `zone_puck` | Pass: 0 lost over a full cycle; dimmer curve 42→4, 127→54, 212→167, 255→255 |
+| Failsafe recovery after 28 s outage | `zone_puck` (bridge reflashed) | Pass after fix: resumes immediately. Before the fix, outages over ~6.4 s made the puck ignore valid packets for up to another 6.4 s |
+
+### 2026-12-02: range walks (preliminary, not test 6)
+
+Setup: bridge on the workbench indoors, 13 dBm, 100 kbps. Both boards with Adafruit #1858 quad-band GSM uFL antennas; the puck's antenna rattles and may be faulty (not yet checked against a known-good antenna). Puck on LiPo, on-board NeoPixel.
+
+| Walk | Firmware | Duration | Lost | Notes |
+| --- | --- | --- | --- | --- |
+| 1 | `color_bridge` / `color_puck` (55-byte frame) | ~8 min | 7 (0.07%), 0 CRC | Range "seemed excellent"; colors always changing |
+| 2 | `fx_bridge` / `zone_puck` (2 banks) | ~7.5 min | 218 (2.4%), 0 CRC | Longer time at the sidewalk across the street. Totals only; the resync bug may have undercounted |
+| 3 | same, with session stats | 2.3 min | 17 (0.6%), 0 CRC | Weakest RSSI **−102 dBm**, longest gap **200 ms**, no dropouts > 500 ms, 4 s below 18 packets/s |
+
+Observations:
+- The link holds through the building and out past ~50 ft (across the street) before cues start to miss.
+- Losses cluster at the farthest point, worst when the walker's **body blocked the antenna**. At the edge (~−102 dBm, about the RFM69's limit at 100 kbps), the body's few dB is enough to drop packets.
+- Even at the edge, misses were short hitches (≤ 200 ms), well inside the 2 s failsafe hold; never a blackout.
+- No CRC errors on any walk: losses are weak signal, not interference or corruption.
+
+Implications for test 6: plan coverage assuming the wearer's body is in the path. Consider bridges on more than one side of the stage (needs identical frames + sequence numbers from each bridge), puck antenna on the outer side of the costume, and margin from a high-mounted bridge antenna, a lower bitrate (~+3 dB at 50 kbps), or more TX power after checking FCC limits. Check the rattling puck antenna before test 6.
+
+### 2026-12-02: QT Py M0 breadboard puck + two zones
+
+Setup: QT Py M0 + RFM69HCW breakout (#3070) + one small NeoPixel on a breadboard, wired per `hardware.md`. Same `zone_puck` firmware as the Feather; zone set per board by `tools/flash.sh` (Feather `puck` = zone 1, `qtpuck` = zone 2). Bridge running `fx_bridge` (46.5 s cycle including two 6 s slow fades): odd zones get color A, even zones color B, same timing.
+
+| Test | Result |
+| --- | --- |
+| RFM69 responds over SPI (`radio_version`) | Pass: RegVersion 0x24, write/readback OK, same register values as the Feathers |
+| `zone_puck` on the SAMD21, zone 1 | Pass: 20 packets/s, 0 lost over a full cycle; dimmer curve output matches the Feather (e.g. 214 → 94,0,170 on purple) |
+| Two zones: QT Py on zone 2 | Pass: receives zone 2's palette (cyan, magenta, yellow, cool white, lime, red strobe, deep blue) with zone 1's timing; 20 packets/s, 0 lost in steady state |
+| Strobe sync, both pucks powered (Feather on LiPo) | Pass: zones 1 and 2 strobe in sync visually (same bank; strobe phase resets on the same packet) |
+| Different banks: QT Py on zone 10 (bank 1), Feather on zone 1 (bank 0) | Pass: QT Py decodes bank 1 (first puck to display it), 20 packets/s, 0 lost, even-zone palette |
+| Strobe sync across banks, before fix | **Fail**: visibly out of sync. Each puck started its strobe on its own bank's packet, and banks go out 25 ms apart |
+| Strobe sync across banks, with shared strobe clock (frame v3) | Pass: in sync visually. Bridge keeps one strobe phase per zone and stamps it in every packet; pucks follow it |
+| Range walk, QT Py on USB power | Works, but **shorter range than the Feather**. Not logged (no battery to keep it powered while plugging back in). Repeat with logging; compare antenna (78 mm wire on the breakout?) and breadboard wiring |
+
+Issues found:
+- **SAMD `Serial.printf` truncates at ~80 characters** and drops the newline. `zone_puck` now logs through `logf()` with a 256-byte buffer on both boards.
+- **Uploads leaving boards stuck in the bootloader** (QT Py twice, bridge twice). Cause: macOS's disk service (`diskarbitrationd`) wedged; `diskutil` hung, so bootloader drives (`QTPY_BOOT`, `RPI-RP2`) never mounted properly. Workaround: `tools/flash.sh` loads RP2040 boards with a 1200-baud touch + `picotool` (no drive mount); verified twice on the bridge. Restarting the disk service (`sudo killall diskarbitrationd`) fixed `diskutil`. If uploads start failing again, check `diskutil list` first: if it hangs, restart the service.
+

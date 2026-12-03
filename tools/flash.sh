@@ -1,0 +1,63 @@
+#!/bin/bash
+# Usage: [ZONE=n] tools/flash.sh <role|PORT> <sketch-dir>
+# Compiles and uploads a sketch. Roles map to a board type and, once known, a USB serial number,
+# so port renames don't matter. A role without a serial picks the one connected board of its type.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+FEATHER=rp2040:rp2040:adafruit_feather_rfm
+QTPY=adafruit:samd:adafruit_qtpy_m0
+
+role() {   # prints "<fqbn> <serial or -> [build flags]"
+  case "$1" in
+    bridge) echo "$FEATHER DF657856A3463925" ;;                   # first Feather RP2040 RFM
+    puck)   echo "$FEATHER DF657856A3325021 -DPUCK_ZONE=1" ;;     # second Feather RP2040 RFM, zone 1
+    qtpuck) echo "$QTPY 0E28C0DC50324630572E3120FF0D201C -DPUCK_ZONE=2" ;;   # QT Py M0 + RFM69 breakout (breadboard), zone 2
+    *)      echo "" ;;
+  esac
+}
+
+ROLE="$1"; SKETCH="$2"
+read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
+[[ -n "${ZONE:-}" ]] && FLAGS="-DPUCK_ZONE=$ZONE"   # one-off override: ZONE=10 tools/flash.sh qtpuck ...
+if [[ -n "${FQBN:-}" ]]; then
+  PORT=$(arduino-cli board list --format json | python3 -c "
+import json,sys
+fqbn,serial='$FQBN','$SERIAL'
+hits=[]
+for p in json.load(sys.stdin).get('detected_ports',[]):
+    port=p['port']; sn=port.get('properties',{}).get('serialNumber')
+    fq=[b.get('fqbn') for b in p.get('matching_boards',[])]
+    base=':'.join(fqbn.split(':')[:3])
+    if (serial!='-' and sn==serial) or (serial=='-' and base in fq): hits.append(port['address'])
+if serial=='-' and len(hits)>1: sys.exit('more than one '+fqbn+' connected; add its serial to tools/flash.sh')
+print(hits[0] if hits else '')")
+  [[ -n "$PORT" ]] || { echo "$ROLE not connected" >&2; exit 1; }
+else
+  PORT="$ROLE"; FQBN="${FQBN_OVERRIDE:-$FEATHER}"
+fi
+echo "Flashing $SKETCH -> $ROLE ($FQBN) on $PORT ${FLAGS:+[$FLAGS]}"
+EXTRA=()
+[[ -n "${FLAGS:-}" ]] && EXTRA=(--build-property "compiler.cpp.extra_flags=$FLAGS")
+
+if [[ "$FQBN" == rp2040:* ]]; then
+  # RP2040: don't use the default UF2-drive upload. It needs macOS to mount RPI-RP2, and when
+  # macOS's disk service wedges (seen 2026-12-02) the board is left stuck in BOOTSEL.
+  # Instead: compile, reset into BOOTSEL with a 1200-baud touch, load over USB with picotool.
+  OUT=$(mktemp -d)
+  trap 'rm -rf "$OUT"' EXIT
+  arduino-cli compile --fqbn "$FQBN" --libraries firmware/libraries ${EXTRA[@]+"${EXTRA[@]}"} --output-dir "$OUT" "$SKETCH"
+  PICOTOOL=$(ls -d ~/Library/Arduino15/packages/rp2040/tools/pqt-picotool/*/picotool 2>/dev/null | tail -1)
+  [[ -x "$PICOTOOL" ]] || { echo "picotool not found" >&2; exit 1; }
+  python3 -c "
+import os,termios
+fd=os.open('$PORT',os.O_RDWR|os.O_NONBLOCK|os.O_NOCTTY)
+a=termios.tcgetattr(fd); a[4]=a[5]=termios.B1200; termios.tcsetattr(fd,termios.TCSANOW,a); os.close(fd)"
+  for _ in 1 2 3 4 5 6 7 8 9 10; do   # wait up to ~5 s for the BOOTSEL device
+    "$PICOTOOL" info >/dev/null 2>&1 && break
+    sleep 0.5
+  done
+  "$PICOTOOL" load -x "$OUT"/*.uf2
+else
+  arduino-cli compile --upload --fqbn "$FQBN" --libraries firmware/libraries ${EXTRA[@]+"${EXTRA[@]}"} -p "$PORT" "$SKETCH"
+fi
