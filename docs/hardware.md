@@ -27,7 +27,7 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 | --- | --- |
 | Feather RP2040 RFM69, 915 MHz | 78 mm quarter-wave wire antenna on the antenna pad |
 | Adafruit 3W NeoPixel, WS2811 (#4544) | Needs 5 V at ≥0.5 A. Aluminum board needs extra heatsinking at full power. Color order varies (`NEO_GRB` vs `NEO_RGB`) |
-| MiniBoost 5V @ 1A (TPS61023) | 3×AA → 5 V for LED (and Feather) |
+| Adafruit MiniBoost 5V @ 1A (TPS61023, #4654) | 3×AA → 5 V for LED (and Feather) |
 | 3×AA holder | NiMH preferred; alkaline supported; avoid lithium AA (3 fresh = ~5.4 V) |
 | 74AHCT125 (#1787) | 3.3 V → 5 V NeoPixel data; powered from 5 V, OE to GND |
 | ~1000 µF cap, ~330 Ω resistor | Across LED supply; in series with data |
@@ -35,6 +35,32 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 | Power switch | Rated ≥2 A (LED + boost can pull 1–1.5 A from the cells), or small switch driving a P-MOSFET |
 | Status LED | 0402/0603 at 0.5–1 mA, rear/battery side; firmware option to keep dark |
 | INA260 (test only) | Current measurement |
+
+### Power and LED wiring (battery puck)
+
+```
+3×AA pack (+) ──► power switch ──┬──► MiniBoost VIN
+                                 │
+                                 └──► 100k ──┬── A0 (battery sense)
+                                             │
+                                           100k + 100 nF
+                                             │
+3×AA pack (−) ───────────────────────────────┴──► GND (common to everything)
+
+MiniBoost 5V out ──┬──► 1000 µF cap (+) ──► 3W NeoPixel 5V
+                   ├──► QT Py 5V pad (Feather: USB pin)
+                   ├──► RFM69 breakout VIN
+                   └──► 74AHCT125 VCC
+
+QT Py TX ──► 74AHCT125 in ──► out ──► 330 Ω ──► 3W NeoPixel DIN
+             (OE to GND)
+```
+
+- Switch before the boost: when off, the boost and the battery divider draw nothing.
+- One common ground for pack, boost, board, LED and level shifter. Put the 1000 µF cap close to the LED.
+- **Level shifter is required** for the 3W LED: its WS2811 runs at 5 V and needs ≥ 0.7 × VDD ≈ 3.5 V for a logic high; the RP2040's 3.3 V is below spec (works on the bench, marginal across temperature, wire length and parts). Custom PCB: 74AHCT1G125 (SOT-23-5). The small breadboard NeoPixel runs from 3 V, so it needs none.
+- Current: ~200 mA at 5 V for the LED at the ~1 W cap, plus board and radio, well inside the MiniBoost's 1 A. Full 3 W would be near its limit.
+- **Unchecked:** how the QT Py's / Feather's USB power path behaves with 5 V fed in from the boost. Until checked, switch the battery off before plugging in USB.
 
 ### First LED bench test (no batteries)
 
@@ -79,7 +105,7 @@ The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `tes
 | A3 | Radio CS | Wired |
 | A2 | Radio G0 (interrupt) | Wired |
 | TX | NeoPixel data (later 3W LED via level shifter) | Wired |
-| A0 | Battery voltage (divider after the power switch, so no drain when off) | Planned |
+| A0 | Battery voltage: 100k/100k divider from the pack after the power switch (no drain when off), 100 nF on A0. Fresh alkaline ~4.8 V reads ~2.4 V | Planned (decided 2026-12-03: keep on the prototype) |
 | A1, SDA, SCL, RX | Rotary zone switch, 4 code bits (internal pull-ups, common to GND) | Planned; zone set by `flash.sh` until wired |
 
 - No spare pads. Also usable without a cable: the on-board NeoPixel (status) and, on the QT Py RP2040, the BOOT button as an input (e.g. arming OTA updates).
@@ -91,7 +117,7 @@ Over-the-air firmware updates are a planned feature (see `protocol.md`). Design 
 
 - **MCU:** RP2040 (or RP2350), whose Arduino core already has power-fail-safe, signed OTA updates.
 - **QSPI flash:** room for the program, a LittleFS partition holding at least one compressed update image plus settings, and growth. 2 MB is plenty for today's ~77 KB firmware; 4 MB costs little more.
-- **Battery sense** on an ADC pin (divider from the pack, switched so it doesn't drain in storage): pucks refuse an update when the battery is too low to finish.
+- **Battery sense** on an ADC pin (decided 2026-12-03, prototype and PCB): divider from the pack after the power switch so it doesn't drain in storage. The boost hides battery sag (LED stays bright, then the puck goes dark abruptly, worst on NiMH), so this is the only warning: low-battery status, battery level in telemetry for a pre-show check, and pucks refuse an OTA update when the battery is too low to finish.
 - **Keep a wired recovery path** for the first flash and for a bad update: USB data pins or pogo pads (USB D+/D−, or SWD), plus BOOTSEL and RUN reachable on test pads.
 - **Status LED** so a puck can show "updating" and "update failed".
 - Optional: a button or arming jumper, so pucks accept updates only after a physical action, if signing alone isn't enough.
