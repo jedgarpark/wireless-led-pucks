@@ -93,3 +93,13 @@ Issues found:
 - **SAMD `Serial.printf` truncates at ~80 characters** and drops the newline. `zone_puck` now logs through `logf()` with a 256-byte buffer on both boards.
 - **Uploads leaving boards stuck in the bootloader** (QT Py twice, bridge twice). Cause: macOS's disk service (`diskarbitrationd`) wedged; `diskutil` hung, so bootloader drives (`QTPY_BOOT`, `RPI-RP2`) never mounted properly. Workaround: `tools/flash.sh` loads RP2040 boards with a 1200-baud touch + `picotool` (no drive mount); verified twice on the bridge. Restarting the disk service (`sudo killall diskarbitrationd`) fixed `diskutil`. If uploads start failing again, check `diskutil list` first: if it hangs, restart the service.
 
+
+### 2026-12-03: QT Py RP2040 breadboard puck
+
+Setup: QT Py RP2040 swapped into the QT Py M0's breadboard (same wiring, same RFM69HCW breakout #3070 and antenna), `zone_puck` on zone 2 (flash role `qtpuck`). Bridge running `fx_bridge` at 13 dBm.
+
+| Test | Result |
+| --- | --- |
+| `zone_puck` on the RP2040 QT Py, zone 2 | Pass: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench; zone 2 colors on the shared timing |
+| Range walk, large open area, line of sight | Pass: **~120 ft with no dropped messages** (by eye, not logged). Not directly comparable with the earlier walks (different place; those started indoors), but it shows the breakout + wire antenna can reach well past the M0's "shorter range" |
+| Radio RST removed (pin budget) | Pass after fix: with RST **floating**, radio init failed every boot (RadioLib −16, SPI write failed: chip found but register writes didn't stick; status fast magenta). With RST **tied to GND** on the breadboard, init OK |

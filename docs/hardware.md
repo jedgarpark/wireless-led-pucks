@@ -46,9 +46,9 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 
 ### QT Py RP2040 breadboard puck (small prototype)
 
-QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chip as the planned puck PCB (so OTA updates and power can be tested), 13 GPIOs including the STEMMA QT port, and the same Arduino core and `picotool` upload path as the Feathers. Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/adafruit_qtpy/pins_arduino.h`; first run 2026-12-03: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench.
+QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chip as the planned puck PCB (so OTA updates and power can be tested), and the same Arduino core and `picotool` upload path as the Feathers. Uses only the 11 edge pads (pin budget below). Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/adafruit_qtpy/pins_arduino.h`; first run 2026-12-03: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench.
 
-The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `test-plan.md`). It has the same pad labels, so the **wiring below is identical**: swap the board on the breadboard. Flash role for the M0 is now `qtpuckm0`. The M0 isn't planned for the real puck: 11 GPIOs for 13 needs, and no ready-made OTA loader.
+The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `test-plan.md`). It has the same pad labels, so the **wiring below is identical**: swap the board on the breadboard. Flash role for the M0 is now `qtpuckm0`. The M0 isn't planned for the real puck: no ready-made OTA loader.
 
 | RFM69 breakout | QT Py pad | RP2040 GPIO | Notes |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `tes
 | MOSI | MO | 3 | |
 | CS | A3 | 26 | |
 | G0 | A2 | 27 | Packet-received interrupt |
-| RST | A1 | 28 | Optional; RadioLib can run without it if a pin is needed later |
+| RST | GND | — | **Tie to GND** (no QT Py pin; pin budget below). Left floating, radio init failed (RadioLib −16, register writes didn't stick); tied low it's held in run. A hung radio needs a power cycle |
 | EN | — | — | Leave unconnected (pulled up on the breakout) |
 | ANT | — | — | **Needs an antenna**: 78 mm (3.1") wire on the ANT pad, or uFL/SMA |
 
@@ -69,9 +69,21 @@ The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `tes
 | + | 3V | — | One small pixel only; 3.3 V supply avoids a level shifter. The 3W LED needs 5 V + 74AHCT1G125 |
 | − | GND | — | |
 
-- The QT Py has **no D13 LED**. Its on-board NeoPixel (RP2040: GPIO12, power on GPIO11; M0: D11, power D12) is the status light: green blip = good, amber blink = losing packets, red = no signal, magenta blink = radio not found.
-- Left free for later: A0 (battery voltage), SDA/SCL (OLED for range tests, or the rotary switch), RX, and on the RP2040 the STEMMA QT pair (SDA1/SCL1 = GPIO22/23) and the BOOT button (readable as an input).
-- Pin budget for the real puck is 13 needed, 13 available on the RP2040 (11 on the M0, which needs workarounds: skip radio RST, or read the rotary switch on one analog pin through a resistor ladder).
+- The QT Py has **no D13 LED**. Its on-board NeoPixel (RP2040: GPIO12, power on GPIO11; M0: D11, power D12) is the status light: green blip = good, amber blink = losing packets, red = no signal, magenta blink = radio not found. **No external status LED on the prototype.**
+
+**Pin budget (QT Py / Xiao prototype, decided 2026-12-03):** the 11 edge pads only, no STEMMA QT cable. Radio RST and the external status LED are dropped to fit:
+
+| Pad | Use | Status |
+| --- | --- | --- |
+| SCK / MI / MO | Radio SPI | Wired |
+| A3 | Radio CS | Wired |
+| A2 | Radio G0 (interrupt) | Wired |
+| TX | NeoPixel data (later 3W LED via level shifter) | Wired |
+| A0 | Battery voltage (divider after the power switch, so no drain when off) | Planned |
+| A1, SDA, SCL, RX | Rotary zone switch, 4 code bits (internal pull-ups, common to GND) | Planned; zone set by `flash.sh` until wired |
+
+- No spare pads. Also usable without a cable: the on-board NeoPixel (status) and, on the QT Py RP2040, the BOOT button as an input (e.g. arming OTA updates).
+- The custom puck PCB uses a bare RP2040 (30 GPIOs), so it can have radio RST and a status LED again; this budget only applies to QT Py/Xiao-based pucks.
 
 ## Real puck PCB: requirements for OTA updates
 

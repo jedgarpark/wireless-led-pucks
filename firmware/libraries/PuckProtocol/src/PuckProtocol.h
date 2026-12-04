@@ -11,7 +11,8 @@
 #if (defined(ARDUINO_ADAFRUIT_QTPY_RP2040) || defined(ADAFRUIT_QTPY_M0)) && !defined(PIN_RFM_CS)
   #define PIN_RFM_CS   A3
   #define PIN_RFM_DIO0 A2   // M0: EXTINT 4 (variant.cpp), no conflicts. RP2040: any GPIO can interrupt
-  #define PIN_RFM_RST  A1
+  #define PIN_RFM_RST  RADIOLIB_NC   // no QT Py pin: A1 goes to the zone switch (pin budget in docs/hardware.md).
+                                      // Tie the breakout's RST to GND: floating, init failed (-16). Hung radio = power cycle.
 #endif
 #if !defined(PIN_RFM_CS) || !defined(PIN_RFM_DIO0) || !defined(PIN_RFM_RST)
   #error "No RFM69 pins for this board: define PIN_RFM_CS, PIN_RFM_DIO0, PIN_RFM_RST"

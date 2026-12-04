@@ -42,11 +42,13 @@ bool writeReadbackOK() {
 
 void resetRadio() {
   // RFM69 reset is active HIGH: pulse >100 us, then wait 5 ms.
+#if PIN_RFM_RST != RADIOLIB_NC   // QT Py pucks: RST not wired
   pinMode(PIN_RFM_RST, OUTPUT);
   digitalWrite(PIN_RFM_RST, HIGH);
   delayMicroseconds(200);
   digitalWrite(PIN_RFM_RST, LOW);
   delay(10);
+#endif
 }
 
 void setup() {
