@@ -62,6 +62,40 @@ QT Py TX ──► 74AHCT125 in ──► out ──► 330 Ω ──► 3W NeoP
 - Current: ~200 mA at 5 V for the LED at the ~1 W cap, plus board and radio, well inside the MiniBoost's 1 A. Full 3 W would be near its limit.
 - **Unchecked:** how the QT Py's / Feather's USB power path behaves with 5 V fed in from the boost. Until checked, switch the battery off before plugging in USB.
 
+### Level shifter wiring: 74AHCT125 (breadboard, Xiao or QT Py)
+
+14-pin DIP across the breadboard's center gap. Only channel 1 is used: 3.3 V data in, 5 V data out.
+
+```
+        ┌──∪──┐
+ 1OE  1 │     │ 14  VCC
+  1A  2 │     │ 13  4OE
+  1Y  3 │     │ 12  4A
+ 2OE  4 │     │ 11  4Y
+  2A  5 │     │ 10  3OE
+  2Y  6 │     │  9  3A
+ GND  7 │     │  8  3Y
+        └─────┘
+```
+
+| Pin | Name | Connect to |
+| --- | --- | --- |
+| 14 | VCC | 5 V rail (bench 5 V supply or MiniBoost output, same as the 3W LED); 0.1 µF from pin 14 to pin 7, close to the chip |
+| 7 | GND | Common ground |
+| 1 | 1OE | GND (channel enable, active low) |
+| 2 | 1A | Xiao D6/TX (GPIO0); QT Py TX (GPIO20) |
+| 3 | 1Y | 330 Ω → 3W NeoPixel DIN |
+| 4, 10, 13 | 2OE, 3OE, 4OE | 5 V (unused channels off) |
+| 5, 9, 12 | 2A, 3A, 4A | GND (no floating inputs) |
+| 6, 8, 11 | 2Y, 3Y, 4Y | Not connected |
+
+3W NeoPixel: 5V and GND to the same 5 V rail with the 1000 µF cap close to the LED; DOUT not connected.
+
+Before connecting the 3W LED:
+- Reflash `zone_puck` with **`POWER_BUDGET = 255`**. The bench default (765, no cap) would let full white draw ~3 W (~600 mA).
+- Power the LED from a bench 5 V supply (test 2 in `test-plan.md`), not the Xiao's/QT Py's 5V pad; the boards' USB power path current limit is unchecked. Join the supply's ground to the board's GND.
+- Move the TX wire from the small NeoPixel to pin 2; the small NeoPixel comes off (no spare pin for it).
+
 ### First LED bench test (no batteries)
 
 - 5V 2A supply (#276) + DC jack terminal adapter (#368) powers the LED and the 74AHCT125.
