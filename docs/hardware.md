@@ -46,7 +46,7 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 
 ### QT Py RP2040 breadboard puck (small prototype)
 
-QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chip as the planned puck PCB (so OTA updates and power can be tested), 13 GPIOs including the STEMMA QT port, and the same Arduino core and `picotool` upload path as the Feathers. Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/adafruit_qtpy/pins_arduino.h`; built, not yet run on hardware.
+QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chip as the planned puck PCB (so OTA updates and power can be tested), 13 GPIOs including the STEMMA QT port, and the same Arduino core and `picotool` upload path as the Feathers. Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/adafruit_qtpy/pins_arduino.h`; first run 2026-12-03: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench.
 
 The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `test-plan.md`). It has the same pad labels, so the **wiring below is identical**: swap the board on the breadboard. Flash role for the M0 is now `qtpuckm0`. The M0 isn't planned for the real puck: 11 GPIOs for 13 needs, and no ready-made OTA loader.
 

@@ -13,7 +13,7 @@ role() {   # prints "<fqbn> <serial or -> [build flags]"
   case "$1" in
     bridge) echo "$FEATHER DF657856A3463925" ;;                   # first Feather RP2040 RFM
     puck)   echo "$FEATHER DF657856A3325021 -DPUCK_ZONE=1" ;;     # second Feather RP2040 RFM, zone 1
-    qtpuck) echo "$QTPY2040 - -DPUCK_ZONE=2" ;;   # QT Py RP2040 + RFM69 breakout (breadboard), zone 2. Add its serial once connected
+    qtpuck) echo "$QTPY2040 DF63C857470B322B -DPUCK_ZONE=2" ;;   # QT Py RP2040 + RFM69 breakout (breadboard), zone 2
     qtpuckm0) echo "$QTPY 0E28C0DC50324630572E3120FF0D201C -DPUCK_ZONE=2" ;;   # QT Py M0 + RFM69 breakout (earlier breadboard puck), zone 2
     *)      echo "" ;;
   esac
