@@ -6,9 +6,10 @@
 
 // ---- Board pins for the RFM69 ----
 // Feather RP2040 RFM: PIN_RFM_CS / PIN_RFM_RST / PIN_RFM_DIO0 come from the board variant.
-// QT Py breadboard puck (RFM69HCW breakout #3070), RP2040 or M0: same pad labels on both,
-// so the wiring is identical (docs/hardware.md). RP2040: A3/A2/A1 = GPIO26/27/28; SPI on SCK/MI/MO (SPI0).
-#if (defined(ARDUINO_ADAFRUIT_QTPY_RP2040) || defined(ADAFRUIT_QTPY_M0)) && !defined(PIN_RFM_CS)
+// QT Py / Xiao breadboard puck (RFM69HCW breakout #3070): QT Py RP2040, QT Py M0 or Seeed Xiao RP2040.
+// Same footprint, so the wiring is identical (docs/hardware.md). The variants map A3/A2 to each board's GPIOs:
+// QT Py RP2040 A3/A2 = GPIO26/27, Xiao RP2040 D3/D2 = GPIO29/28. SPI on SCK/MI/MO (SPI0) on all.
+#if (defined(ARDUINO_ADAFRUIT_QTPY_RP2040) || defined(ADAFRUIT_QTPY_M0) || defined(ARDUINO_SEEED_XIAO_RP2040)) && !defined(PIN_RFM_CS)
   #define PIN_RFM_CS   A3
   #define PIN_RFM_DIO0 A2   // M0: EXTINT 4 (variant.cpp), no conflicts. RP2040: any GPIO can interrupt
   #define PIN_RFM_RST  RADIOLIB_NC   // no QT Py pin: A1 goes to the zone switch (pin budget in docs/hardware.md).

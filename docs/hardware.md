@@ -76,6 +76,23 @@ QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chi
 
 The QT Py M0 (SAMD21) was the first breadboard puck (2026-12-02, results in `test-plan.md`). It has the same pad labels, so the **wiring below is identical**: swap the board on the breadboard. Flash role for the M0 is now `qtpuckm0`. The M0 isn't planned for the real puck: no ready-made OTA loader.
 
+**Seeed Xiao RP2040** (flash role `xiaopuck`) is a drop-in on the same breadboard: same footprint and pad positions, so the wiring is identical; only its labels differ. Same RP2040 and core; 2 MB flash (enough for firmware + an OTA image). First run 2026-12-03: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench, no code or wiring changes beyond the pin map.
+
+| QT Py pad | Xiao pad | Xiao GPIO | Puck use |
+| --- | --- | --- | --- |
+| A0 | D0/A0 | 26 | Battery sense |
+| A1 | D1/A1 | 27 | Zone switch |
+| A2 | D2/A2 | 28 | Radio G0 |
+| A3 | D3/A3 | 29 | Radio CS |
+| SDA | D4/SDA | 6 | Zone switch |
+| SCL | D5/SCL | 7 | Zone switch |
+| TX | D6/TX | 0 | NeoPixel data |
+| RX | D7/RX | 1 | Zone switch |
+| SCK / MI / MO | D8 / D9 / D10 | 2 / 4 / 3 | Radio SPI |
+| 5V / GND / 3V | 5V / GND / 3V3 | — | Power |
+
+On-board NeoPixel (status) is GPIO12 with power on GPIO11, same as the QT Py RP2040. The Xiao also has a small RGB user LED (GPIO16/17/25, active low), unused for now.
+
 | RFM69 breakout | QT Py pad | RP2040 GPIO | Notes |
 | --- | --- | --- | --- |
 | VIN | 5V | — | Breakout has its own 3.3 V regulator and level shifting |

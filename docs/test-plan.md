@@ -102,4 +102,5 @@ Setup: QT Py RP2040 swapped into the QT Py M0's breadboard (same wiring, same RF
 | --- | --- |
 | `zone_puck` on the RP2040 QT Py, zone 2 | Pass: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench; zone 2 colors on the shared timing |
 | Range walk, large open area, line of sight | Pass: **~120 ft with no dropped messages** (by eye, not logged). Not directly comparable with the earlier walks (different place; those started indoors), but it shows the breakout + wire antenna can reach well past the M0's "shorter range" |
+| Seeed Xiao RP2040 swapped into the same breadboard (role `xiaopuck`, zone 2, RST still tied to GND) | Pass on first flash: 20 packets/s, 0 lost of 240, RSSI ~−31 dBm; zone 2 colors and dimmer curve match the QT Py |
 | Radio RST removed (pin budget) | Pass after fix: with RST **floating**, radio init failed every boot (RadioLib −16, SPI write failed: chip found but register writes didn't stick; status fast magenta). With RST **tied to GND** on the breadboard, init OK |
