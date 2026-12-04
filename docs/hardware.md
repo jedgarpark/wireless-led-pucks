@@ -67,7 +67,7 @@ QT Py TX ──► 74AHCT125 in ──► out ──► 330 Ω ──► 3W NeoP
 - 5V 2A supply (#276) + DC jack terminal adapter (#368) powers the LED and the 74AHCT125.
 - JST SM 3-pin cable set (#1663) to connect the LED.
 - Common ground: supply, Feather, LED.
-- Cap brightness in code from the first upload (~85/255). Thermal-tape the LED to scrap aluminum.
+- Set the power cap in code from the first upload (`POWER_BUDGET = 255` in `zone_puck`, ~1 W). Thermal-tape the LED to scrap aluminum.
 - Don't stare into it.
 
 ### QT Py RP2040 breadboard puck (small prototype)

@@ -8,12 +8,14 @@
 //                Phase comes from the bridge's strobe clock in every packet and is carried
 //                forward on the puck's clock between packets, so all pucks (any bank) flash together.
 //   Failsafe     no packet for 2 s -> hold, then fade to dark over 1 s.
-//   Cap          hard brightness cap applied last.
+//   Power cap    applied last: total drive R+G+B is held to POWER_BUDGET, scaling all three
+//                together (hue kept) only when a color exceeds it. Saturated colors can use
+//                the whole budget on one channel; white is shared across three.
 //
 // Boards:
 //   Feather RP2040 RFM: show light = on-board NeoPixel, status = red D13 LED
-//   QT Py M0 + RFM69 breakout: show light = external NeoPixel on TX/D6, status = on-board
-//                              NeoPixel (the QT Py has no D13 LED). Wiring: docs/hardware.md
+//   QT Py RP2040 / Xiao RP2040 / QT Py M0 + RFM69 breakout: show light = external NeoPixel
+//                              on TX, status = on-board NeoPixel (no D13 LED). Wiring: docs/hardware.md
 //
 // Status (for untethered tests):
 //   Show light pink = booted, nothing received yet
@@ -34,9 +36,12 @@
 #endif
 constexpr uint8_t  ZONE        = PUCK_ZONE;
 static_assert(ZONE >= 1 && ZONE <= 16, "PUCK_ZONE must be 1..16");
-// Hard cap. 255 = no cap: OK ONLY for the tiny on-board NeoPixel.
-// The external 3W NeoPixel MUST use ~85 (~1/3 power, per protocol.md / CLAUDE.md).
-constexpr uint8_t  BRIGHT_CAP  = 255;
+// Hard power cap: max total of R+G+B output (0..765). On the 3W NeoPixel each channel at 255
+// draws ~1 W, so 255 = ~1 W budget (protocol.md / CLAUDE.md): one color at full, or white at
+// ~1/3. 765 = no cap: OK ONLY for small NeoPixels (on-board / breadboard).
+// The external 3W NeoPixel MUST use 255.
+constexpr uint16_t POWER_BUDGET = 765;
+static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channels");
 constexpr float    DIMMER_GAMMA = 2.2f;
 constexpr float    STROBE_FLASH_S = 0.030f;
 constexpr uint32_t HOLD_MS = 2000, FADE_MS = 1000;
@@ -225,10 +230,13 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   if (age > HOLD_MS) fail = age >= HOLD_MS + FADE_MS ? 0.0f : 1.0f - (float)(age - HOLD_MS) / FADE_MS;
 
   float dim = powf(smoothed(0, nowMs) / 255.0f, DIMMER_GAMMA);
-  float k = dim * gate * fail * (BRIGHT_CAP / 255.0f);
-  outR = (uint8_t)(smoothed(1, nowMs) * k + 0.5f);
-  outG = (uint8_t)(smoothed(2, nowMs) * k + 0.5f);
-  outB = (uint8_t)(smoothed(3, nowMs) * k + 0.5f);
+  float k = dim * gate * fail;
+  float r = smoothed(1, nowMs) * k, g = smoothed(2, nowMs) * k, b = smoothed(3, nowMs) * k;
+  float total = r + g + b;
+  if (total > POWER_BUDGET) { float s = POWER_BUDGET / total; r *= s; g *= s; b *= s; }   // power cap, hue kept
+  outR = (uint8_t)(r + 0.5f);
+  outG = (uint8_t)(g + 0.5f);
+  outB = (uint8_t)(b + 0.5f);
 
   if (outR != r0 || outG != g0 || outB != b0) {
     pixel.setPixelColor(0, pixel.Color(outR, outG, outB));

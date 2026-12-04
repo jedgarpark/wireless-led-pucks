@@ -27,7 +27,7 @@ Lighting console ──► SHoW Baby (wireless DMX, City Theatrical) set as rece
 - **Input: DMX512 only** from the SHoW Baby. No sACN/Art-Net needed.
 - **One broadcast frame for all zones**, resent continuously; no acks, no mesh. Coverage comes from more wired bridges, not relaying.
 - **DMX map:** see `docs/protocol.md` (16 zones × 8-channel footprint: Dimmer, R, G, B, Strobe, 3 reserved; radio sends two banks of 8 zones).
-- **LED:** Adafruit 3W NeoPixel (WS2811, #4544), capped to ~1/3 power (~1 W) in firmware.
+- **LED:** Adafruit 3W NeoPixel (WS2811, #4544), held to a ~1 W power budget in firmware (total R+G+B ≤ one full channel; see `docs/protocol.md`), not a flat 1/3 scale.
 - **Power:** 3×AA NiMH → MiniBoost 5V (TPS61023). Alkaline must also work.
 
 ## Firmware plan
