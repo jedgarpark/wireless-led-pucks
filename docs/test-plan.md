@@ -18,7 +18,7 @@ Do these in order; each step isolates one new piece.
 - Bridge packs the two 52-byte bank frames (`protocol.md`), each at 20 Hz.
 - Puck uses a hard-coded zone first.
 - **Pass:** puck color follows the QLC+ sliders for its zone; dimmer (with curve) and strobe work; failsafe fades to dark ~2 s after the bridge is unplugged.
-- Radio side already passes with synthetic data from the bridge; see Results. Remaining: drive it from real DMX.
+- Passed with real DMX (long run and failsafe), 2026-12-04; see Results.
 - Same `dmx_bridge` sketch: it broadcasts what it receives, so tests 1 and 3 run together with `zone_puck` on the pucks.
 - Log sequence gaps → missed-frame rate.
 
@@ -122,3 +122,17 @@ Issues found:
 - Unit DMX runs fine on the shield's 3.3 V Grove power, at least on the bench.
 - **Strobe wouldn't stop from ENTTEC EMU.** Logged channel 5 across several fixture-file versions: EMU's Strobe Mode button didn't change the channel (it locks the speed slider and blinks the preview); only the slider did. Once (cause unknown) the channel did return to 0 with the final file. Fixes: protocol strobe map changed to 0–9 open / 10–255 = 1–20 Hz (an open range, like manufacturer GDTFs), and the GDTF strobe channel rewritten in the industry pattern seen in ACME's LED-PAR100/200 GDTFs: Shutter1 logical channel, "Open" function 0–9 with an "Open" ChannelSet, "Strobe" function 10–255 = 1–20 Hz with slow/fast ChannelSets. EMU's own behaviour is still unclear; not chased further. Real consoles (QLC+, grandMA, Eos) use the Open preset/function.
 
+### 2026-12-04: tests 1 and 3 long run and failsafe
+
+Same setup, EMU fixtures re-patched as 8-channel RGB NeoPuck fixtures (`fixtures/`), including zone 16 at address 121. Pucks: Xiao zone 1, Feather zone 2.
+
+| Test | Result |
+| --- | --- |
+| Test 1: 10-minute run | **Pass.** ~24,000 DMX frames at ~40/s, 512 slots each, 0 framing errors, 0 overruns, 0 alternate start codes, 0 radio send errors. Zone 16 (ch 121–125) tracked EMU's dimmer, color and strobe |
+| Test 3: 10-minute run | **Pass.** Each puck 11,980 packets, **0 lost**, 0 CRC errors, RSSI −29 to −33 dBm (bench distance) while faders, colors and strobe were moved |
+| DMX unplugged (XLR out) | **Pass.** Bridge held the last look 3 s after the last frame (status yellow, then red), then stopped sending; pucks held ~2 s and faded to dark over ~1 s. Re-plugged: back at 40 fps within 0.5 s, pucks followed immediately. 386 framing errors, all in the instant the XLR went back in (contact bounce); those frames are dropped, 0 after |
+| Bridge unplugged (USB) | **Pass.** Pucks held, then faded to dark; bridge rebooted and picked up DMX with 0 errors; pucks resumed |
+
+Notes:
+- The puck's `lost` counter counts an outage (bridge silent) as hundreds of lost packets (e.g. 328 after a ~16 s DMX pull), so the cumulative loss % includes deliberate outages. Cosmetic; real loss in the 10-minute run was 0.
+- The Xiao rebooted once mid-test: USB cable pulled by accident, not a fault.
