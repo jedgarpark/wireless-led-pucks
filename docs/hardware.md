@@ -78,7 +78,7 @@ QT Py TX ──► 74AHCT125 in ──► out ──► 330 Ω ──► 3W NeoP
 
 - Switch before the boost: when off, the boost and the battery divider draw nothing.
 - One common ground for pack, boost, board, LED and level shifter. Put the 1000 µF cap close to the LED.
-- **Level shifter is required** for the 3W LED: its WS2811 runs at 5 V and needs ≥ 0.7 × VDD ≈ 3.5 V for a logic high; the RP2040's 3.3 V is below spec (works on the bench, marginal across temperature, wire length and parts). Custom PCB: 74AHCT1G125 (SOT-23-5). The small breadboard NeoPixel runs from 3 V, so it needs none.
+- **Level shifter is required** for the 3W LED: its WS2811 runs at 5 V and needs ≥ 0.7 × VDD ≈ 3.5 V for a logic high; the RP2040's 3.3 V is below spec (works on the bench, marginal across temperature, wire length and parts). Custom PCB: 74AHCT1G125 (SOT-23-5). The small breadboard NeoPixel runs from 3 V, so it needs none, but at 3 V its green and blue are starved: full white looks amber (R120 G255 B255 looks white, 2026-12-04). Bench-only; the 3W LED runs at 5 V.
 - Current: ~200 mA at 5 V for the LED at the ~1 W cap, plus board and radio, well inside the MiniBoost's 1 A. Full 3 W would be near its limit.
 - **Unchecked:** how the QT Py's / Feather's USB power path behaves with 5 V fed in from the boost. Until checked, switch the battery off before plugging in USB.
 
