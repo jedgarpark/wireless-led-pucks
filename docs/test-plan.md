@@ -134,5 +134,30 @@ Same setup, EMU fixtures re-patched as 8-channel RGB NeoPuck fixtures (`fixtures
 | Bridge unplugged (USB) | **Pass.** Pucks held, then faded to dark; bridge rebooted and picked up DMX with 0 errors; pucks resumed |
 
 Notes:
-- The puck's `lost` counter counts an outage (bridge silent) as hundreds of lost packets (e.g. 328 after a ~16 s DMX pull), so the cumulative loss % includes deliberate outages. Cosmetic; real loss in the 10-minute run was 0.
+- The puck's `lost` counter counts an outage (bridge silent) as hundreds of lost packets (e.g. 328 after a ~16 s DMX pull), so the cumulative loss % includes deliberate outages. Cosmetic; real loss in the 10-minute run was 0. **Fixed** in `1889bdf` (2026-12-05): after a gap over 1 s the puck compares the sequence jump with the packets the bridge would have sent; if they don't match, the bridge was silent and the gap is logged as "bridge silent" instead of lost or a dropout. Checked with a 10 s DMX pull: 0 lost, 1 silence of ~8 s.
 - The Xiao rebooted once mid-test: USB cable pulled by accident, not a fault.
+
+### 2026-12-05: 3W NeoPixel on USB power (test 2, partial)
+
+Setup: QT Py RP2040 + RFM69HCW breakout + NeoRGB #5888 (level shifter) + 3W NeoPixel #4544, INA260 high-side on the LED's 5 V feed (STEMMA QT, `Wire1`). **USB power only**: the LED runs from the QT Py's 5V pad (no bench supply). Wiring: `hardware.md`, "3W LED test puck". Firmware: `ZONE=2 SHIM=1 RGB=1 BUDGET=<cap> INA=<trip mA> tools/flash.sh qtpuck firmware/tests/zone_puck`, driven from EMU through the real DMX bridge.
+
+- **Color order: the 3W LED is RGB** (`NEO_RGB`), not GRB like the small NeoPixels; found with `firmware/tests/color_order` (lights one data byte at a time). `zone_puck` builds with `RGB=1`.
+- **Safety added to `zone_puck` (INA builds):** INA260 read every 10 ms; current above the trip (either polarity) latches the show LED off until reset; LED stays dark if the INA260 isn't found or stops answering. The power cap also applies to the boot blink code. INA260 set to average 64 × 588 µs (~75 ms): single samples jump with the WS2811's PWM (read 2–8 mA with the LED dark; 0 mA averaged).
+- Cap stepped up on USB: red at cap 32 = 10 mA, cap 128 = 62 mA, cap 255 = 135 mA.
+
+LED current at `BUDGET=255` (the ~1 W cap), dimmer 255:
+
+| Color | Output after cap | LED current | Rail | Power |
+| --- | --- | --- | --- | --- |
+| Off | 0,0,0 | 0 mA | 4.58 V | 0 |
+| Red | 255,0,0 | 135 mA | 4.28 V | 0.58 W |
+| Green | 0,255,0 | 126 mA | 4.32 V | 0.55 W |
+| Blue | 0,0,255 | 124 mA | 4.32 V | 0.54 W |
+| White | 85,85,85 | 95 mA | 4.39 V | 0.42 W |
+| Magenta | 128,0,128 | 110 mA | 4.36 V | 0.48 W |
+
+- The cap works as designed: one channel gets full drive, mixes scale down with hue kept; white is lowest.
+- On USB the LED tops out at ~0.55 W, not 1 W: the rail sags to ~4.3 V and the "255 ≈ 1 W" figure was an estimate. Re-measure on the 5 V bench supply / MiniBoost, where per-channel current should be higher.
+- Current isn't linear in the drive value (red 32 → 10 mA, 128 → 62 mA, 255 → 135 mA); channels add (white 85×3 = 95 mA ≈ 3 × green 82 = 30 mA).
+- Total USB draw at worst ~175 mA (LED + QT Py + radio): fine for a Mac port.
+- Remaining for test 2: slow (6 s) dimmer fade (dithering decision), 10-minute heat run at full red, re-measure on a real 5 V supply.

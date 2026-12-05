@@ -46,7 +46,7 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 | Part | Notes |
 | --- | --- |
 | Feather RP2040 RFM69, 915 MHz | 78 mm quarter-wave wire antenna on the antenna pad |
-| Adafruit 3W NeoPixel, WS2811 (#4544) | Needs 5 V at ≥0.5 A. Aluminum board needs extra heatsinking at full power. Color order varies (`NEO_GRB` vs `NEO_RGB`) |
+| Adafruit 3W NeoPixel, WS2811 (#4544) | Needs 5 V at ≥0.5 A. Aluminum board needs extra heatsinking at full power. Color order: **`NEO_RGB`** (measured 2026-12-05 with `firmware/tests/color_order`; small NeoPixels are GRB). Build `zone_puck` with `RGB=1` |
 | Adafruit MiniBoost 5V @ 1A (TPS61023, #4654) | 3×AA → 5 V for LED (and Feather) |
 | 3×AA holder | NiMH preferred; alkaline supported; avoid lithium AA (3 fresh = ~5.4 V) |
 | 74AHCT125 (#1787) | 3.3 V → 5 V NeoPixel data; powered from 5 V, OE to GND |
@@ -132,6 +132,64 @@ NeoRGB RGB outputs: not connected
 - Unverified: the product page doesn't specify the OUT pin's voltage. Check it reaches ~5 V with a meter or scope before relying on it.
 - Same checklist as above: `POWER_BUDGET = 255`, bench 5 V supply.
 - Not for the real puck: it costs more than a 74AHCT125 and adds a part. Go back to the 74AHCT125 (and a build without `SHIM`) when it arrives.
+
+### 3W LED test puck: QT Py RP2040 + RFM69 + NeoRGB shifter + INA260 (test 2)
+
+Bench puck for test 2: the real 3W LED on a 5 V bench supply, with the INA260 measuring the LED's current. The QT Py runs from USB (serial log); the 5 V supply powers only the LED side. Grounds are joined.
+
+```
+                    USB (Mac) ──► QT Py RP2040 ──5V pad──► RFM69 VIN
+                                   │  3V pad ─────────────► INA260 Vcc
+                                   │  STEMMA QT (SDA1/SCL1) ► INA260 SDA/SCL
+                                   │  TX (GPIO20) ─────────► NeoRGB SIG (JST white)
+                                   │  SCK/MI/MO, A3, A2 ───► RFM69 SCK/MISO/MOSI, CS, G0
+                                   └─ GND ──┐
+                                            │
+5 V 2 A supply (+) ──┬──► NeoRGB VIN (JST red)
+                     │
+                     └──► INA260 Vin+ ──[shunt]──► Vin− ──┬──► 1000 µF (+) ──► 3W NeoPixel 5V
+                                                          │
+NeoRGB Neo Out (edge pin) ──► 330 Ω ─────────────────────────────────────────► 3W NeoPixel DIN
+                                                                              (DOUT not connected)
+5 V supply (−) ── QT Py GND ── RFM69 GND ── INA260 GND ── NeoRGB GND (JST black) ── 1000 µF (−) ── 3W NeoPixel GND
+```
+
+| From | To | Notes |
+| --- | --- | --- |
+| **RFM69HCW breakout (#3070)** | | Same as the QT Py breadboard puck below |
+| VIN | QT Py 5V | USB 5 V; breakout has its own 3.3 V regulator |
+| GND | QT Py GND | |
+| SCK / MISO / MOSI | QT Py SCK / MI / MO | SPI0 (GPIO6 / 4 / 3) |
+| CS | QT Py A3 | GPIO26 |
+| G0 | QT Py A2 | GPIO27 |
+| RST | GND | **Tie to GND.** Floating, radio init fails (−16) |
+| EN | — | Leave unconnected |
+| ANT | 78 mm wire | Antenna required |
+| **NeoRGB #5888 (level shifter)** | | |
+| JST black (GND) | Common ground | |
+| JST red (VIN) | 5 V supply (+) | Accepts 3–16 V; use 5 V so its output level matches the LED's supply. Before the INA260, so its own draw isn't in the reading |
+| JST white (SIG / Neo In) | QT Py TX (GPIO20) | 3 V logic accepted (input level shifter, Feb 2025 board revision and later; check yours) |
+| Neo Out (edge pin) | 330 Ω → 3W LED DIN | The WS2811's regenerated data. Output level isn't documented: **meter it (~5 V high) before connecting the LED** |
+| Terminal block RED/GRN/BLU/VIN/GND | — | Not connected (the NeoRGB's own outputs stay dark: firmware sends it black) |
+| **INA260 (high-side, LED only)** | | |
+| Vcc | QT Py 3V | 2.7–5.5 V; logic level = Vcc |
+| GND | Common ground | |
+| SDA / SCL | QT Py STEMMA QT port (SDA1 GPIO22 / SCL1 GPIO23, `Wire1`) | The INA260 has no STEMMA QT port: use a STEMMA QT-to-male-header cable (blue = SDA, yellow = SCL; red 3.3 V and black GND can power the INA260 too). A separate bus from the SDA/SCL edge pads (GPIO24/25, `Wire`), so it leaves all 11 edge pads free for the zone switch. Board has 10k pull-ups |
+| Vin+ | 5 V supply (+) | Terminal block |
+| Vin− | LED 5 V rail (1000 µF cap + 3W LED 5V) | The INA260 measures current through Vin+ → Vin−; bus voltage comes from VBus, tied to Vin+ by default (fine for high-side) |
+| A0 / A1, Alert | — | Leave as is; default I2C address 0x40 |
+| **3W NeoPixel (#4544)** | | |
+| 5V | INA260 Vin− | 1000 µF cap across 5V/GND, close to the LED |
+| GND | Common ground | |
+| DIN | 330 Ω from NeoRGB Neo Out | |
+| DOUT | — | Not connected |
+
+Before powering the LED:
+- **Don't connect the 5 V supply to the QT Py's 5V pad** while it's on USB (USB power path with external 5 V is unchecked). The QT Py and radio run from USB; only grounds are shared.
+- Thermal-tape the 3W LED to scrap aluminum.
+- Firmware: `ZONE=2 SHIM=1 RGB=1 BUDGET=32 INA=150 tools/flash.sh qtpuck firmware/tests/zone_puck`. `SHIM=1` sends the NeoRGB black; `RGB=1` = the 3W LED's byte order; `BUDGET` = power cap (R+G+B; 255 = ~1 W, the code default 765 = no cap, ~3 W at full white); `INA=150` = INA260 current trip in mA (LED off until reset; LED stays dark if the INA260 isn't found). Start low on USB power and step `BUDGET` up: 32 → 128 → 255.
+- Reading the INA260 (`Wire1` on the STEMMA QT port, address 0x40) isn't in `zone_puck` yet: add it to the puck's serial log (mA, V, mW next to the output color) before test 2.
+- Expected at the cap: ~200 mA at 5 V for any color (full red, full white, two-color mixes); blackout should read near 0 (WS2811 idle, a few mA).
 
 ### First LED bench test (no batteries)
 

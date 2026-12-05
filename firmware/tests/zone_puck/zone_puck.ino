@@ -30,6 +30,38 @@
 #include <PuckProtocol.h>
 #include <Adafruit_NeoPixel.h>
 
+// Optional INA260 on the LED's 5 V feed (3W LED test puck, docs/hardware.md): logs current and
+// trips the show LED off (latched until reset) if it exceeds INA_TRIP_MA. If the INA260 doesn't
+// answer at boot, the show LED stays dark. Build: INA=<trip mA> tools/flash.sh ...
+#ifdef PUCK_INA260
+#include <Wire.h>
+#ifndef INA_TRIP_MA
+#define INA_TRIP_MA 150
+#endif
+#if defined(ARDUINO_ADAFRUIT_QTPY_RP2040)
+  #define INA_WIRE Wire1            // STEMMA QT port (SDA1 GPIO22 / SCL1 GPIO23)
+#else
+  #define INA_WIRE Wire
+#endif
+constexpr uint8_t INA_ADDR = 0x40;
+bool inaOk = false, inaTripped = false;
+float inaMa = 0, inaV = 0, inaMaxMa = 0, inaTripMa = 0;
+bool inaRead(uint8_t reg, int16_t& v) {
+  INA_WIRE.beginTransmission(INA_ADDR); INA_WIRE.write(reg);
+  if (INA_WIRE.endTransmission(false) != 0) return false;
+  if (INA_WIRE.requestFrom(INA_ADDR, (uint8_t)2) != 2) return false;
+  v = (int16_t)((INA_WIRE.read() << 8) | INA_WIRE.read());
+  return true;
+}
+bool inaPoll() {                    // current LSB 1.25 mA, bus voltage LSB 1.25 mV
+  int16_t c, vb;
+  if (!inaRead(0x01, c) || !inaRead(0x02, vb)) { inaOk = false; return false; }
+  inaMa = c * 1.25f; inaV = (uint16_t)vb * 0.00125f;
+  if (fabsf(inaMa) > fabsf(inaMaxMa)) inaMaxMa = inaMa;
+  return true;
+}
+#endif
+
 // Zone 1..16. Until the rotary switch is wired it's a build setting: tools/flash.sh passes
 // -DPUCK_ZONE=<n> per role (puck = 1, qtpuck = 2). Default 1.
 #ifndef PUCK_ZONE
@@ -40,8 +72,11 @@ static_assert(ZONE >= 1 && ZONE <= 16, "PUCK_ZONE must be 1..16");
 // Hard power cap: max total of R+G+B output (0..765). On the 3W NeoPixel each channel at 255
 // draws ~1 W, so 255 = ~1 W budget (protocol.md / CLAUDE.md): one color at full, or white at
 // ~1/3. 765 = no cap: OK ONLY for small NeoPixels (on-board / breadboard).
-// The external 3W NeoPixel MUST use 255.
-constexpr uint16_t POWER_BUDGET = 765;
+// The external 3W NeoPixel MUST use 255 (or less). Build override: BUDGET=n tools/flash.sh ...
+#ifndef PUCK_POWER_BUDGET
+#define PUCK_POWER_BUDGET 765
+#endif
+constexpr uint16_t POWER_BUDGET = PUCK_POWER_BUDGET;
 static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channels");
 constexpr float    DIMMER_GAMMA = 2.2f;
 constexpr float    STROBE_FLASH_S = 0.030f;
@@ -79,7 +114,14 @@ const uint8_t MY_BANK = puck::bankOf(ZONE);
 #endif
 constexpr uint16_t SHOW_IDX = SHIM_PIXELS;   // index of the real show LED on the strip
 
-Adafruit_NeoPixel pixel(SHIM_PIXELS + 1, SHOW_PIXEL_PIN, NEO_GRB + NEO_KHZ800);
+// Show LED byte order: small NeoPixels are GRB; the 3W NeoPixel (#4544) is RGB (measured
+// 2026-12-05 with firmware/tests/color_order). Build: RGB=1 tools/flash.sh ... (-DSHOW_RGB=1).
+#ifdef SHOW_RGB
+constexpr neoPixelType SHOW_ORDER = NEO_RGB;
+#else
+constexpr neoPixelType SHOW_ORDER = NEO_GRB;
+#endif
+Adafruit_NeoPixel pixel(SHIM_PIXELS + 1, SHOW_PIXEL_PIN, SHOW_ORDER + NEO_KHZ800);
 #ifdef STATUS_ON_PIXEL
 Adafruit_NeoPixel statusPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 #endif
@@ -156,6 +198,21 @@ void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
 #endif
 
+#ifdef PUCK_INA260
+  INA_WIRE.begin();
+  int16_t id = 0;
+  inaOk = inaRead(0xFE, id) && id == 0x5449;   // manufacturer ID "TI"
+  if (inaOk) {
+    // Average 64 samples at 588 us conversions (~75 ms per reading): the WS2811's PWM makes
+    // single samples jump between on and off current. 0x6000 reserved bits, AVG=011, VBUSCT=011,
+    // ISHCT=011, MODE=111 (continuous current + voltage).
+    INA_WIRE.beginTransmission(INA_ADDR);
+    INA_WIRE.write(0x00); INA_WIRE.write(0x66); INA_WIRE.write(0xDF);
+    inaOk = INA_WIRE.endTransmission() == 0;
+  }
+  logf("[puck] INA260: %s (id 0x%04X), trip at %d mA, power budget %u\n",
+       inaOk ? "OK" : "NOT FOUND - show LED stays dark", (uint16_t)id, INA_TRIP_MA, POWER_BUDGET);
+#endif
   int16_t s = puck::beginRadio(radio, 13);
   logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
                 ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
@@ -178,6 +235,11 @@ constexpr uint32_t BOOT_CODE_MS = BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS + B
 uint8_t r0 = 1, g0 = 1, b0 = 1;   // last color written to the show light
 
 void writeShow(uint8_t r, uint8_t g, uint8_t b) {
+  uint16_t total = r + g + b;       // power cap here too, so the boot code obeys it
+  if (total > POWER_BUDGET) { float s = (float)POWER_BUDGET / total; r = r * s; g = g * s; b = b * s; }
+#ifdef PUCK_INA260
+  if (!inaOk || inaTripped) r = g = b = 0;
+#endif
   if (r == r0 && g == g0 && b == b0) return;
   pixel.setPixelColor(SHOW_IDX, pixel.Color(r, g, b));
   pixel.show();
@@ -323,6 +385,19 @@ void loop() {
   uint32_t now = millis();
   updateStatusLed(now);
 
+#ifdef PUCK_INA260
+  static uint32_t lastIna = 0;
+  if (inaOk && now - lastIna >= 10) {
+    lastIna = now;
+    if (inaPoll() && !inaTripped && fabsf(inaMa) > INA_TRIP_MA) {   // either sign: Vin+/Vin- swapped still trips
+      inaTripped = true; inaTripMa = inaMa;
+      writeShow(0, 0, 0);
+      logf("[puck] INA260 TRIP: %.0f mA > %d mA, show LED off until reset\n", inaMa, INA_TRIP_MA);
+    }
+    if (!inaOk) { writeShow(0, 0, 0); logf("[puck] INA260 stopped answering: show LED off\n"); }
+  }
+#endif
+
   static uint32_t lastReport = 0;
   if (now - lastReport >= 1000) {
     lastReport = now;
@@ -340,6 +415,12 @@ void loop() {
     logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu, bridge silent %lu times totaling %lu ms\n",
                   now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs,
                   silences, silentMs);
+#ifdef PUCK_INA260
+    logf("[puck]   INA260: %s now %.0f mA max %.0f mA at %.3f V (%.0f mW)%s\n",
+         inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMa * inaV,
+         inaTripped ? " TRIPPED" : "");
+    inaMaxMa = 0;
+#endif
     winGood = winLost = 0; rssiSum = 0;
   }
 }

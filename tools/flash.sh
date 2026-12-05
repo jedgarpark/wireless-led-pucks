@@ -25,6 +25,9 @@ ROLE="$1"; SKETCH="$2"
 read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${ZONE:-}" ]] && FLAGS="-DPUCK_ZONE=$ZONE"   # one-off override: ZONE=10 tools/flash.sh qtpuck ...
 [[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
+[[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (R+G+B, 0..765): BUDGET=255 for the 3W LED
+[[ -n "${RGB:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_RGB=1"   # show LED is RGB order (3W NeoPixel #4544): RGB=1
+[[ -n "${INA:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_INA260=1 -DINA_TRIP_MA=$INA"   # INA260 on the LED feed, trip (mA): INA=150
 if [[ -n "${FQBN:-}" ]]; then
   PORT=$(arduino-cli board list --format json | python3 -c "
 import json,sys
