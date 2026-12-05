@@ -24,6 +24,7 @@ role() {   # prints "<fqbn> <serial or -> [build flags]"
 ROLE="$1"; SKETCH="$2"
 read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${ZONE:-}" ]] && FLAGS="-DPUCK_ZONE=$ZONE"   # one-off override: ZONE=10 tools/flash.sh qtpuck ...
+[[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
 if [[ -n "${FQBN:-}" ]]; then
   PORT=$(arduino-cli board list --format json | python3 -c "
 import json,sys

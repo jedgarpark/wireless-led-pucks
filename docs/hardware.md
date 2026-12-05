@@ -16,10 +16,30 @@ Prices and part numbers were checked during planning (Nov–Dec 2026); verify st
 | uFL SMT antenna connector | Solder onto the Feather's uFL footprint; remove any wire antenna |
 | SMA-to-uFL cable (#851) | **SMA**, not RP-SMA. Leave the uFL end connected; strain-relieve it |
 | 915 MHz SMA antenna | Right-angle mini quad-band GSM 2 dBi (permanent); GSG ANT700 (adjustable, for tests). Not the ANT500 (too long) or the #3340 kit (RP-SMA) |
-| M5Stack Unit DMX (U183) | CA-IS3092W isolated RS-485 (5 kVrms), XLR3 **female**, 120 Ω termination switch (turn on: bridge is end of line). Grove pins: GND, 5V, UART_RX, UART_TX — RX/TX naming is from the M5 host's view; swap if no data. No enable pin exposed |
+| M5Stack Unit DMX (U183) | CA-IS3092W isolated RS-485 (5 kVrms), XLR3 **female**, 120 Ω termination switch (turn on: bridge is end of line). Grove pins: GND, 5V, UART_RX, UART_TX. 3.3 V logic (on-board LDO), auto-direction (see DMX input below), no enable pin |
 | SHoW Baby (City Theatrical) | Show-time DMX source, set as receiver; XLR5 female out → XLR5 male to XLR3 male cable |
 
 Mount the antenna high, on a metal lid/plate for a ground plane.
+
+### DMX input: Unit DMX → Feather RP2040 RFM69
+
+| Unit DMX Grove wire | Feather pin | Notes |
+| --- | --- | --- |
+| Black (GND) | GND | |
+| Red (5V) | USB (5 V) | The unit's own LDO makes 3.3 V for the transceiver |
+| Yellow (data out of the unit) | RX (GPIO1, UART0 RX) | 3.3 V logic: safe for the RP2040. M5's read example receives on this wire (Core Port C pin 3) |
+| White (unit's TXD) | **Not connected** | |
+
+- From the Unit DMX schematic (`reference/unit_DMX_schematic.png`): the CA-IS3092W's logic side and the RX output run from an on-board ME6206 3.3 V regulator, so nothing on the Grove signal pins goes above 3.3 V. The receiver output (RO) reaches the Grove RXD net through a 2N7002 with 100k pull-ups. The DMX side has 4.7k bias resistors (A up, B down), so with no DMX cable connected the output idles high instead of chattering.
+- Direction is automatic: a 2N7002 holds DE/RE# low (receive) whenever TXD is high, and TXD has a 100k pull-up to 3.3 V. Leaving the white wire unconnected keeps the unit receiving. Driving it low would make the unit transmit onto the DMX line.
+- If no DMX shows up, check the `lows rx=… tx=…` diagnostic in the `dmx_bridge` log: it shows which pin, if any, the data is reaching. Swapping the signal wires is safe (both 3.3 V, firmware drives neither).
+- **Grove Shield for Particle Mesh (Seeed, files in `reference/Grove Shield for Particle Mesh/`): works (2026-12-04).** Its UART port is labelled TX (yellow position) and RX (white position), and a continuity check seemed to confirm that, but on the bench the first re-pinned cable put DMX on the Feather's TX pin. **Go by the firmware, not the silkscreen:** `dmx_bridge` logs `lows rx=… tx=…` (how often each pin reads low). DMX data shows up as a large count on one pin; if it's `tx`, move the data wire to the other signal position at the shield end. Working state: `rx` large, `tx=0`.
+  - Use only the unit's yellow (data) wire at the shield end; leave its white (TXD) wire out and insulated so the unit stays in receive. Black and red as normal.
+  - Power on this port is 3V3 only (no VUSB on any Grove port, per the schematic). The Unit DMX ran fine on it on the bench (40 fps, no errors). If DMX is ever flaky, feed the unit's red wire from the Feather's USB pin.
+- **Grove Shield for Wio Lite (Seeed #103020252): doesn't work with the Feather.** Its UART port is crossed the same way (yellow → Feather TX, measured 2026-12-04), but the Feather RP2040 RFM69 didn't power up on it (no USB enumeration). It's made for Wio Lite boards; its header pinout evidently isn't a Feather match. Don't use it.
+- With either shield, `dmx_bridge` also pulls GPIO0 up (input, not output) in case a straight cable is used by mistake: the unit stays in receive and nothing is driven against its data output; there just won't be any DMX.
+- Termination switch on: the bridge is the end of the line.
+- Firmware: `firmware/tests/dmx_bridge` (UART0 at 250 kbaud 8N2, break detected from the UART's break flag; frames with a non-zero start code are ignored).
 
 ## Puck prototype
 
@@ -95,6 +115,23 @@ Before connecting the 3W LED:
 - Reflash `zone_puck` with **`POWER_BUDGET = 255`**. The bench default (765, no cap) would let full white draw ~3 W (~600 mA).
 - Power the LED from a bench 5 V supply (test 2 in `test-plan.md`), not the Xiao's/QT Py's 5V pad; the boards' USB power path current limit is unchecked. Join the supply's ground to the board's GND.
 - Move the TX wire from the small NeoPixel to pin 2; the small NeoPixel comes off (no spare pin for it).
+
+### Temporary shifter: NeoRGB #5888 or a spare NeoPixel (bench only, while the 74AHCT125 is out of stock)
+
+A WS2811 powered at 5 V regenerates the data signal on its output at about its own supply voltage. Put one in front of the 3W LED and it works as the level shifter. The Adafruit NeoRGB Stemma (#5888) has a 3 V/5 V-tolerant input buffer, so it's the most reliable choice; a single 5 V NeoPixel from a strip or breakout works the same way.
+
+```
+Xiao D6/TX (GPIO0) / QT Py TX (GPIO20) ──► NeoRGB JST white (signal in)
+5 V bench supply ──► NeoRGB JST red        GND ──► NeoRGB JST black (common with the board)
+NeoRGB signal OUT ──► 330 Ω ──► 3W NeoPixel DIN
+NeoRGB RGB outputs: not connected
+```
+
+- The shim pixel takes the first 3 bytes of the data. Build with **`SHIM=1`** so the firmware sends a dark pixel first and the show color second: `SHIM=1 tools/flash.sh xiaopuck firmware/tests/zone_puck` (sets `-DSHIM_PIXELS=1`; combine with `ZONE=n` if needed).
+- Run the NeoRGB at 5 V, not 12–16 V, so its output level matches the 3W LED's supply.
+- Unverified: the product page doesn't specify the OUT pin's voltage. Check it reaches ~5 V with a meter or scope before relying on it.
+- Same checklist as above: `POWER_BUDGET = 255`, bench 5 V supply.
+- Not for the real puck: it costs more than a 74AHCT125 and adds a part. Go back to the 74AHCT125 (and a build without `SHIM`) when it arrives.
 
 ### First LED bench test (no batteries)
 

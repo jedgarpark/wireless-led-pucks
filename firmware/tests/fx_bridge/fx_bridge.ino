@@ -17,7 +17,7 @@
 constexpr int8_t   TX_POWER_DBM = 13;
 constexpr uint32_t BANK_HZ      = 20;                 // each bank's update rate
 constexpr uint16_t DMX_START    = 1;
-constexpr uint8_t  STROBE_10HZ  = 121;                // 1 + (10-1)*254/19
+constexpr uint8_t  STROBE_10HZ  = 126;                // 10 + (10-1)*245/19 (protocol.md strobe map)
 
 struct RGB { uint8_t r, g, b; };
 enum Kind : uint8_t { FADE_UP, HOLD, FADE_DOWN, STROBE };

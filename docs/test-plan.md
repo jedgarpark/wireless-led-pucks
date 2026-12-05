@@ -6,6 +6,7 @@ Do these in order; each step isolates one new piece.
 - Setup: QLC+ → ENTTEC DMX USB Pro → XLR5M/XLR3M cable → Unit DMX (termination on) → Grove UART → Feather RP2040 RFM69.
 - In QLC+: a custom 8-channel fixture (Dimmer, R, G, B, Strobe, 3 reserved; see `protocol.md`) patched 16 times from address 1, or Simple Desk sliders on ch 1–128.
 - **Pass:** Feather prints zone 1 (ch 1–5) and zone 16 (ch 121–125) over serial; values track the sliders; no dropped or corrupt frames over several minutes.
+- Firmware: `tools/flash.sh bridge firmware/tests/dmx_bridge`. The log prints DMX fps, slot count, break / framing-error / overrun counts and zones 1 and 16 twice a second. Status NeoPixel: blue = no DMX yet, green = DMX OK, yellow = lost (still sending the last look for 3 s), red = lost (not sending; pucks fade out on their own). Wiring: `hardware.md`, "DMX input".
 
 ## 2. 3W NeoPixel on a Feather (bench 5 V supply)
 - Wiring per `hardware.md` (5 V supply, 74AHCT125, cap, resistor, common ground).
@@ -18,6 +19,7 @@ Do these in order; each step isolates one new piece.
 - Puck uses a hard-coded zone first.
 - **Pass:** puck color follows the QLC+ sliders for its zone; dimmer (with curve) and strobe work; failsafe fades to dark ~2 s after the bridge is unplugged.
 - Radio side already passes with synthetic data from the bridge; see Results. Remaining: drive it from real DMX.
+- Same `dmx_bridge` sketch: it broadcasts what it receives, so tests 1 and 3 run together with `zone_puck` on the pucks.
 - Log sequence gaps → missed-frame rate.
 
 ## 4. Zone switch + status LED
@@ -104,3 +106,19 @@ Setup: QT Py RP2040 swapped into the QT Py M0's breadboard (same wiring, same RF
 | Range walk, large open area, line of sight | Pass: **~120 ft with no dropped messages** (by eye, not logged). Not directly comparable with the earlier walks (different place; those started indoors), but it shows the breakout + wire antenna can reach well past the M0's "shorter range" |
 | Seeed Xiao RP2040 swapped into the same breadboard (role `xiaopuck`, zone 2, RST still tied to GND) | Pass on first flash: 20 packets/s, 0 lost of 240, RSSI ~−31 dBm; zone 2 colors and dimmer curve match the QT Py |
 | Radio RST removed (pin budget) | Pass after fix: with RST **floating**, radio init failed every boot (RadioLib −16, SPI write failed: chip found but register writes didn't stick; status fast magenta). With RST **tied to GND** on the breadboard, init OK |
+
+### 2026-12-04: real DMX into the bridge (tests 1 and 3)
+
+Setup: ENTTEC EMU → ENTTEC DMX USB Pro → XLR5M/XLR3M → M5Stack Unit DMX (termination on) → Grove Shield for Particle Mesh (3V3 Grove power) → Feather RP2040 RFM69 running `dmx_bridge` (UART0 RX on GPIO1, own IRQ, break from the UART's BE flag). Pucks: Feather puck (zone 1) and Xiao puck (zone 2) on `zone_puck`.
+
+| Test | Result |
+| --- | --- |
+| Test 1: DMX into the bridge | Pass: **40 frames/s, 512 slots**, one break per frame, 0 overruns, 0 alternate start codes; framing errors only from re-wiring (stayed at 260 afterwards). Zone 1 and zone 16 values track EMU |
+| Test 3: bridge → pucks from real DMX | Pass: both pucks follow EMU. EMU fixtures were still 3-channel at the time, so zones didn't line up with the fixtures yet; re-patch as 8-channel fixtures (Dimmer, R, G, B, Strobe, 3 reserved) at 1, 9, 17, … 121 |
+
+Issues found:
+- **Grove Shield for Wio Lite doesn't power the Feather** (made for Wio Lite boards). Not used.
+- **First Particle-shield cable put DMX on the Feather's TX pin**, despite the silkscreen and a continuity check. Found with a pin-level diagnostic now built into the `dmx_bridge` log (`lows rx=… tx=…`); moving the wire fixed it.
+- Unit DMX runs fine on the shield's 3.3 V Grove power, at least on the bench.
+- **Strobe wouldn't stop from ENTTEC EMU.** Logged channel 5 across several fixture-file versions: EMU's Strobe Mode button didn't change the channel (it locks the speed slider and blinks the preview); only the slider did. Once (cause unknown) the channel did return to 0 with the final file. Fixes: protocol strobe map changed to 0–9 open / 10–255 = 1–20 Hz (an open range, like manufacturer GDTFs), and the GDTF strobe channel rewritten in the industry pattern seen in ACME's LED-PAR100/200 GDTFs: Shutter1 logical channel, "Open" function 0–9 with an "Open" ChannelSet, "Strobe" function 10–255 = 1–20 Hz with slow/fast ChannelSets. EMU's own behaviour is still unclear; not chased further. Real consoles (QLC+, grandMA, Eos) use the Open preset/function.
+

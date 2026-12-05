@@ -40,10 +40,13 @@ inline uint16_t dmxZoneStart(uint8_t zone, uint16_t startAddr = 1) {
   return startAddr + (uint16_t)(zone - 1) * DMX_FOOTPRINT;
 }
 
-// ---- Strobe: DMX value 0 = off, 1..255 = 1..20 Hz (linear) ----
-constexpr float STROBE_MIN_HZ = 1.0f, STROBE_MAX_HZ = 20.0f;
+// ---- Strobe: DMX 0..9 = open (no strobe), 10..255 = 1..20 Hz (linear) ----
+// An "open" range rather than a single 0: console faders and strobe-speed sliders often don't
+// land exactly on 0 (ENTTEC EMU's strobe-mode button leaves the channel at the last speed).
+constexpr float   STROBE_MIN_HZ = 1.0f, STROBE_MAX_HZ = 20.0f;
+constexpr uint8_t STROBE_FIRST  = 10;   // first DMX value that strobes
 inline float strobeHz(uint8_t v) {
-  return v ? STROBE_MIN_HZ + (v - 1) * (STROBE_MAX_HZ - STROBE_MIN_HZ) / 254.0f : 0.0f;
+  return v >= STROBE_FIRST ? STROBE_MIN_HZ + (v - STROBE_FIRST) * (STROBE_MAX_HZ - STROBE_MIN_HZ) / (255.0f - STROBE_FIRST) : 0.0f;
 }
 
 // ---- Radio frame (bridge -> pucks): 2 banks of 8 zones ----
@@ -89,7 +92,7 @@ class StrobeClock {
       uint16_t c = dmxZoneStart(z, startAddr) + CH_STROBE;   // 1-based
       uint8_t v = (c >= 1 && c <= 512) ? dmx[c - 1] : 0;
       float& p = phase_[z - 1];
-      if (!v) { p = 0.0f; continue; }
+      if (v < STROBE_FIRST) { p = 0.0f; continue; }
       p += dt * strobeHz(v);
       p -= (int)p;
     }

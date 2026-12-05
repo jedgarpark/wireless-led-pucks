@@ -4,7 +4,7 @@
 //   Smoothing    Dimmer/RGB glide to each new value over one frame interval (~50 ms),
 //                rendered at ~200 Hz, so 20 Hz radio updates don't step.
 //   Dimmer curve intensity = (dimmer/255)^2.2; RGB are the color mix (linear).
-//   Strobe       0 = open, 1..255 = 1..20 Hz; 30 ms flash (or half period if shorter).
+//   Strobe       0..9 = open, 10..255 = 1..20 Hz; 30 ms flash (or half period if shorter).
 //                Phase comes from the bridge's strobe clock in every packet and is carried
 //                forward on the puck's clock between packets, so all pucks (any bank) flash together.
 //   Failsafe     no packet for 2 s -> hold, then fade to dark over 1 s.
@@ -68,7 +68,16 @@ constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, acc
 
 const uint8_t MY_BANK = puck::bankOf(ZONE);
 
-Adafruit_NeoPixel pixel(1, SHOW_PIXEL_PIN, NEO_GRB + NEO_KHZ800);
+// Temporary level shifter: a WS2811 powered at 5 V placed before the show LED (NeoRGB #5888 or
+// one spare NeoPixel) regenerates the data line at 5 V, but eats the first pixel's 3 bytes.
+// SHIM_PIXELS = how many such pixels sit before the show LED; they're sent dark.
+// tools/flash.sh: SHIM=1 tools/flash.sh xiaopuck ... (docs/hardware.md). 0 = 74AHCT125 or direct.
+#ifndef SHIM_PIXELS
+#define SHIM_PIXELS 0
+#endif
+constexpr uint16_t SHOW_IDX = SHIM_PIXELS;   // index of the real show LED on the strip
+
+Adafruit_NeoPixel pixel(SHIM_PIXELS + 1, SHOW_PIXEL_PIN, NEO_GRB + NEO_KHZ800);
 #ifdef STATUS_ON_PIXEL
 Adafruit_NeoPixel statusPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 #endif
@@ -130,7 +139,7 @@ void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
 void setup() {
   pixel.begin();
   pixel.setBrightness(255);  // brightness handled explicitly below
-  pixel.setPixelColor(0, pixel.Color(40, 3, 16));  // pink = waiting
+  pixel.setPixelColor(SHOW_IDX, pixel.Color(40, 3, 16));  // pink = waiting
   pixel.show();
 
   Serial.begin(115200);
@@ -216,8 +225,8 @@ void render(uint32_t nowMs, uint32_t nowUs) {
 
   // Strobe gate
   float gate = 1.0f;
-  if (strobeRaw) {
-    float hz = puck::strobeHz(strobeRaw);
+  float hz = puck::strobeHz(strobeRaw);
+  if (hz > 0.0f) {
     float phase = strobePhaseRx + (nowUs - strobeRxUs) * 1e-6f * hz;   // bridge phase, carried forward
     phase -= (int)phase;
     float onFrac = STROBE_FLASH_S * hz; if (onFrac > 0.5f) onFrac = 0.5f;
@@ -239,7 +248,7 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   outB = (uint8_t)(b + 0.5f);
 
   if (outR != r0 || outG != g0 || outB != b0) {
-    pixel.setPixelColor(0, pixel.Color(outR, outG, outB));
+    pixel.setPixelColor(SHOW_IDX, pixel.Color(outR, outG, outB));
     pixel.show();
     r0 = outR; g0 = outG; b0 = outB;
   }

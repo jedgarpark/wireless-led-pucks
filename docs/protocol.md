@@ -14,12 +14,14 @@ Zone *n* starts at channel `start + 8(n−1)`: zone 1 = ch 1–8, zone 2 = ch 9�
 | 2 | Red | |
 | 3 | Green | |
 | 4 | Blue | |
-| 5 | Strobe | 0 = no strobe (open); 1–255 = 1 → 20 Hz, linear |
+| 5 | Strobe | 0–9 = no strobe (open); 10–255 = 1 → 20 Hz, linear. An open *range*, not just 0, because faders and console strobe-speed controls often don't land exactly on 0 (seen with ENTTEC EMU, 2026-12-04) |
 | 6–8 | Reserved | Not transmitted. Fixed so new features don't require re-patching the console |
 
 No built-in effect programs (chases, color fades, sound-active): fades and chases come from the console, the way concert fixtures are run. Strobe is on the puck because DMX (and our 20 Hz radio) can't produce a crisp, evenly timed strobe.
 
 There is no global master channel: use the console's grand master.
+
+Console fixture profile: `fixtures/JEP_Productions@Neopuck_8ch.gdtf` (GDTF, imports into ENTTEC EMU and most consoles). Source is `fixtures/gdtf/description.xml`; rebuild with `tools/build_gdtf.sh` after changing the channel map here.
 
 ## Zone selection on the puck
 
