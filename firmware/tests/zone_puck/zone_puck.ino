@@ -50,6 +50,7 @@ constexpr uint32_t RENDER_US = 5000;     // 200 Hz
 constexpr uint32_t GOOD_FPS = 18;
 constexpr uint32_t OUTAGE_MS = 500;      // a gap longer than this counts as a dropout
 constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, accept any sequence number
+constexpr int8_t   SEQ_SLACK = 4;        // packets of timing slack when telling a bridge silence from radio loss
 
 #if defined(ADAFRUIT_QTPY_M0)
   constexpr int SHOW_PIXEL_PIN = 6;              // external NeoPixel on TX/D6
@@ -107,6 +108,7 @@ float rssiSum = 0, rssiMin = 0;
 // Session stats for range walks (since boot)
 float sessRssiMin = 0;
 uint32_t longestGapMs = 0, outages = 0, outageMs = 0, degradedSecs = 0;
+uint32_t silences = 0, silentMs = 0;      // gaps where the bridge wasn't sending (not radio loss)
 uint8_t outR = 0, outG = 0, outB = 0;
 
 float smoothed(int i, uint32_t now) {
@@ -219,13 +221,22 @@ void handlePacket() {
   uint32_t now = millis();
   uint32_t sinceLast = haveFrame ? now - lastFrameMs : 0;
   uint8_t seq = frame[puck::OFF_SEQ];
+  bool bridgeSilent = false;
   if (haveSeq) {
     uint8_t gap = (uint8_t)(seq - lastSeq);
     if (sinceLast >= RESYNC_MS) {
-      // Long silence: the 8-bit sequence may have wrapped, so the gap is meaningless.
-      // Resync and estimate the loss from elapsed time (bank rate 20 Hz).
-      uint32_t est = sinceLast / 50; if (est) est--;
-      totLost += est; winLost += est;
+      // Long gap: either we missed packets the bridge kept sending, or the bridge wasn't sending
+      // (DMX lost, rebooted). Its sequence only advances when it sends, so compare the sequence
+      // gap (mod 256) with the packets it would have sent in that time (one per bank per 50 ms).
+      uint32_t expect = sinceLast / 50;
+      int8_t diff = (int8_t)(uint8_t)(gap - (uint8_t)expect);
+      if (diff >= -SEQ_SLACK && diff <= SEQ_SLACK) {
+        uint32_t est = expect ? expect - 1 : 0;   // bridge kept sending: real loss
+        totLost += est; winLost += est;
+      } else {
+        bridgeSilent = true;                      // not a radio loss: don't count it
+        silences++; silentMs += sinceLast;
+      }
     } else {
       if (gap == 0 || gap >= 128) return;         // duplicate or old
       totLost += gap - 1; winLost += gap - 1;
@@ -234,8 +245,10 @@ void handlePacket() {
   haveSeq = true;
   lastSeq = seq;
 
-  if (sinceLast > longestGapMs) longestGapMs = sinceLast;
-  if (sinceLast > OUTAGE_MS) { outages++; outageMs += sinceLast; }
+  if (!bridgeSilent) {
+    if (sinceLast > longestGapMs) longestGapMs = sinceLast;
+    if (sinceLast > OUTAGE_MS) { outages++; outageMs += sinceLast; }
+  }
   if (puck::frameCmd(frame) == puck::CMD_SHOW) {
     const uint8_t* z = puck::zoneData(frame, ZONE);
     memcpy(rawIn, z, puck::ZONE_BYTES);
@@ -324,8 +337,9 @@ void loop() {
       logf("[puck] NO FRAMES for bank %u | total good=%lu lost=%lu crc=%lu bad=%lu other-bank=%lu\n",
                     MY_BANK, totGood, totLost, totCrc, totBad, totOther);
     }
-    logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu\n",
-                  now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs);
+    logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu, bridge silent %lu times totaling %lu ms\n",
+                  now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs,
+                  silences, silentMs);
     winGood = winLost = 0; rssiSum = 0;
   }
 }
