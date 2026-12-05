@@ -21,7 +21,7 @@ No built-in effect programs (chases, color fades, sound-active): fades and chase
 
 There is no global master channel: use the console's grand master.
 
-Console fixture profile: `fixtures/JEP_Productions@Neopuck_8ch.gdtf` (GDTF, imports into ENTTEC EMU and most consoles). Source is `fixtures/gdtf/description.xml`; rebuild with `tools/build_gdtf.sh` after changing the channel map here.
+Console fixture profile: `fixtures/JEP_Productions@RGB_NeoPuck_8ch.gdtf` (GDTF, imports into ENTTEC EMU and most consoles). Source is `fixtures/gdtf/description.xml`; rebuild with `tools/build_gdtf.sh` after changing the channel map here.
 
 ## Zone selection on the puck
 

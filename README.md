@@ -33,7 +33,7 @@ Lighting console ──► SHoW Baby (wireless DMX receiver)
 | [`docs/plan.md`](docs/plan.md) | BOM and build plan (export of the live plan doc) |
 | `firmware/libraries/PuckProtocol/` | Shared radio settings, DMX map and frame code for bridge and pucks |
 | `firmware/tests/` | Bench test sketches (`dmx_bridge` + `zone_puck` are the current pair; `fx_bridge` plays a canned sequence without DMX) |
-| `fixtures/` | Console fixture profile (GDTF, `JEP_Productions@Neopuck_8ch.gdtf`); rebuild with `tools/build_gdtf.sh` |
+| `fixtures/` | Console fixture profile (GDTF, `JEP_Productions@RGB_NeoPuck_8ch.gdtf`); rebuild with `tools/build_gdtf.sh` |
 | `tools/flash.sh` | Build and flash a sketch to a board by role |
 | `reference/` | Earlier ESP-NOW bridge, for reference only |
 
