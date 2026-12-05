@@ -18,7 +18,8 @@
 //                              on TX, status = on-board NeoPixel (no D13 LED). Wiring: docs/hardware.md
 //
 // Status (for untethered tests):
-//   Show light pink = booted, nothing received yet
+//   Show light   zone code at power-on, played once: red blinks, count = zone (1-16)
+//                then dim red breathing until the first packet for our bank
 //   Status       1 Hz blip = good link (>= 18 of 20 packets/s for our bank)   [QT Py: green]
 //                fast blink = losing packets                                   [QT Py: amber]
 //                solid = no signal                                             [QT Py: red]
@@ -139,8 +140,8 @@ void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
 void setup() {
   pixel.begin();
   pixel.setBrightness(255);  // brightness handled explicitly below
-  pixel.setPixelColor(SHOW_IDX, pixel.Color(40, 3, 16));  // pink = waiting
-  pixel.show();
+  showBoot(0.1f);   // dim red while USB serial and the radio come up
+
 
   Serial.begin(115200);
   while (!Serial && millis() < 3000) {}
@@ -164,6 +165,46 @@ void setup() {
 
   radio.setIrqAction(onRx);
   radio.startReceive();
+}
+
+// ---- Boot zone code (see header) ----
+constexpr uint8_t  BOOT_LEVEL = 80;                       // blink brightness (red channel)
+constexpr uint32_t BOOT_LEAD_MS = 400, BOOT_BLINK_MS = 500, BOOT_TAIL_MS = 600;   // blink = 250 on / 250 off
+constexpr uint8_t  ZONE_BLINKS = ZONE;                    // count = zone: zone 16 takes ~9 s
+constexpr uint32_t BOOT_CODE_MS = BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS + BOOT_TAIL_MS;
+
+uint8_t r0 = 1, g0 = 1, b0 = 1;   // last color written to the show light
+
+void writeShow(uint8_t r, uint8_t g, uint8_t b) {
+  if (r == r0 && g == g0 && b == b0) return;
+  pixel.setPixelColor(SHOW_IDX, pixel.Color(r, g, b));
+  pixel.show();
+  r0 = r; g0 = g; b0 = b;
+}
+
+// level 0..1 of the boot red.
+void showBoot(float level) {
+  uint8_t v = (uint8_t)(level * BOOT_LEVEL + 0.5f);
+  if (level > 0 && v == 0) v = 1;
+  writeShow(v, 0, 0);
+}
+
+// True while the boot indication owns the show light: the zone code (once, from the first call),
+// then breathing until the first packet arrives.
+bool renderBoot(uint32_t nowMs) {
+  static uint32_t startMs = 0;
+  if (!startMs) startMs = nowMs | 1;
+  uint32_t t = nowMs - startMs;
+  if (t < BOOT_CODE_MS) {
+    bool on = t >= BOOT_LEAD_MS && t < BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS
+              && (t - BOOT_LEAD_MS) % BOOT_BLINK_MS < BOOT_BLINK_MS / 2;
+    showBoot(on ? 1.0f : 0.0f);
+    return true;
+  }
+  if (haveFrame) return false;
+  float ph = (t % 3000) / 3000.0f;                        // 3 s breathing, 3%..25% of blink level
+  showBoot(0.03f + 0.22f * (0.5f - 0.5f * cosf(ph * 2 * PI)));
+  return true;
 }
 
 void handlePacket() {
@@ -220,8 +261,7 @@ void handlePacket() {
 }
 
 void render(uint32_t nowMs, uint32_t nowUs) {
-  static uint8_t r0 = 1, g0 = 1, b0 = 1;
-  if (!haveFrame) return;   // keep showing pink
+  if (renderBoot(nowMs)) return;   // zone code, then breathing until the first packet
 
   // Strobe gate
   float gate = 1.0f;
@@ -247,11 +287,7 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   outG = (uint8_t)(g + 0.5f);
   outB = (uint8_t)(b + 0.5f);
 
-  if (outR != r0 || outG != g0 || outB != b0) {
-    pixel.setPixelColor(SHOW_IDX, pixel.Color(outR, outG, outB));
-    pixel.show();
-    r0 = outR; g0 = outG; b0 = outB;
-  }
+  writeShow(outR, outG, outB);
 }
 
 void updateStatusLed(uint32_t now) {
