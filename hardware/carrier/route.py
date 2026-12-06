@@ -27,7 +27,7 @@ def add_via(board, net, x, y, d=0.6, drill=0.3):
 def stitch(board, step=4.0, r_max=41.0, margin=0.9):
     """GND stitching vias on a grid wherever both GND pours are solid around the spot (and vias are allowed)."""
     import math
-    gnd = board.FindNet("/GND")
+    gnd = board.FindNet("GND")
     fills = {}
     for z in board.Zones():
         if z.GetIsRuleArea() or z.GetNetCode() != gnd.GetNetCode():

@@ -34,6 +34,7 @@ Lighting console ──► SHoW Baby (wireless DMX receiver)
 | `firmware/libraries/PuckProtocol/` | Shared radio settings, DMX map and frame code for bridge and pucks |
 | `firmware/tests/` | Bench test sketches (`dmx_bridge` + `zone_puck` are the current pair; `fx_bridge` plays a canned sequence without DMX) |
 | `fixtures/` | Console fixture profile (GDTF, `JEP_Productions@RGB_NeoPuck_8ch.gdtf`); rebuild with `tools/build_gdtf.sh` |
+| `hardware/carrier/` | Carrier PCB (KiCad 10): generator scripts, board, footprints, 3D models, fab outputs (`fab/`, not committed) |
 | `tools/flash.sh` | Build and flash a sketch to a board by role |
 | `reference/` | Earlier ESP-NOW bridge, for reference only |
 
@@ -48,6 +49,35 @@ ZONE=10 tools/flash.sh qtpuck firmware/tests/zone_puck   # QT Py RP2040 puck, zo
 ```
 
 `flash.sh` finds each board by its USB serial number; edit the serials at the top of the script for your own boards, or pass a serial port instead of a role.
+
+## Ordering carrier test boards
+
+The carrier PCB (NeoPuck v0.1, 89 mm round, 2 layers) takes a QT Py RP2040 or XIAO RP2040, an Adafruit RFM69HCW breakout (#3070, 915 MHz), an Adafruit MiniBoost 5V (#4654), the 3W NeoPixel (#4544) and three AA holders. JLCPCB assembles the top side; the modules and the bottom-side parts are fitted by hand.
+
+The fab files aren't committed. Generate them with KiCad 10 (path in `hardware/carrier/kicad_env.py`):
+
+```sh
+cd hardware/carrier
+./kpy variant.py qtpy             # or: xiao, or no argument for both
+BOARDS=10 ./kpy variant.py qtpy   # loose-part quantities for 10 boards (default 5)
+```
+
+Everything lands in `hardware/carrier/fab/qtpy/`:
+
+| File | Use |
+| --- | --- |
+| `puck-carrier-qtpy-gerbers.zip` | JLCPCB PCB order: 2 layers, 1.6 mm |
+| `puck-carrier-qtpy-jlc-bom.csv` | PCB Assembly, BOM (top side only) |
+| `puck-carrier-qtpy-jlc-cpl.csv` | PCB Assembly, placement (CPL) |
+| `puck-carrier-qtpy-lcsc-loose.csv` | LCSC BOM upload: AA holders, both switches, optional XIAOs |
+| `puck-carrier-qtpy-hand-fit.csv` | Everything you solder yourself, including the Adafruit modules |
+
+- **Variants:** `qtpy` adds plated holes inside the XIAO pads, so one board takes a QT Py on headers or a XIAO soldered flat. Hand-solder the XIAO on this variant; JLC's reflow and the holes don't mix. `xiao` is the plain castellated footprint.
+- **Headers:** JLC places the SMD headers for the RFM69 and MiniBoost (J4–J6). They must be the XKB X6511WVS R2 type in the BOM; on the 1×4, the R1 type would swap the MiniBoost's Vin and En.
+- **Before confirming:** check polarity in JLC's placement preview: C1 (+ pad), D1 (cathode band), U1, Q1 and Q2 (pin 1), and J6 (pin 1 = Vin).
+- **Bottom-side SW1 and SW2** are left off the assembly to keep it one-sided; placing them adds a second setup and stencil.
+
+Part numbers, stock notes and the reasoning are in [`docs/hardware.md`](docs/hardware.md) (Carrier PCB section).
 
 ## Radio
 

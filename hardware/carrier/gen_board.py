@@ -178,6 +178,11 @@ NETCLASSES = {
     "Supply": dict(track_width=0.5, clearance=0.2, via_diameter=0.6, via_drill=0.3, nets=["VSYS", "3V3"]),
 }
 
+POWER_NETS = ("GND", "5V_LED", "VSYS", "3V3")   # power symbols in the schematic: global names, no "/" prefix
+
+def net_name(n):
+    return n if n in POWER_NETS else "/" + n
+
 def write_netclasses():
     import json, copy
     path = os.path.join(HERE, "puck-carrier.kicad_pro")
@@ -191,7 +196,7 @@ def write_netclasses():
         c = copy.deepcopy(default)
         c.update({k: v for k, v in cfg.items() if k != "nets"}, name=name, priority=i)
         out.append(c)
-        patterns += [{"netclass": name, "pattern": "/" + n} for n in cfg["nets"]]
+        patterns += [{"netclass": name, "pattern": net_name(n)} for n in cfg["nets"]]
     ns["classes"], ns["netclass_patterns"] = out, patterns
     # Holes inside another part's courtyard: here always a part on the other side (LED standoffs and the
     # MiniBoost header over the bottom holders), which KiCad 10 flags by default. Off, as in KiCad 9.
@@ -444,7 +449,7 @@ def main():
     silkscreen(board)
 
     # pours: GND on both layers (heat spreader under the LED too); antenna keepout
-    gnd = board.FindNet("/GND")
+    gnd = board.FindNet("GND")
     ring = circle_poly(R_BOARD - 0.4)
     add_zone(board, gnd, pcbnew.F_Cu, ring, 0, name="GND_top")
     add_zone(board, gnd, pcbnew.B_Cu, ring, 0, name="GND_bottom")

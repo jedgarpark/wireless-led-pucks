@@ -335,7 +335,7 @@
     "netclass_patterns": [
       {
         "netclass": "Power",
-        "pattern": "/GND"
+        "pattern": "GND"
       },
       {
         "netclass": "Power",
@@ -363,15 +363,15 @@
       },
       {
         "netclass": "Power",
-        "pattern": "/5V_LED"
+        "pattern": "5V_LED"
       },
       {
         "netclass": "Supply",
-        "pattern": "/VSYS"
+        "pattern": "VSYS"
       },
       {
         "netclass": "Supply",
-        "pattern": "/3V3"
+        "pattern": "3V3"
       }
     ]
   },
@@ -390,13 +390,7 @@
     "bus_aliases": {},
     "legacy_lib_dir": "",
     "legacy_lib_list": [],
-    "top_level_sheets": [
-      {
-        "filename": "puck-carrier.kicad_sch",
-        "name": "puck-carrier",
-        "uuid": "00000000-0000-0000-0000-000000000000"
-      }
-    ]
+    "top_level_sheets": []
   },
   "sheets": [],
   "text_variables": {},
