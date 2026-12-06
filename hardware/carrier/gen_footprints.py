@@ -179,9 +179,9 @@ def skar16():
                       ("8", 3.75, -2.54), ("C2", 3.75, 0), ("2", 3.75, 2.54)):
         fp.smd(num, x, y, 3.0, 1.0)
     fp.rect(-3.7, -3.7, 3.7, 3.7, "F.Fab", w=0.1)
-    fp.circle(0, 0, 2.0, "F.SilkS", w=0.2)
+    fp.circle(0, 0, 2.0, "F.Fab", w=0.2)                                  # dial (fab only: vias may sit under it)
     fp.line(-2.0, -3.85, 2.0, -3.85); fp.line(-2.0, 3.85, 2.0, 3.85)
-    fp.circle(-5.6, -2.54, 0.2, "F.SilkS", w=0.3)
+    fp.circle(-6.0, -2.54, 0.2, "F.SilkS", w=0.3)
     courtyard(fp, -5.5, -4.1, 5.5, 4.1)
     fp.model("SW_SKAR-16S.wrl")                                           # EasyEDA (C2841467), same origin
     fp.write()

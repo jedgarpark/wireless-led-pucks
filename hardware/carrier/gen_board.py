@@ -72,15 +72,16 @@ PLACE = {
     "J2": (32.5, -5.3, 0, "F"),
     # upper left, beside the XIAO: switch at the edge (SW1, below), power FETs, gate pull-up, battery sense,
     # INA cut jumper and the INA260 hookup points (VIN+/VIN-, SDA/SCL, 3V3/GND)
-    "Q1": (-26.5, -24.5, 0, "F"), "Q2": (-21.5, -24.5, 0, "F"), "R4": (-25.5, -28.5, 0, "F"),
+    "Q1": (-26.5, -24.5, 0, "F"), "Q2": (-21.5, -24.5, 0, "F"), "R4": (-25.5, -28.0, 0, "F"),
     "R1": (-15.5, -24.0, 0, "F"), "R2": (-15.5, -26.0, 0, "F"), "C3": (-15.5, -28.0, 0, "F"),
-    "JP1": (-21.0, -28.5, 0, "F"), "TP3": (-30.0, -29.0, 0, "F"),
-    "TP1": (-21.5, -32.5, 0, "F"), "TP2": (-17.5, -32.5, 0, "F"), "TP7": (-13.5, -32.5, 0, "F"),
-    "TP9": (-17.5, -36.5, 0, "F"), "TP8": (-13.5, -36.5, 0, "F"), "TP10": (-25.5, -32.5, 0, "F"),
+    "JP1": (-21.0, -28.0, 0, "F"), "TP3": (-30.0, -29.0, 0, "F"),
+    # INA260 hookup row, 2.54 mm pitch, in INA260 order: VIN+ VIN- GND 3V3 SDA SCL (labels vertical above)
+    "TP1": (-24.0, -31.5, 0, "F"), "TP2": (-21.46, -31.5, 0, "F"), "TP10": (-18.92, -31.5, 0, "F"),
+    "TP9": (-16.38, -31.5, 0, "F"), "TP7": (-13.84, -31.5, 0, "F"), "TP8": (-11.3, -31.5, 0, "F"),
     # BOTTOM, in the strip above the top holder (reachable with the battery cover open): zone switch, and
     # the SDA/SCL cut jumpers beside it
     "SW2": (0.0, -32.0, 0, "B"),
-    "JP2": (-8.5, -31.0, 0, "B"), "JP3": (8.5, -31.0, 0, "B"),
+    "JP2": (-7.5, -31.0, 0, "B"), "JP3": (7.4, -31.0, 0, "B"),
     # above the MiniBoost: diode to VSYS, VSYS cap
     "D1": (15.0, -36.5, 0, "F"), "C4": (11.5, -40.0, 0, "F"), "TP5": (20.5, -35.5, 0, "F"),
     # right band: level shifter, its cap, data resistor, test points; 5 V bulk cap lower right
@@ -179,6 +180,151 @@ def write_netclasses():
     ns["classes"], ns["netclass_patterns"] = out, patterns
     json.dump(d, open(path, "w"), indent=2)
 
+# ---------------------------------------------------------------------------------------------
+# Silkscreen
+
+BRAND = ("JEP Productions", "NeoPuck v0.1 2026")
+NO_LABEL = ("M", "H", "BT", "LED")          # modules carry their own pin labels; holes and holders need none
+SOLID_GND = ("TP10", "M2")                   # GND pins that get solid pour connections
+INA_ROW = ("TP1", "TP2", "TP10", "TP9", "TP7", "TP8")
+LABELS = [  # (text, x, y, side, size): board-level notes
+    ("5V", 32.5, -7.9, "F", 0.8), ("DI", 37.1, -7.9, "F", 0.8), ("GND", 41.7, -7.9, "F", 0.8),   # J2 wire pads
+    ("LED IN", 37.1, -10.0, "F", 0.8),
+    ("ZONE: dial 0-F = 1-16", 0.0, -37.4, "B", 0.9),           # rotary switch reads 0-15; zones are 1-16
+    ("PWR", -33.0, -24.0, "B", 1.0),
+    ("MiniBoost", 24.5, -23.5, "F", 1.0), ("RFM69", 0.0, 22.0, "F", 1.2),    # inside the module outlines
+    ("ANT: 78 mm wire", -8.6, 38.4, "F", 0.8),                # 1/4 wave at 915 MHz, soldered to the breakout
+    ("INA260: cut JP1", -15.5, -37.0, "F", 0.8),               # beside the INA test-point row
+    ("#", -20.3, 30.9, "B", 1.0),                              # write-in puck number box (drawn below)
+    ("JLCJLCJLCJLC", 0.0, 4.0, "B", 0.8),                      # tells JLC where to print its order number (under BT2)
+]
+BRAND_TOP = BRAND + ("TOP",)
+BRAND_BOT = BRAND + ("BOTTOM", "3xAA NiMH or alkaline")
+NUMBER_BOX = (-19.0, 28.8, -28.0, 33.0)                        # bottom, below BT1: x0, y0, x1, y1
+
+def text(board, s, x, y, side, size, thick=None, bold=False):
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(s); t.SetPosition(V(x, y))
+    t.SetLayer(pcbnew.F_SilkS if side == "F" else pcbnew.B_SilkS)
+    t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size)))
+    t.SetTextThickness(pcbnew.FromMM(thick or max(0.15, size * 0.15)))
+    if side == "B":
+        t.SetMirrored(True)
+    board.Add(t)
+    return t
+
+def silkscreen(board):
+    """Board notes, then every footprint's label placed by trying spots around the part until one is clear of
+    pads, holes, silk and the other labels. Test points show their function (value) instead of TPn."""
+    for i, line in enumerate(BRAND_TOP):
+        text(board, line, 24.0, 22.4 + 2.2 * i, "F", 1.2 if i == 0 else 1.0)     # top: right of the RFM69
+    for i, line in enumerate(BRAND_BOT):
+        text(board, line, -8.0, 30.0 + 2.1 * i, "B", (1.2, 1.0, 0.9, 0.8)[i])    # bottom: below BT1
+    for s_, x, y, side, size in LABELS:
+        text(board, s_, x, y, side, size)
+
+    def seg(x0, y0, x1, y1, layer, w=0.2):
+        g = shape(board, pcbnew.SHAPE_T_SEGMENT, layer, w)
+        g.SetStart(V(x0, y0)); g.SetEnd(V(x1, y1)); board.Add(g)
+
+    # Battery polarity on top, beside each holder pin (holders are on the bottom; pad 1 is +).
+    for ref in HOLDERS:
+        for pad in board.FindFootprintByReference(ref).Pads():
+            if pad.GetNumber() in ("1", "2"):
+                x = pcbnew.ToMM(pad.GetPosition().x) - OX; y = pcbnew.ToMM(pad.GetPosition().y) - OY
+                text(board, "+" if pad.GetNumber() == "1" else "-", x - math.copysign(2.45, x), y, "F", 1.4)
+
+    # Power switch ON arrow (bottom), inboard of SW1, parallel to the edge. The slider joins pin 2 (common) to the
+    # pin on its own side, so ON (gate to GND, pin 1) is the actuator pushed toward pin 1.
+    sw = board.FindFootprintByReference("SW1")
+    pp = {p.GetNumber(): p.GetPosition() for p in sw.Pads() if p.GetNumber()}
+    dx, dy = pcbnew.ToMM(pp["1"].x - pp["3"].x), pcbnew.ToMM(pp["1"].y - pp["3"].y)
+    n = math.hypot(dx, dy); dx, dy = dx / n, dy / n
+    cx, cy = SW1_AT[0] + 4.6 * math.cos(math.radians(SW1_DEG + 180)), SW1_AT[1] + 4.6 * math.sin(math.radians(SW1_DEG + 180))
+    x0, y0, x1, y1 = cx - 1.8 * dx, cy - 1.8 * dy, cx + 1.8 * dx, cy + 1.8 * dy
+    seg(x0, y0, x1, y1, pcbnew.B_SilkS)
+    for a in (150, -150):
+        c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
+        seg(x1, y1, x1 + 1.0 * (dx * c - dy * s_), y1 + 1.0 * (dx * s_ + dy * c), pcbnew.B_SilkS)
+    text(board, "ON", x1 + 1.6 * dx + 0.9 * dy, y1 + 1.6 * dy - 0.9 * dx, "B", 1.0)
+
+    bx0, by0, bx1, by1 = NUMBER_BOX
+    for a, b, c, d in ((bx0, by0, bx1, by0), (bx1, by0, bx1, by1), (bx1, by1, bx0, by1), (bx0, by1, bx0, by0)):
+        seg(a, b, c, d, pcbnew.B_SilkS, 0.2)
+
+    def inflate(bb, mm):
+        bb = pcbnew.BOX2I(bb.GetPosition(), bb.GetSize()); bb.Inflate(pcbnew.FromMM(mm)); return bb
+
+    obstacles = {"F": [], "B": []}
+    for fp in board.GetFootprints():
+        side = "B" if fp.IsFlipped() else "F"
+        for pad in fp.Pads():
+            sides = ("F", "B") if pad.HasHole() else (side,)
+            for sd in sides:
+                obstacles[sd].append(inflate(pad.GetBoundingBox(), 0.25))
+        for g in fp.GraphicalItems():
+            if g.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+                obstacles["B" if g.GetLayer() == pcbnew.B_SilkS else "F"].append(inflate(g.GetBoundingBox(), 0.15))
+    for d in board.GetDrawings():
+        if d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
+            obstacles["B" if d.GetLayer() == pcbnew.B_SilkS else "F"].append(inflate(d.GetBoundingBox(), 0.15))
+
+    def free(bb, side):
+        for corner in ((bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()),
+                       (bb.GetLeft(), bb.GetBottom()), (bb.GetRight(), bb.GetBottom())):
+            if math.hypot(pcbnew.ToMM(corner[0]) - OX, pcbnew.ToMM(corner[1]) - OY) > R_BOARD - 0.8:
+                return False
+        return not any(bb.Intersects(o) for o in obstacles[side])
+
+    unplaced = []
+    for fp in sorted(board.GetFootprints(), key=lambda f: f.GetReference()):
+        ref = fp.GetReference()
+        side = "B" if fp.IsFlipped() else "F"
+        silk, fab = (pcbnew.B_SilkS, pcbnew.B_Fab) if side == "B" else (pcbnew.F_SilkS, pcbnew.F_Fab)
+        reff, valf = fp.Reference(), fp.Value()
+        valf.SetLayer(fab)
+        if ref.startswith(NO_LABEL):
+            reff.SetVisible(False)
+            continue
+        label = reff
+        if ref.startswith("TP"):                      # show the function, not the number
+            reff.SetVisible(False); valf.SetLayer(silk); valf.SetVisible(True); label = valf
+        label.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(0.8), pcbnew.FromMM(0.8)))
+        label.SetTextThickness(pcbnew.FromMM(0.15))
+        label.SetTextAngleDegrees(0)
+        label.SetKeepUpright(True)
+        if ref in INA_ROW:                            # fixed: vertical label straight above the pad
+            label.SetTextAngleDegrees(90)
+            pos = fp.GetPosition()
+            label.SetPosition(pcbnew.VECTOR2I(pos.x, pos.y - pcbnew.FromMM(1.2) - label.GetBoundingBox().GetHeight() // 2))
+            obstacles[side].append(inflate(label.GetBoundingBox(), 0.1))
+            continue
+        xs, ys = [], []
+        for p in fp.Pads():
+            q = p.GetBoundingBox()
+            xs += [q.GetLeft(), q.GetRight()]; ys += [q.GetTop(), q.GetBottom()]
+        c = pcbnew.VECTOR2I((min(xs) + max(xs)) // 2, (min(ys) + max(ys)) // 2)
+        hw, hh = pcbnew.ToMM(max(xs) - min(xs)) / 2, pcbnew.ToMM(max(ys) - min(ys)) / 2
+        cands = []
+        for gap in (0.4, 0.9, 1.6, 2.4):
+            cands += [(0, 0, -(hh + gap + 0.4)), (0, 0, hh + gap + 0.4), (0, -(hw + gap + 1.2), 0), (0, hw + gap + 1.2, 0),
+                      (0, -(hw + gap + 1.0), -(hh + gap)), (0, hw + gap + 1.0, -(hh + gap)),
+                      (0, -(hw + gap + 1.0), hh + gap), (0, hw + gap + 1.0, hh + gap)]
+        for gap in (0.4, 0.9, 1.6):                   # tight spots: vertical label beside the part
+            cands += [(90, -(hw + gap + 0.5), 0), (90, hw + gap + 0.5, 0)]
+        for ang, dx, dy in cands:
+            label.SetTextAngleDegrees(ang)
+            label.SetPosition(pcbnew.VECTOR2I(c.x + pcbnew.FromMM(dx), c.y + pcbnew.FromMM(dy)))
+            bb = inflate(label.GetBoundingBox(), 0.1)
+            if free(bb, side):
+                obstacles[side].append(bb)
+                break
+        else:
+            unplaced.append(ref)
+            label.SetVisible(False)
+    if unplaced:
+        print("labels hidden (no clear spot):", ", ".join(unplaced))
+
 def main():
     board = pcbnew.BOARD()
     board.SetCopperLayerCount(2)
@@ -229,12 +375,9 @@ def main():
             n = padnet.get((ref, pad.GetNumber()))
             if n:
                 pad.SetNet(board.FindNet(n))
-        # values to the fab layer, small references, so the silkscreen stays readable
-        fab = pcbnew.B_Fab if fp.IsFlipped() else pcbnew.F_Fab
-        fp.Value().SetLayer(fab)
-        sz = 0.8 if not ref.startswith(("M", "BT")) else 1.0
-        fp.Reference().SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(sz), pcbnew.FromMM(sz)))
-        fp.Reference().SetTextThickness(pcbnew.FromMM(0.12))
+        if ref in SOLID_GND:                          # thermal spokes get starved by nearby tracks: solid instead
+            fp.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)
+
 
     # the 3W NeoPixel itself, for the 3D view only (board-only footprint: no pads, not in BOM / placement)
     led = load("puck-carrier:Adafruit_NeoPixel_3W_4544_3D")
@@ -249,15 +392,20 @@ def main():
     e.SetCenter(V(0, 0)); e.SetEnd(V(R_BOARD, 0)); board.Add(e)
 
     # 3W LED outline (35 x 25, center 0,-3.5) on silk + fab, and an exposed-copper (no mask) pad for thermal tape
-    for layer, w in ((pcbnew.F_SilkS, 0.15), (pcbnew.F_Fab, 0.1)):
-        r = shape(board, pcbnew.SHAPE_T_RECT, layer, w)
-        r.SetStart(V(-17.5, LED_CY - 12.5)); r.SetEnd(V(17.5, LED_CY + 12.5)); board.Add(r)
+    r = shape(board, pcbnew.SHAPE_T_RECT, pcbnew.F_Fab, 0.1)
+    r.SetStart(V(-17.5, LED_CY - 12.5)); r.SetEnd(V(17.5, LED_CY + 12.5)); board.Add(r)
+    for (x1, y1, x2, y2) in ((-10.0, -12.5, 10.0, -12.5), (-10.0, 12.5, 10.0, 12.5),
+                             (-17.5, -6.5, -17.5, 6.5), (17.5, -6.5, 17.5, 6.5)):   # silk: edges between the standoffs
+        l = shape(board, pcbnew.SHAPE_T_SEGMENT, pcbnew.F_SilkS, 0.15)
+        l.SetStart(V(x1, LED_CY + y1)); l.SetEnd(V(x2, LED_CY + y2)); board.Add(l)
     m = shape(board, pcbnew.SHAPE_T_RECT, pcbnew.F_Mask, 0)
     m.SetFilled(True); m.SetStart(V(-10.5, LED_CY - 8.5)); m.SetEnd(V(10.5, LED_CY + 8.5)); board.Add(m)
     t = pcbnew.PCB_TEXT(board)
-    t.SetText("3W LED"); t.SetPosition(V(0, LED_CY + 10.5)); t.SetLayer(pcbnew.F_SilkS)
+    t.SetText("3W LED"); t.SetPosition(V(0, LED_CY + 10.8)); t.SetLayer(pcbnew.F_SilkS)
     t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(1.2), pcbnew.FromMM(1.2))); t.SetTextThickness(pcbnew.FromMM(0.18))
     board.Add(t)
+
+    silkscreen(board)
 
     # pours: GND on both layers (heat spreader under the LED too); antenna keepout
     gnd = board.FindNet("/GND")
