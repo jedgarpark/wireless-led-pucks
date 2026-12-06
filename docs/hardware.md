@@ -187,7 +187,7 @@ NeoRGB Neo Out (edge pin) ──► 330 Ω ────────────�
 Before powering the LED:
 - **Don't connect the 5 V supply to the QT Py's 5V pad** while it's on USB (USB power path with external 5 V is unchecked). The QT Py and radio run from USB; only grounds are shared.
 - Thermal-tape the 3W LED to scrap aluminum.
-- Firmware: `ZONE=2 SHIM=1 RGB=1 BUDGET=32 INA=150 tools/flash.sh qtpuck firmware/tests/zone_puck`. `SHIM=1` sends the NeoRGB black; `RGB=1` = the 3W LED's byte order; `BUDGET` = power cap (R+G+B; 255 = ~1 W, the code default 765 = no cap, ~3 W at full white); `INA=150` = INA260 current trip in mA (LED off until reset; LED stays dark if the INA260 isn't found). Start low on USB power and step `BUDGET` up: 32 → 128 → 255.
+- Firmware: `ZONE=2 SHIM=1 RGB=1 BUDGET=32 INA=150 tools/flash.sh qtpuck firmware/tests/zone_puck` (dithering is on by default; `NODITHER=1` turns it off, `LOWLOG=16` logs every output change at the bottom of fades). `SHIM=1` sends the NeoRGB black; `RGB=1` = the 3W LED's byte order; `BUDGET` = power cap (R+G+B; 255 = ~1 W, the code default 765 = no cap, ~3 W at full white); `INA=150` = INA260 current trip in mA (LED off until reset; LED stays dark if the INA260 isn't found). Start low on USB power and step `BUDGET` up: 32 → 128 → 255.
 - Reading the INA260 (`Wire1` on the STEMMA QT port, address 0x40) isn't in `zone_puck` yet: add it to the puck's serial log (mA, V, mW next to the output color) before test 2.
 - Expected at the cap: ~200 mA at 5 V for any color (full red, full white, two-color mixes); blackout should read near 0 (WS2811 idle, a few mA).
 

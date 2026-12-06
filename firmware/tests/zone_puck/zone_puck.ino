@@ -2,8 +2,9 @@
 // Behaves like a pro LED fixture: no built-in programs, console does fades/chases.
 //
 //   Smoothing    Dimmer/RGB glide to each new value over one frame interval (~50 ms),
-//                rendered at ~200 Hz, so 20 Hz radio updates don't step.
+//                rendered at 1 kHz (200 Hz with NODITHER), so 20 Hz radio updates don't step.
 //   Dimmer curve intensity = (dimmer/255)^2.2; RGB are the color mix (linear).
+//   Dithering    1 kHz temporal dithering between 8-bit levels: smooth fades into black.
 //   Strobe       0..9 = open, 10..255 = 1..20 Hz; 30 ms flash (or half period if shorter).
 //                Phase comes from the bridge's strobe clock in every packet and is carried
 //                forward on the puck's clock between packets, so all pucks (any bank) flash together.
@@ -81,7 +82,20 @@ static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channe
 constexpr float    DIMMER_GAMMA = 2.2f;
 constexpr float    STROBE_FLASH_S = 0.030f;
 constexpr uint32_t HOLD_MS = 2000, FADE_MS = 1000;
+// Temporal dithering (default on): render at 1 kHz and alternate each channel between neighbouring
+// 8-bit levels so the average is the exact fractional value. Smooths the bottom of slow fades
+// (steps, and hue drift as channels round separately; test 2, 2026-12-05). Off for comparison:
+// NODITHER=1 tools/flash.sh ... (-DPUCK_NO_DITHER).
+#ifndef PUCK_NO_DITHER
+#define PUCK_DITHER 1
+#endif
+#ifdef PUCK_DITHER
+constexpr uint32_t RENDER_US = 1000;     // 1 kHz
+constexpr uint16_t CAP_SLACK = 3;        // dithered channels can each sit up to 1 above their value
+#else
 constexpr uint32_t RENDER_US = 5000;     // 200 Hz
+constexpr uint16_t CAP_SLACK = 0;
+#endif
 constexpr uint32_t GOOD_FPS = 18;
 constexpr uint32_t OUTAGE_MS = 500;      // a gap longer than this counts as a dropout
 constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, accept any sequence number
@@ -236,7 +250,7 @@ uint8_t r0 = 1, g0 = 1, b0 = 1;   // last color written to the show light
 
 void writeShow(uint8_t r, uint8_t g, uint8_t b) {
   uint16_t total = r + g + b;       // power cap here too, so the boot code obeys it
-  if (total > POWER_BUDGET) { float s = (float)POWER_BUDGET / total; r = r * s; g = g * s; b = b * s; }
+  if (total > POWER_BUDGET + CAP_SLACK) { float s = (float)POWER_BUDGET / total; r = r * s; g = g * s; b = b * s; }
 #ifdef PUCK_INA260
   if (!inaOk || inaTripped) r = g = b = 0;
 #endif
@@ -362,7 +376,32 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   outG = (uint8_t)(g + 0.5f);
   outB = (uint8_t)(b + 0.5f);
 
+#ifdef LOG_LOW_END
+  // Fade test: log every output change at the bottom of the range (steps / hue drift near black).
+  static uint8_t lr = 255, lg = 255, lb = 255;
+  if ((outR != lr || outG != lg || outB != lb) && max(outR, max(outG, outB)) <= LOG_LOW_END) {
+    logf("[low] t=%lu ms dimmer %.1f -> out %u,%u,%u (exact %.2f,%.2f,%.2f)\n", nowMs, smoothed(0, nowMs),
+         outR, outG, outB, r, g, b);
+  }
+  lr = outR; lg = outG; lb = outB;
+#endif
+#ifdef PUCK_DITHER
+  // First-order error feedback per channel: output floor(accumulated), keep the remainder.
+  static float acc[3] = {0, 0, 0};
+  float want[3] = {r, g, b};
+  uint8_t o[3];
+  for (int i = 0; i < 3; i++) {
+    acc[i] += want[i];
+    float f = floorf(acc[i]);
+    if (f > 255.0f) f = 255.0f;
+    if (f < 0.0f) f = 0.0f;
+    o[i] = (uint8_t)f;
+    acc[i] -= f;
+  }
+  writeShow(o[0], o[1], o[2]);
+#else
   writeShow(outR, outG, outB);
+#endif
 }
 
 void updateStatusLed(uint32_t now) {

@@ -160,4 +160,12 @@ LED current at `BUDGET=255` (the ~1 W cap), dimmer 255:
 - On USB the LED tops out at ~0.55 W, not 1 W: the rail sags to ~4.3 V and the "255 ≈ 1 W" figure was an estimate. Re-measure on the 5 V bench supply / MiniBoost, where per-channel current should be higher.
 - Current isn't linear in the drive value (red 32 → 10 mA, 128 → 62 mA, 255 → 135 mA); channels add (white 85×3 = 95 mA ≈ 3 × green 82 = 30 mA).
 - Total USB draw at worst ~175 mA (LED + QT Py + radio): fine for a Mac port.
-- Remaining for test 2: slow (6 s) dimmer fade (dithering decision), 10-minute heat run at full red, re-measure on a real 5 V supply.
+- Remaining for test 2: 10-minute heat run at full red, re-measure on a real 5 V supply.
+
+**Slow dimmer fade (no dithering).** EMU program: red, white, warm white (255,180,100), each fading 255 → 0 → 255 over ~6 s, `BUDGET=255`. Firmware logged every output change at level ≤ 16 (`LOWLOG=16`).
+
+- **Seen:** all three visibly steppy at the bottom of the fade down and the start of the fade up. Hue held for red and white; **warm white turned pinkish** near black.
+- **Logged:** the bottom 16 levels pass in ~1.4 s, one step every 50–200 ms; the last steps are the longest and the biggest relative jumps (2 → 1 halves the light, 1 → 0 is black; output 1 starts at dimmer ~25, off below ~15).
+- **Pink warm white** = per-channel rounding. Output went 16,12,6 (R:G 1.3, as intended 1.4) → 4,2,1 (2.0) → 2,1,1 (2.0, red and blue heavy) → 1,1,0 → 1,0,0 → off.
+- **Decision: add temporal dithering.** `zone_puck` `DITHER=1`: render at 1 kHz (was 200 Hz) and alternate each channel between neighbouring levels (first-order error feedback) so the average is the exact fractional value, including below level 1. Watch for camera shimmer at the very bottom (0 ↔ 1 switching), and compare with/without on the same program.
+- **Dithered fade, same program:** smooth at the bottom of the fade down and the start of the fade up; **warm white no longer turns pink**; no visible shimmer, by eye or through a phone camera. Radio unaffected by the 1 kHz render: 4,660 packets, 0 lost.
