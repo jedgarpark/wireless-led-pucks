@@ -220,8 +220,6 @@ PARTS = [
     # --- 3W LED wire pads
     ("J2", ("Connector_Generic", "Conn_01x03"), "3W LED in", FP_WIRE3, "",
      {"1": "5V_LED", "2": "LED_DI", "3": "GND"}, (124.46, 185.42)),
-    ("J3", ("Connector_Generic", "Conn_01x03"), "3W LED out", FP_WIRE3, "",
-     {"1": "5V_LED", "2": None, "3": "GND"}, (154.94, 185.42)),
     # --- Xiao
     ("M1", ("puck-carrier", "XIAO_RP2040"), "XIAO RP2040", "puck-carrier:XIAO-RP2040-SMD", "",
      {"1": "VBAT_SENSE", "2": "ZONE_1", "3": "RF_IRQ", "4": "RF_CS", "5": "SDA", "6": "SCL",
@@ -272,7 +270,7 @@ NOTES = [
     ((106.68, 30.48), "MiniBoost: En tied to Vin (always on; the P-FETs switch the pack). 5.2 V out = 5V_LED"),
     ((106.68, 76.2), "D1: 5V_LED -> VSYS (Xiao 5V pad + radio). USB on the Xiao can't back-feed 5V_LED"),
     ((106.68, 116.84), "LED data: Xiao D6 (3.3 V) -> 74AHCT1G125 (5 V) -> 330R -> 3W LED DI"),
-    ((106.68, 172.72), "3W LED (#4544): its wire leads soldered to J2 (DI end); J3 = DO end, optional chaining"),
+    ((106.68, 172.72), "3W LED (#4544): its DI-end leads soldered to J2 (strain relief); DO-end leads clipped off"),
     ((193.04, 30.48), "XIAO RP2040: all 11 edge pads used. Bottom pads not used (removed from footprint)"),
     ((193.04, 104.14), "Zone: SW2 hex rotary, common to GND, internal pull-ups, code read inverted"),
     ((193.04, 175.26), "Test boards: cut JP2/JP3 to free SDA/SCL for an INA260 (zone then set in firmware)"),
