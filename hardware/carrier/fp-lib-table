@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "puck-carrier")(type "KiCad")(uri "${KIPRJMOD}/puck-carrier.pretty")(options "")(descr "Carrier PCB custom footprints"))
+)

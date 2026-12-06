@@ -1,0 +1,16 @@
+{
+  "meta": {
+    "filename": "puck-carrier.kicad_pro",
+    "version": 3
+  },
+  "schematic": {
+    "legacy_lib_dir": "",
+    "legacy_lib_list": []
+  },
+  "sheets": [
+    [
+      "6f1c2c1e-3a0b-4f5e-9d61-0c8a4d2b7a01",
+      "Root"
+    ]
+  ]
+}
