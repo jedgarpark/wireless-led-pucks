@@ -12,7 +12,8 @@ XIAO-RP2040-SMD_QTPy-Holes; every track, via and pour stays as routed. Same pino
 5V..RX = XIAO D0..D6 / 5V..D7); the firmware needs the QT Py pin map.
 
 Each variant goes to fab/<variant>/: the variant board (+ project, for its rules), DRC report, Gerbers and drill
-files, and a zip of those for the order. The variant name is added to the "TOP" line of the top silkscreen.
+files, a zip of those for the order, and the JLCPCB assembly files (jlc_bom.py: BOM, CPL, hand-fit list). The
+variant name is added to the "TOP" line of the top silkscreen.
 """
 import os, shutil, subprocess, sys, zipfile
 import pcbnew
@@ -94,6 +95,9 @@ def build(variant):
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for f in sorted(os.listdir(gerb)):
             z.write(os.path.join(gerb, f), f)
+    # JLCPCB assembly files (BOM, CPL, hand-fit list), from the saved board in a fresh process (pcbnew objects go
+    # stale after the footprint swap above)
+    subprocess.run([sys.executable, os.path.join(HERE, "jlc_bom.py"), pcb_out], check=True)
     holes = sum(1 for f in os.listdir(gerb) if f.endswith(".drl") for l in open(os.path.join(gerb, f)) if l.startswith("X"))
     print(f"{variant}: {len(os.listdir(gerb))} files -> {os.path.relpath(zpath, HERE)}; drilled holes {holes}; "
           f"DRC {len(kinds)} ({', '.join(sorted(set(kinds))) or 'none'}); {unconnected}")

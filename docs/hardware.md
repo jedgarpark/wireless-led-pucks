@@ -411,9 +411,9 @@ LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = 
 | C3 | 100 nF 0603 | C14663 | Basic | A0 filter |
 | C4 | 10 µF 0603 X5R 10 V | C19702 | Basic | Optional, VSYS bulk near the Xiao/radio |
 | BT1–BT3 | MYOUNG BH-AA-A5BJ012 single-AA holder, through-hole (hand-soldered) | C5290180 | | Screw/rivet holes; see below |
-| M1 | Xiao RP2040, castellated, SMD-14P | C9900177322 | Ext | JLCPCB lists it for assembly (sourced into the parts library for PCBA only, not shipped loose): can be placed on the top with the other parts, no extra side. Hand-soldering is the fallback. Seeed `XIAO-RP2040-SMD` footprint |
+| M1 | Xiao RP2040, castellated, SMD-14P (Seeed 102010428) | C22184628 | Ext | In stock at JLCPCB 2026-12-06 (135, ~$7.35), orderable; the same LCSC number can be bought loose from LCSC. (An older listing, C9900177322, is discontinued: don't use it.) Test boards use the QT Py-hole variant with M1 hand-fitted: a QT Py RP2040 on headers, or a XIAO soldered flat. Seeed `XIAO-RP2040-SMD` footprint |
 | M2 | Adafruit RFM69HCW breakout #3070 (hand-soldered onto SMD headers) | — | | |
-| — | SMD staggered pin headers 1×9 + 1×5 (M2) and 1×4 (M3), 2.54 mm, 2.5 mm body | TBD | | JLCPCB lists these as SMT-assembled parts (Extended). Pick in-stock ones; XKB X6511WVS-09H (C2883806) showed no stock 2026-12-06. The 1×4 must be the "pin 1 left" stagger (KiCad `..._SMD_Pin1Left`), or Vin and En swap; the odd-count 1×9/1×5 fit either way round |
+| J4, J5, J6 | XKB X6511WVS SMD staggered headers, 2.5 mm body, 6 mm pins: 1×9 **X6511WVS-09H-C60D48R2** (J4, under M2), 1×5 **-05H-C60D48R2** (J5, M2 G1–G5), 1×4 **-04H-C60D48R2** (J6, under M3) | C2883766, C2883762, C2883761 | Ext | JLC-placed. Pads of the M2/M3 footprints, not footprints of their own: `jlc_bom.py` adds their BOM/CPL lines. **R2 type** = pin 1's tail on the side our footprints put pad 1 (datasheet, checked 2026-12-06); the 1×4 must be R2 or Vin/En swap (the R1 1×4, C2883801, is out of stock anyway). Stock 2026-12-06: 653 / 1743 / 4983 |
 | M3 | Adafruit MiniBoost #4654 (hand-soldered onto an SMD header) | — | | Header Vin, GND, 5V, En |
 | LED1 | Adafruit 3W NeoPixel #4544 (wires to pads, M3 screws) | — | | |
 | H4–H7 | Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm | C2915632 | Ext | LED mounts. Sinhoo drawing: flange Ø5.56 × 1.50 mm above the board, shank Ø4.09 × 1.53 mm in the Ø4.2 mm hole (ends just inside the 1.6 mm board), M3×0.5 through. EasyEDA's 3D model is ~4 mm tall (wrong); `gen_models.py` makes one from the drawing. M3×4 screws |
@@ -425,6 +425,15 @@ LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = 
 | --- | --- | --- | --- |
 | MYOUNG BH-AA-A1AJ020 (C5290181) | 56.3 × 16.75 × 13.8 mm, pins 51.55 mm apart | 2 × 2.5 mm holes (probably floor mounting, unconfirmed) | **~76 mm** |
 | MYOUNG BH-AA-A5BJ012 (C5290180) | 60 × 16.6 × 15.1 mm, pins 55.3 mm apart, locating peg | 2 × 3.3 mm screw/rivet holes, 41 mm apart: sturdiest | **~78 mm** (89 mm chosen for spacing) |
+
+### Ordering test boards (JLCPCB)
+
+`./kpy variant.py qtpy` writes everything to `hardware/carrier/fab/qtpy/`: `puck-carrier-qtpy-gerbers.zip` (PCB), `puck-carrier-qtpy-jlc-bom.csv` and `-jlc-cpl.csv` (assembly), `-hand-fit.csv` (every part to fit by hand) and `-lcsc-loose.csv` (the hand-fit parts LCSC sells, with quantities for `BOARDS` boards, default 5, for LCSC's BOM upload; the XIAO line is optional).
+
+- Decided 2026-12-06 for the first run of 5: **QT Py-hole variant, one-sided assembly.** JLC places the top SMD parts and the J4–J6 headers. Hand-fit: M1–M3, the LED, the AA holders (through-hole), and SW1/SW2 (bottom side: placing them would make it a two-sided assembly at roughly $25–30 more per order).
+- PCB: 2 layers, 1.6 mm, 89 mm round, HASL (lead-free) is fine. Assembly: top side only.
+- Estimate for 5 assembled boards (2026-12-06 prices): parts ~$9, 7 Extended part types × ~$3 = ~$21, plus JLC's assembly setup/stencil and the PCB itself, before shipping. Check the live quote.
+- In JLC's placement preview, check the polarity of C1 (+ pad), D1 (cathode band), U1/Q1/Q2 (pin 1) and J6 (pin 1 = Vin). CPL rotations are KiCad's; JLC's library footprints sometimes sit at a different 0°.
 
 ### Module data (sources)
 
