@@ -220,6 +220,11 @@ LABELS = [  # (text, x, y, side, size): board-level notes
 ]
 BRAND_TOP = BRAND + ("TOP",)
 BRAND_BOT = BRAND + ("BOTTOM", "3xAA NiMH or alkaline")
+# Radio band note (bottom, behind the antenna corner: no copper, not under a holder). 915 MHz parts are for the
+# Americas; 433 MHz regions need the 433 MHz RFM69HCW breakout, a longer 1/4-wave wire and FREQ_HZ in PuckProtocol.
+RADIO_BOT = (("RADIO: RFM69HCW", 0.9), ("915 MHz, 78 mm ANT", 0.8), ("433 MHz regions:", 0.8),
+             ("433 MHz module", 0.8), ("+ 165 mm ANT", 0.8), ("+ set FREQ_HZ", 0.8))
+RADIO_AT = (10.0, 30.0, 1.6)                                    # x, first-line y, line pitch
 NUMBER_BOX = (-19.0, 28.8, -28.0, 33.0)                        # bottom, below BT1: x0, y0, x1, y1
 
 def text(board, s, x, y, side, size, thick=None, bold=False):
@@ -242,6 +247,8 @@ def silkscreen(board):
         text(board, line, -8.0, 30.0 + 2.1 * i, "B", (1.2, 1.0, 0.9, 0.8)[i])    # bottom: below BT1
     for s_, x, y, side, size in LABELS:
         text(board, s_, x, y, side, size)
+    for i, (line, size) in enumerate(RADIO_BOT):
+        text(board, line, RADIO_AT[0], RADIO_AT[1] + RADIO_AT[2] * i, "B", size)
 
     def seg(x0, y0, x1, y1, layer, w=0.2):
         g = shape(board, pcbnew.SHAPE_T_SEGMENT, layer, w)
