@@ -203,3 +203,24 @@ Same puck and wiring. New `zone_puck` options for battery tests (INA builds): th
 - **Runtime estimate (from Energizer's typical capacity at this load, ~1.5 Ah/cell to 0.9 V, not measured):** ~4–5 h of continuous full red with good wiring, ~10–15% less once the QT Py and radio also run from the pack. Shows with mixed cues will run longer. 10 minutes uses < 5% of the pack, and the alkaline curve isn't linear, so this run can't be extrapolated.
 - **Bench wiring costs runtime:** ~4.7 V open circuit vs. 4.11 V at 219 mA = ~2.7 Ω total, ~0.5 Ω of it the cells; the rest is holder, switch and jumpers. The 2.7 V cutoff (measured at the INA260) would trip with the cells still at ~1.05 V each. Shorten the pack wiring (and meter the drop across holder + switch under load) before a full rundown.
 - **Bugs found and fixed in `zone_puck`:** (1) the cutoff fired while the battery switch was off (0 V read as empty): now ignores < 1 V. (2) The show LED wasn't resent while its color stayed the same, so an LED that powers up after the board (battery switched on with USB already powering the QT Py) kept its power-on state: dark, or lit after a cutoff. Colors are now resent every 100 ms. Likely also the unexplained 1 → 16 mA jump at the start of the battery bring-up above.
+
+### 2026-12-05: higher cap for a 3-hour show (BUDGET 450, full white, alkaline)
+
+Goal: **3 hours of a typical show**, not 3 hours of continuous full output. A show averages well under the cap (fades, blackouts, colors below full, strobes), so the cap can sit above the ~1 W used so far. Pure red, green or blue are already at 255 (the LED's max); a higher cap only brightens mixes. White per channel by budget (cost model, `protocol.md`): 255 → 101, 320 → 122, 383 → 143, 450 → 165, 510 → 184, 765 (no cap) → 255.
+
+Run: `HOLD=255,255,255 CUTOFF=2700 ZONE=2 SHIM=1 RGB=1 BUDGET=450 INA=800 tools/flash.sh qtpuck firmware/tests/zone_puck`, on the same Energizer MAX cells after the 10-minute red run (~40 mAh used). Output 165,165,165 (~1.6× the light of white at cap 255). Trip raised to 800 mA for this test.
+
+| Time | Pack | Current | Power | Drawn |
+| --- | --- | --- | --- | --- |
+| 0 | 3.69 V | 401 mA | 1.48 W | 0 |
+| 2 min | 3.51 V | 444 mA | 1.56 W | 14 mAh |
+| 5 min | 3.38 V | 475 mA | 1.61 W | 37 mAh |
+| 8 min | 3.27 V | 505 mA | 1.65 W | 61 mAh |
+| 10.7 min | 3.18 V | 528 mA | 1.67 W | 84 mAh, 285 mWh |
+
+- No trip, no cutoff, 0 packets lost.
+- Pack power rose ~13% at the same LED output as the pack voltage fell (higher current, lower boost efficiency).
+- Sag ~110 mV in the first minute, ~35 mV/min by the end (vs. ~14 mV/min at 0.9 W). Much of it is the bench wiring: ~2 Ω drops ~1 V at 500 mA, so the cells sit near 4.2 V while the INA260 reads 3.2 V. On this rig, continuous full white would reach the 2.7 V cutoff within roughly another 15–20 min, with the cells far from empty.
+- **Heat after 10.7 min:** LED (on its aluminum board) warm (was mildly warm at 0.9 W), MiniBoost barely warm, NeoRGB cool.
+- **Proposed working cap: BUDGET 450 (~1.5–1.7 W peak from the pack) for typical shows**, on conditions: (1) short, heavy pack wiring on the real puck (essential at 400–550 mA); (2) the cap steps down as the pack nears empty, so a white-heavy show dims at the end instead of cutting out; (3) confirmed by a show-profile rundown (a looping cue mix averaging ~50% of the cap, unattended, cutoff as the stop) and by test 7 in a costume. Rough budget: a show averaging ~0.7–0.8 W + ~0.15 W board and radio on ~5 Wh of alkaline ≈ 5–6 h (estimate, not measured). Continuous full white at 450 is not a 3-hour load on alkaline.
+- Not yet changed in `protocol.md`, which still describes the ~1 W cap; update it once the conditions above are met.
