@@ -469,3 +469,13 @@ Costume pucks: keep skin-contact surfaces below ~40–43 °C over 3 h; LED faces
 
 - If the production's Multiverse/SHoW Baby gear is on 900 MHz (e.g. 5907 card) rather than 2.4 GHz, the 915 MHz pucks share its band — coordinate with the RF coordinator / City Theatrical.
 - FCC: continuous data at 902–928 MHz → low power (Part 15.249) or hopping/wideband (15.247). Test at low power first.
+
+### Fallback radio if RFM69 supply dries up: RFM95 in FSK mode (not tested)
+
+Noted 2026-12-06. Not planned: stay on the RFM69 while it's available.
+
+- **It can carry our link.** The RFM95's chip (SX1276) has an FSK modem next to LoRa, up to 300 kbps. Our link uses 100 kbps FSK with 50 kHz deviation, a 55-byte fixed-length frame, a 4-byte sync word, whitening and CRC; the SX1276 supports all of these. FIFO 64 bytes, up to +20 dBm, receive current about 11–12 mA vs ~16 mA on the RFM69. LoRa mode itself is far too slow for 20 Hz cues.
+- **Bridge:** a Feather RP2040 RFM95 should work: same Feather design with the other module, so the board's pin definitions work unchanged.
+- **Puck / carrier PCB:** the RFM95 breakout should drop onto M2, but check its pinout first. #3070 comes from Adafruit's shared RFM69/LoRa breakout design (Module data, above), so it should have the same layout and header pinout.
+- **Firmware:** `PuckProtocol` is written around RadioLib's `RF69` class. It would need a second, `SX1276::beginFSK()` version of setup with the same settings; some setting values (RX bandwidth, power) differ between the chips. The frame layout, DMX map and effects code don't change.
+- **Don't mix the two chips in a show.** An RFM95 bridge talking to RFM69 pucks (or the reverse) is plausible if every setting matches, but the two packet engines aren't documented as guaranteed compatible, and whitening or CRC details may differ. Switch every board at once, or bench-test the mix thoroughly first.
