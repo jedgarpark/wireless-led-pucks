@@ -308,6 +308,128 @@ On-board NeoPixel (status) is GPIO12 with power on GPIO11, same as the QT Py RP2
 - No spare pads. Also usable without a cable: the on-board NeoPixel (status) and, on the QT Py RP2040, the BOOT button as an input (e.g. arming OTA updates).
 - The custom puck PCB uses a bare RP2040 (30 GPIOs), so it can have radio RST and a status LED again; this budget only applies to QT Py/Xiao-based pucks.
 
+## Carrier PCB: Xiao RP2040 + breakouts (design spec, draft 2026-12-05)
+
+A 2-layer round carrier board that turns the breadboard 3W LED puck into a neat, repeatable test puck: the Xiao, RFM69 breakout and MiniBoost plug in as modules (hand-soldered), JLCPCB places the small parts, and the 3W LED and three AA cells mount directly on the board. A stepping stone before the full custom PCB (bare RP2040 + radio module). KiCad 9 (`kicad-cli` at `/Volumes/EXPRESS_2TB_HD/apps/KiCad 9/KiCad.app/Contents/MacOS/kicad-cli`).
+
+Workflow: (1) this spec, reviewed → (2) schematic + ERC → (3) footprints, 1:1 print checked against real parts → (4) outline + placement → (5) routing (Freerouting or by hand), DRC → (6) JLCPCB Gerbers, BOM, placement files.
+
+### Decisions
+
+- **Round, 78 mm** (set by the AA holders: MYOUNG BH-AA-A5BJ012, the sturdy ones). 2 layers, 1.6 mm, JLCPCB. **M3 mounting holes** for an enclosure.
+- **Top:** Xiao RP2040 soldered flat on its castellated pads (USB-C at the board edge, facing out), RFM69 breakout and MiniBoost through-hole, 3W LED in the center, JLCPCB-placed SMD parts.
+- **Bottom:** three single-AA holders, wired in series by copper pours (no wires: also removes the ~2 Ω bench wiring loss measured 2026-12-05). Polarity marked on the silkscreen.
+- **Not on the board:** INA260 (test only). Cut jumpers and test pads let one be wired in (below). NeoRGB shim gone: firmware builds with `SHIM=0` (default).
+- **3W LED:** center top, held by M3 screws through its two corner holes, on an exposed copper pad with thermal tape, stitched by vias to pours on both layers to spread heat. No cutout (the middle cell sits underneath, so it wouldn't vent). Its end pads can't take through-hole pins, so it keeps its own wire leads (JST connector cut off), soldered to **3 pads** on the PCB (+5V, DI, GND) with strain-relief holes. Optional 3 more pads for its DO lead, to chain a second LED later.
+- **Antenna:** wire or Adafruit's uFL pigtail on the RFM69 breakout. Its antenna corner at the board edge, no copper pour under or near it.
+
+### Power path
+
+```
+AA1 ─ AA2 ─ AA3 (series, bottom pours)
+ (+) PACK+ ──► Q1 power switch (P-MOSFET, gate via SW1) ──► VBAT_SW ──► JP1 (cut jumper, INA260 point) ──► VBOOST_IN ──► MiniBoost Vin
+                                                              │                                              MiniBoost En: tied to Vin (or left; pulled up 100k on the board)
+                                                              └─► R1/R2 1M/1M divider ─► A0 (+100 nF)          MiniBoost 5V ──► 5V_LED
+ (−) GND
+5V_LED ──┬──► 3W LED +5V (both ends) ── C1 1000 µF ── U1 74AHCT1G125 VCC (+100 nF)
+         └──► D1 Schottky ─►|── VSYS ──► Xiao 5V pad, RFM69 VIN
+USB (Xiao) ──► Xiao 5V pad (Xiao's own diode: USB can't back-feed 5V_LED; D1 stops VSYS feeding 5V_LED)
+```
+
+- **Power switch: P-MOSFETs switched by a small slide switch, with reverse-pack protection** (decided). JLCPCB's slide switches are rated ≤ 1 A at 6 V, too little margin for 400–550 mA battery current. Switching the MiniBoost **En** pin instead would work, but the board's 100k En pull-up to Vin then draws ~48 µA from the pack whenever the switch is off (~0.4 Ah a year). A P-MOSFET high-side switch (gate pulled to its source by 1M, SW1 pulls the gate to GND = on) draws **nothing** when off, ~4.5 µA when on, and adds only ~30–70 mΩ. Two P-MOSFETs back to back (common source, common gate) also block a reversed pack: reversed, the gate sits above the sources and both stay off. Part to pick (e.g. AO3401A class, low Vgs(th) so they're fully on at 2.7 V); two discrete SOT-23s or one dual SOT-23-6.
+- **Battery divider after the switch:** no drain in storage. 1M/1M with 100 nF on A0 (fresh alkaline 4.8 V → 2.4 V).
+- **MiniBoost output is 5.2 V** (732k/100k feedback; read 5.03 V on the bench under load).
+
+### Xiao RP2040 pin use (the 11 edge pads, all used)
+
+| Xiao pad | GPIO | Net | Goes to |
+| --- | --- | --- | --- |
+| D0/A0 | 26 | VBAT_SENSE | R1/R2 divider midpoint, 100 nF to GND |
+| D1/A1 | 27 | ZONE_Bx | SW2 rotary code bit (internal pull-up) |
+| D2/A2 | 28 | RF_IRQ | RFM69 G0 |
+| D3/A3 | 29 | RF_CS | RFM69 CS |
+| D4/SDA | 6 | ZONE_Bx / SDA | SW2 code bit via **cut jumper JP2**; test pad SDA |
+| D5/SCL | 7 | ZONE_Bx / SCL | SW2 code bit via **cut jumper JP3**; test pad SCL |
+| D6/TX | 0 | LED_DATA_3V | U1 74AHCT1G125 input A |
+| D7/RX | 1 | ZONE_Bx | SW2 code bit |
+| D8 / D9 / D10 | 2 / 4 / 3 | RF_SCK / RF_MISO / RF_MOSI | RFM69 SCK / MISO / MOSI |
+| 5V | — | VSYS | D1 cathode, RFM69 VIN |
+| GND | — | GND | |
+| 3V3 | — | 3V3 | test pad (INA260 Vcc when testing) |
+
+- Which code bit (1/2/4/8) lands on which pin is set at layout for the easiest routing; firmware maps it. Bits read low when closed (common to GND), so the code is inverted in firmware.
+- **Bottom pads** (SWDIO, SWCLK, RUN, GND, VIN, GND in Seeed's footprint): not used. Remove them from the footprint and keep vias and exposed copper out from under that area.
+- Status light: the Xiao's on-board NeoPixel (GPIO12, power GPIO11), as on the breadboard.
+
+### RFM69 breakout (#3070)
+
+Bottom 9-pin header (2.54 mm): VIN → VSYS, GND, EN → n/c (pulled up on the breakout), G0 → D2, SCK → D8, MISO → D9, MOSI → D10, CS → D3, **RST → GND** (no spare pin; tied low = run, as on the breadboard). Top 5-pin header (G1–G5): soldered to unconnected pads for mechanical support. No mounting holes on the breakout.
+
+### 3W LED (#4544)
+
+Left end: +5V, DI, GND. Right end: +5V, DO, GND. The board ships with JST-SM leads on both ends; cut the DI-end connector off and solder the 3 wires to PCB pads: +5V → 5V_LED, DI ← R3 330 Ω ← U1 output Y, GND → GND (strain-relief holes next to the pads). DO-end leads: optional 3 pads (DO → test pad, for chaining a second LED later), or cut short. **Measured 2026-12-05: board 35 × 25 mm aluminum, 2 × 3 mm holes on diagonal corners (lower left, upper right); hole edges 0.3 mm from the top/bottom edges and 2 mm from the left/right edges, so centers 1.8 mm from top/bottom and 3.5 mm from left/right: 28.0 mm apart horizontally, 21.4 mm vertically.** The PCB gets **4 holes** (all four corners at those positions) so the LED can be mounted either way round: M3 screws + nuts (or nylon), thermal tape between the LED board and the PCB's copper pad. M3 heads (~5.5 mm) overhang the LED board edge: keep parts clear around the holes.
+
+### Test points and INA260 provision
+
+| Point | Net | Use |
+| --- | --- | --- |
+| TP_VIN+ / TP_VIN− (2.54 mm holes either side of JP1) | VBAT_SW / VBOOST_IN | **Cut JP1** and wire an INA260's Vin+/Vin− here: battery-side current, as on the bench (2026-12-05). Re-bridge JP1 with solder to undo |
+| TP_SDA, TP_SCL, TP_3V3, TP_GND | | INA260 I2C. **Cut JP2/JP3** so the rotary switch doesn't load SDA/SCL; zone then comes from the firmware (`ZONE=`) |
+| TP_PACK | PACK+ | pack voltage before the switch |
+| TP_5V | 5V_LED | boost output |
+| TP_VSYS | VSYS | Xiao/radio supply after D1 |
+| TP_DATA | LED data after U1/R3 | scope the WS2811 signal |
+| TP_DO | LED DO | chain / check data out |
+
+JP1–JP3: KiCad "solder jumper, bridged" footprints (a thin trace across two pads: cut to open, solder to close). JP1 carries the full battery current: make its bridge wide (≥ 1 mm).
+
+### Parts (JLCPCB-placed unless noted)
+
+LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = Extended part (~$3 loading fee each).
+
+| Ref | Part | LCSC | Lib | Notes |
+| --- | --- | --- | --- | --- |
+| U1 | TI SN74AHCT1G125DBVR, SOT-23-5 | C7484 | Ext | 3.3 → 5 V LED data. OE to GND. 2nd source Nexperia 74AHCT1G125GV (C12494) |
+| C2 | 100 nF 0603 X7R | C14663 | Basic | U1 decoupling (also C3 on A0) |
+| D1 | MDD SS14, SMA (40 V 1 A) | C2480 | Basic | 5V_LED → VSYS. SS34 (C8678, Basic) for lower drop |
+| C1 | 1000 µF 10 V Al-electrolytic, 8 × 10.5 mm | C2904875 | Ext | Close to the LED. Compact option: 470 µF 10 V polymer, 6.3 × 7.7 mm (C46550459) |
+| SW1 | SHOU HAN MSK12C02, SMD right-angle slide, edge | C431540 | Ext | 50 mA: only switches the MOSFET gate |
+| Q1, Q2 | P-MOSFET ×2 back to back (or one dual), SOT-23 / SOT-23-6 | tbd | | Low Vgs(th), ≤ 70 mΩ at Vgs −2.5 V; switch + reverse-pack protection |
+| R4 | 1M 0603 | tbd (Basic) | | Q1 gate pull-up to source |
+| SW2 | SM Switch SKAR-16S, 16-pos hex rotary, real code, SMD 7.4 × 7.4 mm | C2841467 | Ext | Screwdriver top. Pads: 4 / C / 1 and 2 / C / 8, both C to GND. Alt: Diptronics RM3AF-16R-V (C501584, bigger) |
+| R1, R2 | 1M 0603 | tbd (Basic) | | Battery divider |
+| R3 | 330 Ω 0603 | C23138 | Basic | LED data series resistor |
+| C3 | 100 nF 0603 | C14663 | Basic | A0 filter |
+| C4 | 10 µF 0603 X5R 10 V | C19702 | Basic | Optional, VSYS bulk near the Xiao/radio |
+| BT1–BT3 | MYOUNG BH-AA-A5BJ012 single-AA holder, through-hole (hand-soldered) | C5290180 | | Screw/rivet holes; see below |
+| M1 | Xiao RP2040 (hand-soldered, castellated) | — | | Seeed `XIAO-RP2040-SMD` footprint |
+| M2 | Adafruit RFM69HCW breakout #3070 (hand-soldered, headers) | — | | |
+| M3 | Adafruit MiniBoost #4654 (hand-soldered, header) | — | | Header Vin, GND, 5V, En; one 2.5 mm mounting hole |
+| LED1 | Adafruit 3W NeoPixel #4544 (wires to pads, M3 screws) | — | | |
+
+**AA holder choice** (sets the board size):
+
+| Holder | Size | Mounting | Board needed |
+| --- | --- | --- | --- |
+| MYOUNG BH-AA-A1AJ020 (C5290181) | 56.3 × 16.75 × 13.8 mm, pins 51.55 mm apart | 2 × 2.5 mm holes (probably floor mounting, unconfirmed) | **~76 mm** |
+| MYOUNG BH-AA-A5BJ012 (C5290180) | 60 × 16.6 × 15.1 mm, pins 55.3 mm apart, locating peg | 2 × 3.3 mm screw/rivet holes, 41 mm apart: sturdiest | **~78 mm** |
+
+### Module data (sources)
+
+- **Xiao RP2040:** 17.8 × 21.0 mm, USB-C overhangs ~1.4 mm. 2 × 7 castellated pads at 2.54 mm. Footprint `XIAO-RP2040-SMD` from Seeed's [OPL_Kicad_Library](https://github.com/Seeed-Studio/OPL_Kicad_Library) (`Seeed Studio XIAO Series Library/`).
+- **RFM69HCW breakout #3070:** 25.40 × 29.21 mm. Bottom header 9 pins at Y 2.54 (pin 1 X 2.286): VIN, GND, EN, G0, SCK, MISO, MOSI, CS, RST. Top header 5 pins at Y 27.94: G1–G5. ANT pad at (21.336, 24.511); edge uFL/SMA at the top-right corner. From [Adafruit-RFM-LoRa-Radio-Breakout-PCB](https://github.com/adafruit/Adafruit-RFM-LoRa-Radio-Breakout-PCB).
+- **MiniBoost #4654:** 11.43 × 17.78 mm. Header at Y 2.54: Vin 1.905, GND 4.445, 5V 6.985, En 9.525. Hole 2.5 mm at (2.54, 15.24). En pulled up 100k to Vin. From [Adafruit-TPS61023-PCB](https://github.com/adafruit/Adafruit-TPS61023-PCB).
+- **3W NeoPixel #4544:** measured 35 × 25 mm (the maker's [datasheet](https://cdn-shop.adafruit.com/product-files/4544/4544_P032001MA3SF.pdf) says 32 × 25 × 1.6 mm with 3.5 mm holes), 3 mm holes centered 3.5 mm from the sides and 1.8 mm from the top/bottom, 3 pads per end (wired leads).
+
+### Open items
+
+- [x] 3W LED board measured: 35 × 25 mm, holes 28.0 × 21.4 mm apart (2026-12-05).
+- [x] AA holder: BH-AA-A5BJ012, 78 mm board (2026-12-05).
+- [x] Power switch: back-to-back P-MOSFETs (switch + reverse-pack protection) (2026-12-05). Pick the FET part.
+- [x] Enclosure mounting holes: M3 (2026-12-05). How many and where: at layout.
+- [x] JLCPCB Extended parts: fine, JLCPCB places them (the ~$3 fee is per part per order, not per board) (2026-12-05).
+- [ ] Firmware for this board: rotary switch read (4 bits, inverted), battery sense on A0 (1M/1M divider), `SHIM=0`.
+
 ## Real puck PCB: requirements for OTA updates
 
 Over-the-air firmware updates are a planned feature (see `protocol.md`). Design the puck PCB so they work:
