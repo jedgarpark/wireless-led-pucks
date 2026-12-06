@@ -1,0 +1,8038 @@
+(kicad_pcb
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(general
+		(thickness 1.6)
+		(legacy_teardrops no)
+	)
+	(paper "A4")
+	(layers
+		(0 "F.Cu" signal)
+		(2 "B.Cu" signal)
+		(9 "F.Adhes" user "F.Adhesive")
+		(11 "B.Adhes" user "B.Adhesive")
+		(13 "F.Paste" user)
+		(15 "B.Paste" user)
+		(5 "F.SilkS" user "F.Silkscreen")
+		(7 "B.SilkS" user "B.Silkscreen")
+		(1 "F.Mask" user)
+		(3 "B.Mask" user)
+		(17 "Dwgs.User" user "User.Drawings")
+		(19 "Cmts.User" user "User.Comments")
+		(21 "Eco1.User" user "User.Eco1")
+		(23 "Eco2.User" user "User.Eco2")
+		(25 "Edge.Cuts" user)
+		(27 "Margin" user)
+		(31 "F.CrtYd" user "F.Courtyard")
+		(29 "B.CrtYd" user "B.Courtyard")
+		(35 "F.Fab" user)
+		(33 "B.Fab" user)
+		(39 "User.1" user)
+		(41 "User.2" user)
+		(43 "User.3" user)
+		(45 "User.4" user)
+	)
+	(setup
+		(pad_to_mask_clearance 0)
+		(allow_soldermask_bridges_in_footprints no)
+		(tenting front back)
+		(pcbplotparams
+			(layerselection 0x00000000_00000000_55555555_5755f5ff)
+			(plot_on_all_layers_selection 0x00000000_00000000_00000000_00000000)
+			(disableapertmacros no)
+			(usegerberextensions no)
+			(usegerberattributes yes)
+			(usegerberadvancedattributes yes)
+			(creategerberjobfile yes)
+			(dashed_line_dash_ratio 12.000000)
+			(dashed_line_gap_ratio 3.000000)
+			(svgprecision 4)
+			(plotframeref no)
+			(mode 1)
+			(useauxorigin no)
+			(hpglpennumber 1)
+			(hpglpenspeed 20)
+			(hpglpendiameter 15.000000)
+			(pdf_front_fp_property_popups yes)
+			(pdf_back_fp_property_popups yes)
+			(pdf_metadata yes)
+			(pdf_single_document no)
+			(dxfpolygonmode yes)
+			(dxfimperialunits yes)
+			(dxfusepcbnewfont yes)
+			(psnegative no)
+			(psa4output no)
+			(plot_black_and_white yes)
+			(sketchpadsonfab no)
+			(plotpadnumbers no)
+			(hidednponfab no)
+			(sketchdnponfab yes)
+			(crossoutdnponfab yes)
+			(subtractmaskfromsilk no)
+			(outputformat 1)
+			(mirror no)
+			(drillshape 1)
+			(scaleselection 1)
+			(outputdirectory "")
+		)
+	)
+	(net 0 "")
+	(net 1 "/3V3")
+	(net 2 "/5V_LED")
+	(net 3 "/CELL12")
+	(net 4 "/CELL23")
+	(net 5 "/GND")
+	(net 6 "/LED_DATA_3V")
+	(net 7 "/LED_DI")
+	(net 8 "/LED_DI_RAW")
+	(net 9 "/PACK+")
+	(net 10 "/RF_CS")
+	(net 11 "/RF_IRQ")
+	(net 12 "/RF_MISO")
+	(net 13 "/RF_MOSI")
+	(net 14 "/RF_SCK")
+	(net 15 "/SCL")
+	(net 16 "/SDA")
+	(net 17 "/SW_G")
+	(net 18 "/SW_S")
+	(net 19 "/VBAT_SENSE")
+	(net 20 "/VBAT_SW")
+	(net 21 "/VBOOST_IN")
+	(net 22 "/VSYS")
+	(net 23 "/ZONE_1")
+	(net 24 "/ZONE_2")
+	(net 25 "/ZONE_4")
+	(net 26 "/ZONE_8")
+	(net 27 "unconnected-(J3-Pin_2-Pad2)")
+	(net 28 "unconnected-(M2-EN-Pad3)")
+	(net 29 "unconnected-(M2-G1-Pad10)")
+	(net 30 "unconnected-(M2-G2-Pad11)")
+	(net 31 "unconnected-(M2-G3-Pad12)")
+	(net 32 "unconnected-(M2-G4-Pad13)")
+	(net 33 "unconnected-(M2-G5-Pad14)")
+	(net 34 "unconnected-(SW1-C-Pad3)")
+	(footprint "Resistor_SMD:R_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "07f8b5f5-cf8f-4df8-a649-3c206bd05a9b")
+		(at 129.6 89.5 90)
+		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "resistor")
+		(property "Reference" "R3"
+			(at 0 -1.43 90)
+			(layer "F.SilkS")
+			(uuid "ac54bfd2-08cc-4839-8fe6-a101c6b58db2")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "330"
+			(at 0 1.43 90)
+			(layer "F.Fab")
+			(uuid "30e383ff-c39a-4528-9d17-bf867a38f020")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3e4cd161-3114-409f-b434-146918d1e1d7")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cb5cf042-12d2-4a52-b6e5-1d854d52886f")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/8a46b8fe-59a2-51d4-bb02-c62f14a1d961")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.237258 -0.5225)
+			(end 0.237258 -0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "25752267-0382-4848-9564-4be08909c279")
+		)
+		(fp_line
+			(start -0.237258 0.5225)
+			(end 0.237258 0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "7ef672db-c64b-495c-9fa1-e46bb0ee19df")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "b06b076a-d8c8-4ea7-891d-d40cf57a399a")
+		)
+		(fp_rect
+			(start -0.8 -0.4125)
+			(end 0.8 0.4125)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "466acd4f-223a-46d1-b2f1-5455c55613f4")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 90)
+			(layer "F.Fab")
+			(uuid "a7077eed-029c-4ce7-a2e9-1c5a2fde8409")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.825 0 90)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 8 "/LED_DI_RAW")
+			(uuid "5ede3950-70c6-47e3-bd44-71f6137fefac")
+		)
+		(pad "2" smd roundrect
+			(at 0.825 0 90)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 7 "/LED_DI")
+			(uuid "007ff4fc-1a55-4b15-abf0-ea702c735dff")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "MountingHole:MountingHole_3.2mm_M3"
+		(layer "F.Cu")
+		(uuid "0e7d7b7c-d547-4533-a62b-9567443d570d")
+		(at 63 115)
+		(descr "Mounting Hole 3.2mm, M3, no annular, generated by kicad-footprint-generator mountinghole.py")
+		(tags "mountinghole M3")
+		(property "Reference" "H3"
+			(at 0 -4.15 0)
+			(layer "F.SilkS")
+			(uuid "2ead7fd7-314a-4787-af66-0bbd028682ce")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "M3 enclosure"
+			(at 0 4.15 0)
+			(layer "F.Fab")
+			(uuid "bd34944d-80b5-4594-8ee6-dbab801e8b23")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3904c028-c9c5-4ae3-93f4-174ab20c03b5")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "edbd9b23-6114-4934-9694-bdf2733a27e9")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/99480ea8-d844-5fcc-8a50-8622454903e9")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 3.2 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "Cmts.User")
+			(uuid "c70e07cf-21fa-4392-9709-187eaf3583c2")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.45 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "142dbe82-f311-46f8-907e-fd69a0fee58d")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "ee8db884-fe83-449a-911f-37777915a51a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at 0 0)
+			(size 3.2 3.2)
+			(drill 3.2)
+			(layers "*.Cu" "*.Mask")
+			(uuid "b63f6673-e89e-465d-805e-93280abd6e1c")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+		(layer "F.Cu")
+		(uuid "18a4c9dd-b564-4c17-9998-da2d86960506")
+		(at 86.5 63.5)
+		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
+		(tags "test point THT pad")
+		(property "Reference" "TP8"
+			(at 0 -1.998 0)
+			(layer "F.SilkS")
+			(uuid "68376da0-80eb-4e79-a2a1-91d78a48869f")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SCL"
+			(at 0 2.05 0)
+			(layer "F.Fab")
+			(uuid "2148d19c-b580-4e4b-a96b-b083ecbac63b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "be8cd9a6-934f-4ab7-8d75-b67d395a2b3a")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "99ee9975-7ba8-43a9-a730-aafe276953fc")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/51207163-6781-5afc-bf92-a06594b1a8d2")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 1.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "699a1ff6-1452-4ce4-9735-9b0a302919a7")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "97e6f321-a7e4-45dc-a1b4-ab129f143006")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2 0)
+			(layer "F.Fab")
+			(uuid "7e3ca2ad-1d35-49be-982b-9352bd99024d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 2 2)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 15 "/SCL")
+			(uuid "5df36004-4cbc-4899-bf13-3c75d972fc2a")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Capacitor_SMD:CP_Elec_8x10.5"
+		(layer "F.Cu")
+		(uuid "2897f783-7b3f-4ed4-a2f0-8551c40d586a")
+		(at 136 86.6 90)
+		(descr "SMD capacitor, aluminum electrolytic, Vishay 0810, 8.0x10.5mm, http://www.vishay.com/docs/28395/150crz.pdf")
+		(tags "capacitor electrolytic")
+		(property "Reference" "C1"
+			(at 0 -5.3 90)
+			(layer "F.SilkS")
+			(uuid "495f1d04-1410-465a-bc94-e92521c9ebb4")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "1000u 10V"
+			(at 0 5.3 90)
+			(layer "F.Fab")
+			(uuid "3c4c478c-2efa-4940-ba50-94ae2c09ae8c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d7b464ed-8555-4358-b2d6-2c0948566336")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 90)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a45d536b-1eca-45fe-aceb-abbea554f174")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/20826820-b583-55ce-b063-70a3fd49deb5")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start 4.36 -4.36)
+			(end 4.36 -1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ed10c3b4-c60b-432c-b180-e41609ff1ecf")
+		)
+		(fp_line
+			(start -3.295563 -4.36)
+			(end 4.36 -4.36)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "a38dbcde-892e-4b96-968e-cb3b7aa1f6e8")
+		)
+		(fp_line
+			(start -4.36 -3.295563)
+			(end -3.295563 -4.36)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "c7b644e7-02c6-4a89-b849-34e368340596")
+		)
+		(fp_line
+			(start -4.36 -3.295563)
+			(end -4.36 -1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "1114904d-0696-4b3d-85bd-8698c000db78")
+		)
+		(fp_line
+			(start -5.1 -3.01)
+			(end -5.1 -2.01)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5d85da95-373b-4b8e-84e8-a13d545d08f6")
+		)
+		(fp_line
+			(start -5.6 -2.51)
+			(end -4.6 -2.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "88a0a0f1-93fc-4398-837a-e505b07142bb")
+		)
+		(fp_line
+			(start -4.36 3.295563)
+			(end -4.36 1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "9d756eac-e10f-4362-b1ac-2f0876235336")
+		)
+		(fp_line
+			(start -4.36 3.295563)
+			(end -3.295563 4.36)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ed6a2eb2-f11e-49cf-897e-0c19d3074919")
+		)
+		(fp_line
+			(start 4.36 4.36)
+			(end 4.36 1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "7927d503-634f-4bb7-ae37-7cb62def7c81")
+		)
+		(fp_line
+			(start -3.295563 4.36)
+			(end 4.36 4.36)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "8bfab285-55c7-49fe-a22d-ee059ad40d4a")
+		)
+		(fp_line
+			(start 4.5 -4.5)
+			(end 4.5 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "ce3595a1-0361-47df-a818-6432af159c61")
+		)
+		(fp_line
+			(start -3.35 -4.5)
+			(end 4.5 -4.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "4e0bd8cd-f661-4092-97a3-cbe0c1c14296")
+		)
+		(fp_line
+			(start -4.5 -3.35)
+			(end -3.35 -4.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "86951398-cc39-4559-88ee-8d2aa7c58ce4")
+		)
+		(fp_line
+			(start -4.5 -3.35)
+			(end -4.5 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "dd4a0d7e-a1e4-406b-95ac-8cf44907865c")
+		)
+		(fp_line
+			(start 6.15 -1.5)
+			(end 6.15 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "1138a3dc-8203-410a-91b3-42ee72e6b83e")
+		)
+		(fp_line
+			(start 4.5 -1.5)
+			(end 6.15 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "7169b1a6-7d34-4957-99f8-31c5a7204c90")
+		)
+		(fp_line
+			(start -4.5 -1.5)
+			(end -6.15 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "ecee76f1-afcc-4ff0-8739-ef80f8cb681c")
+		)
+		(fp_line
+			(start -6.15 -1.5)
+			(end -6.15 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "07890590-6a59-4d05-bbb4-e3e0bca33fd7")
+		)
+		(fp_line
+			(start 6.15 1.5)
+			(end 4.5 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "01f9ec2b-d3b3-481a-9651-974face5150f")
+		)
+		(fp_line
+			(start 4.5 1.5)
+			(end 4.5 4.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "e5909db5-e090-40ac-bb8e-721dae0e8b70")
+		)
+		(fp_line
+			(start -4.5 1.5)
+			(end -4.5 3.35)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "9b44e7bb-4c32-4e0e-9f70-552c2af306c1")
+		)
+		(fp_line
+			(start -6.15 1.5)
+			(end -4.5 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "3f550d2f-31b7-4ded-8251-f293985e95f6")
+		)
+		(fp_line
+			(start -4.5 3.35)
+			(end -3.35 4.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a4c90c02-939c-481d-87b9-a8e68930f8ce")
+		)
+		(fp_line
+			(start -3.35 4.5)
+			(end 4.5 4.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "5c622266-a20c-4625-b5c1-14d54a8b57ed")
+		)
+		(fp_line
+			(start 4.25 -4.25)
+			(end 4.25 4.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "1fc3a68c-2f17-46de-9a60-0b89cd7c5921")
+		)
+		(fp_line
+			(start -3.25 -4.25)
+			(end 4.25 -4.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "7efb392d-8fdb-43be-8d8e-bc24cfd2bed0")
+		)
+		(fp_line
+			(start -4.25 -3.25)
+			(end -3.25 -4.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "2eaa680e-ff30-4d30-9a60-d07f2f9409d0")
+		)
+		(fp_line
+			(start -4.25 -3.25)
+			(end -4.25 3.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "445973e7-bfd7-48dc-b339-bfa8b4ae8518")
+		)
+		(fp_line
+			(start -3.162278 -1.9)
+			(end -3.162278 -1.1)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "00f6258e-326b-43e0-9a26-a9f73556c687")
+		)
+		(fp_line
+			(start -3.562278 -1.5)
+			(end -2.762278 -1.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "7e6d9513-cc98-486a-b4c8-d82d759b5fc1")
+		)
+		(fp_line
+			(start -4.25 3.25)
+			(end -3.25 4.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "4b6912d5-696d-4703-90a0-8d008e2e611b")
+		)
+		(fp_line
+			(start -3.25 4.25)
+			(end 4.25 4.25)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "96c9b8d7-675e-4c56-be8f-6bebc0feea67")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 4 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "505b4bf1-1f4d-4c39-a7ba-4b269b464cb5")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 90)
+			(layer "F.Fab")
+			(uuid "aa20eba7-0943-4e97-9663-c2e42ea4bb20")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -3.7 0 90)
+			(size 4.4 2.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.1)
+			(net 2 "/5V_LED")
+			(uuid "c8a26eb3-f2ba-43d9-b7e0-ac3b7ae39f0b")
+		)
+		(pad "2" smd roundrect
+			(at 3.7 0 90)
+			(size 4.4 2.5)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.1)
+			(net 5 "/GND")
+			(uuid "11473d07-afa4-4124-aafd-d21fc9e7c70e")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/CP_Elec_8x10.5.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Connector_Wire:SolderWire-0.5sqmm_1x03_P4.6mm_D0.9mm_OD2.1mm_Relief"
+		(layer "F.Cu")
+		(uuid "28de20d0-f3de-43d6-a4af-03993f34c2de")
+		(at 132.5 94.7)
+		(descr "Soldered wire connection with feed through strain relief, for 3 times 0.5 mm² wires, basic insulation, conductor diameter 0.9mm, outer diameter 2.1mm, size source Multi-Contact FLEXI-E 0.50 (https://www.staubli.com/content/dam/ecs/catalogs-brochures/TM/CAB-Main-11014119-en.pdf#page=9), bend radius 3 times outer diameter, generated with kicad-footprint-generator")
+		(tags "connector wire 0.5sqmm strain-relief")
+		(property "Reference" "J2"
+			(at 4.6 -2.28 0)
+			(layer "F.SilkS")
+			(uuid "28bc63c1-9610-4e74-bcda-169b9ab11f1e")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "3W LED in"
+			(at 4.6 15.1 0)
+			(layer "F.Fab")
+			(uuid "1956c59e-ca7e-4a38-b35a-c330f83cb7aa")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a751d669-a8ee-42eb-afff-178d829c4ec8")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ba44023a-7954-4284-9f50-08b4e429e714")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/0df283e0-1325-580b-98a3-ccffd6d5b0e2")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_line
+			(start -1.16 1.335)
+			(end -1.16 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "a3157d38-9351-4819-8d20-6ae227d37908")
+		)
+		(fp_line
+			(start 1.16 1.335)
+			(end 1.16 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "8be7560d-0222-4f78-bce7-73459eb6272c")
+		)
+		(fp_line
+			(start 3.44 1.335)
+			(end 3.44 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "a4c3c0cf-9c37-4454-ae4e-fc18beb29d60")
+		)
+		(fp_line
+			(start 5.76 1.335)
+			(end 5.76 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "8bf62b33-b323-47ea-b8fd-af550e152a7b")
+		)
+		(fp_line
+			(start 8.04 1.335)
+			(end 8.04 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "4f01dbb6-6e69-49a5-9eff-6237eae38481")
+		)
+		(fp_line
+			(start 10.36 1.335)
+			(end 10.36 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ddd90cc6-1f16-4f77-944b-e26b03067d36")
+		)
+		(fp_rect
+			(start -1.8 10.8)
+			(end 1.8 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "f1e3c2b1-021a-4f73-9398-e01eed878a3c")
+		)
+		(fp_rect
+			(start 2.8 10.8)
+			(end 6.4 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "d1efb6c2-6693-4051-bd2a-44a2b4086b63")
+		)
+		(fp_rect
+			(start 7.4 10.8)
+			(end 11 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "d626433d-7959-49c4-8369-8b6aaa672e94")
+		)
+		(fp_rect
+			(start -1.8 -1.58)
+			(end 1.8 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "4469a1fa-4cd9-450b-a4da-bbff406627bb")
+		)
+		(fp_rect
+			(start 2.8 -1.58)
+			(end 6.4 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "bb76031a-4e4e-4045-8048-e928a3b24660")
+		)
+		(fp_rect
+			(start 7.4 -1.58)
+			(end 11 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "e813d460-62ec-478f-99a1-eaf81a446b7e")
+		)
+		(fp_line
+			(start -1.05 0)
+			(end -1.05 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "1b9b136f-c90d-41b7-b589-02f0aeda1073")
+		)
+		(fp_line
+			(start 1.05 0)
+			(end 1.05 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "ec33796a-6964-488f-ad72-1815200a5cc8")
+		)
+		(fp_line
+			(start 3.55 0)
+			(end 3.55 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "200b574b-e687-4a72-ac9d-36a845ab6bac")
+		)
+		(fp_line
+			(start 5.65 0)
+			(end 5.65 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "3ee526b3-5061-4595-a57e-628a5e2abaad")
+		)
+		(fp_line
+			(start 8.15 0)
+			(end 8.15 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "7e7c987c-d9c1-46f6-a928-7f00e765af90")
+		)
+		(fp_line
+			(start 10.25 0)
+			(end 10.25 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "088430ed-d1f2-446b-b46d-70a82084d6f3")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.05 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "2168f00f-9547-4e61-9264-eeb805954db5")
+		)
+		(fp_circle
+			(center 0 12.6)
+			(end 1.05 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "b7b5d0c4-98cf-40b1-9512-a7c21f3dd34c")
+		)
+		(fp_circle
+			(center 4.6 0)
+			(end 5.65 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "47a93502-b9bd-41ba-a38d-87a9fa20b9b8")
+		)
+		(fp_circle
+			(center 4.6 12.6)
+			(end 5.65 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "5a79f4b5-32da-4161-a597-a10d8dc70090")
+		)
+		(fp_circle
+			(center 9.2 0)
+			(end 10.25 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "fb731abb-ca83-4bad-94d7-6999f02cc8e7")
+		)
+		(fp_circle
+			(center 9.2 12.6)
+			(end 10.25 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "752e0539-76cd-476a-8e48-225965ebfb08")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 4.6 6.3 90)
+			(layer "F.Fab")
+			(uuid "241aaf44-7e7e-4884-8f2e-fdee381f7124")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at 0 12.6)
+			(size 2.6 2.6)
+			(drill 2.6)
+			(layers "*.Cu" "*.Mask")
+			(uuid "7d815001-99d6-450c-b053-c03c4ff069c4")
+		)
+		(pad "" np_thru_hole circle
+			(at 4.6 12.6)
+			(size 2.6 2.6)
+			(drill 2.6)
+			(layers "*.Cu" "*.Mask")
+			(uuid "712fe763-de45-435d-8c41-a0e6a2b3f1be")
+		)
+		(pad "" np_thru_hole circle
+			(at 9.2 12.6)
+			(size 2.6 2.6)
+			(drill 2.6)
+			(layers "*.Cu" "*.Mask")
+			(uuid "070ab46e-c4b1-4942-ab2c-ad989dd18eb8")
+		)
+		(pad "1" thru_hole roundrect
+			(at 0 0)
+			(size 2.15 2.15)
+			(drill 1.15)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(roundrect_rratio 0.116279)
+			(net 2 "/5V_LED")
+			(uuid "0482f108-4298-4d83-a9bf-fe7f5297ec21")
+		)
+		(pad "2" thru_hole circle
+			(at 4.6 0)
+			(size 2.15 2.15)
+			(drill 1.15)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 7 "/LED_DI")
+			(uuid "8ab5b8f9-51b3-4147-9e69-6d91972bdc19")
+		)
+		(pad "3" thru_hole circle
+			(at 9.2 0)
+			(size 2.15 2.15)
+			(drill 1.15)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "103d1420-8181-4699-940e-e1ce74e7f431")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Connector_Wire.3dshapes/SolderWire-0.5sqmm_1x03_P4.6mm_D0.9mm_OD2.1mm_Relief.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+		(layer "F.Cu")
+		(uuid "2d98623e-2110-4ebd-ae6b-6f764175d442")
+		(at 86.5 67.5)
+		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
+		(tags "test point THT pad")
+		(property "Reference" "TP7"
+			(at 0 -1.998 0)
+			(layer "F.SilkS")
+			(uuid "92a542cc-5e14-4e42-aab5-40aaa26b8e77")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SDA"
+			(at 0 2.05 0)
+			(layer "F.Fab")
+			(uuid "5820be93-ea6d-4b93-b563-4148e686dd91")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7cbd1bc1-9b13-4366-ab8f-5eb8dc694845")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a1dd7d64-cbd7-46c7-aa4e-8e70cda2794e")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/e4e631cf-8961-50a5-823e-ce683566c82f")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 1.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "f6364185-5683-4db1-b5e5-caedc1e390e1")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "460042b9-40c6-427b-afa9-9591be1f651b")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2 0)
+			(layer "F.Fab")
+			(uuid "d088c5d4-c445-4bbb-8209-7326f39e696e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 2 2)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 16 "/SDA")
+			(uuid "ccc87cfb-0370-479f-9305-0b29cc2c77a8")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Diode_SMD:D_SMA"
+		(layer "F.Cu")
+		(uuid "3cc07127-39c9-46be-9c69-0f1d485cac01")
+		(at 115 63.5)
+		(descr "Diode SMA (DO-214AC)")
+		(tags "Diode SMA (DO-214AC)")
+		(property "Reference" "D1"
+			(at 0 -2.5 0)
+			(layer "F.SilkS")
+			(uuid "7f07f9ee-b9a0-4f20-a521-69eb1912a482")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SS14"
+			(at 0 2.6 0)
+			(layer "F.Fab")
+			(uuid "bc549ecf-bd40-4d6b-9c57-ed9114e5c7b7")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d8eed4f4-2b85-4c55-8f60-688ea7e61ea3")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "bcf2275e-3104-4d97-86bd-d409a2ddf1bf")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/404132ae-4d39-5a46-85f3-93b857cb5709")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -3.51 -1.65)
+			(end -3.51 1.65)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "21bcb5f1-2e0b-4244-a991-41913848b75f")
+		)
+		(fp_line
+			(start -3.51 -1.65)
+			(end 2 -1.65)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "7c02eb0b-f006-41d3-b6ad-4215b571089f")
+		)
+		(fp_line
+			(start -3.51 1.65)
+			(end 2 1.65)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "929fdfc0-b048-4bf7-89f3-e52173e3f333")
+		)
+		(fp_line
+			(start -3.5 -1.75)
+			(end 3.5 -1.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "ec12c46f-d290-4ee3-a015-87efe23f4f7f")
+		)
+		(fp_line
+			(start -3.5 1.75)
+			(end -3.5 -1.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "c18a055f-3c4b-4a31-aaca-4219ec46c036")
+		)
+		(fp_line
+			(start 3.5 -1.75)
+			(end 3.5 1.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "34ae64a5-9eca-4710-900d-78ee5d6c9a98")
+		)
+		(fp_line
+			(start 3.5 1.75)
+			(end -3.5 1.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "85645024-4b54-42d5-8a1e-6dcfa1477664")
+		)
+		(fp_line
+			(start -2.3 1.5)
+			(end -2.3 -1.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "748fe275-f48b-430b-97b0-ce496fc6815e")
+		)
+		(fp_line
+			(start -0.64944 -0.79908)
+			(end -0.64944 0.80112)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "f2dfc9b2-3e52-40b8-9966-106d04d2c246")
+		)
+		(fp_line
+			(start -0.64944 0.00102)
+			(end -1.55114 0.00102)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "e5f5c3c7-8c9d-4f00-9c0c-bb05de12d39f")
+		)
+		(fp_line
+			(start -0.64944 0.00102)
+			(end 0.50118 -0.79908)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "e4f327dc-07e6-4ece-92a0-e002122fc764")
+		)
+		(fp_line
+			(start -0.64944 0.00102)
+			(end 0.50118 0.75032)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "5ecb4607-0061-4bcc-b53d-6bcd79387034")
+		)
+		(fp_line
+			(start 0.50118 0.00102)
+			(end 1.4994 0.00102)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "3a3c5ce3-4e50-43f9-9cf3-8f76b5e4f7c1")
+		)
+		(fp_line
+			(start 0.50118 0.75032)
+			(end 0.50118 -0.79908)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "d16e85cb-7784-4192-898c-1eb7b1889d4e")
+		)
+		(fp_line
+			(start 2.3 -1.5)
+			(end -2.3 -1.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "c167ce0e-510f-47a2-90f7-2fe0c7ef40d4")
+		)
+		(fp_line
+			(start 2.3 -1.5)
+			(end 2.3 1.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "b341ee67-aab4-4976-887c-6b4e25bed834")
+		)
+		(fp_line
+			(start 2.3 1.5)
+			(end -2.3 1.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "c8a24cef-6f10-4e89-abb9-b4e74d4c9398")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2.5 0)
+			(layer "F.Fab")
+			(uuid "4ea80d26-2dd2-4f09-a09d-531c6525e54c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -2 0)
+			(size 2.5 1.8)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.1388888889)
+			(net 22 "/VSYS")
+			(uuid "f7ff1647-8fd3-461e-a691-2252279e5ad9")
+		)
+		(pad "2" smd roundrect
+			(at 2 0)
+			(size 2.5 1.8)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.1388888889)
+			(net 2 "/5V_LED")
+			(uuid "a80727b6-7635-4db4-821f-7fdf4c8a70fb")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Diode_SMD.3dshapes/D_SMA.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+		(layer "F.Cu")
+		(uuid "50822b01-6dcd-4c24-af1e-83f88ab50d91")
+		(at 78.5 67.5)
+		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
+		(tags "test point THT pad")
+		(property "Reference" "TP1"
+			(at 0 -1.998 0)
+			(layer "F.SilkS")
+			(uuid "310e55dc-0b74-4435-97a2-e34aa60ecd9c")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "VIN+"
+			(at 0 2.05 0)
+			(layer "F.Fab")
+			(uuid "7f81aa7e-e26a-4001-8be7-cc0ecf61c3be")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2270267b-0a8b-48fe-b94b-d5fef6701133")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "ea9d75d5-9ae2-48df-9936-78bf6c308889")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/e39abdfd-62a4-5570-a006-d56f8534d88c")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 1.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "671a16b9-50b4-4fe9-acac-decad6f4d31c")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "94a5f877-34c4-4be9-af04-688ec63f8527")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2 0)
+			(layer "F.Fab")
+			(uuid "9a50064f-1c5e-4229-b053-b4ecd490fb52")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 2 2)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 20 "/VBAT_SW")
+			(uuid "9181390e-dc1e-458e-8464-154a334cf242")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Capacitor_SMD:C_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "555f91fb-dc54-4c80-a678-e2c0a5e6cfe8")
+		(at 124 92.7)
+		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "capacitor")
+		(property "Reference" "C2"
+			(at 0 -1.43 0)
+			(layer "F.SilkS")
+			(uuid "02f71e21-3a62-483a-a2aa-16f65598d458")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "100n"
+			(at 0 1.43 0)
+			(layer "F.Fab")
+			(uuid "c29b952e-3530-478c-92bb-50e2f5b0ea3b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d5536705-dc94-4421-8125-043f6dc5c4bf")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5885cfd0-ed07-4ff0-ac9f-016c5c064a2d")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/2ec688ae-ef63-5b1e-b4eb-0d73456ef173")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.14058 -0.51)
+			(end 0.14058 -0.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "1f086163-3cd4-4874-89e2-d2e82c67df1c")
+		)
+		(fp_line
+			(start -0.14058 0.51)
+			(end 0.14058 0.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "3c72658a-8739-4b34-aacf-e4a24eb3d405")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "154308f6-7981-4b6a-ba74-71ef4bca142b")
+		)
+		(fp_rect
+			(start -0.8 -0.4)
+			(end 0.8 0.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "dc099e62-7fba-4560-992c-97bb6e91ace3")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "a6dd4f7d-e99b-4615-9d92-92ef6cfc79a6")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.775 0)
+			(size 0.9 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 2 "/5V_LED")
+			(uuid "7e15a67e-968e-4fb1-b098-d7a1b4f853c9")
+		)
+		(pad "2" smd roundrect
+			(at 0.775 0)
+			(size 0.9 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "04067636-1f43-46e1-b2f3-415b87728d86")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Capacitor_SMD:C_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "55c4b8ee-d670-4a31-90d9-ab53c91589b2")
+		(at 111.5 60)
+		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "capacitor")
+		(property "Reference" "C4"
+			(at 0 -1.43 0)
+			(layer "F.SilkS")
+			(uuid "46c72eb2-bd4d-4057-a407-989930c3e709")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "10u"
+			(at 0 1.43 0)
+			(layer "F.Fab")
+			(uuid "cb0558df-84f1-4e93-99e3-c78f1dcac98c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "a5e93877-fc61-4cf2-a499-4eb20407487e")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "94dea384-064c-487d-a58e-9d2fb0b99f00")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/5abd8e5d-2f5b-55bb-8224-486b32259763")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.14058 -0.51)
+			(end 0.14058 -0.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "69d83284-2a67-4217-baae-7a00b82ae2c3")
+		)
+		(fp_line
+			(start -0.14058 0.51)
+			(end 0.14058 0.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5eb8a4ad-db93-457c-b565-3ba003310456")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "b82e721b-b5c6-40fb-b10c-49998baf9922")
+		)
+		(fp_rect
+			(start -0.8 -0.4)
+			(end 0.8 0.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "5a2adcf6-5bb9-4ecc-841f-08b7e32a79e9")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "41657ccd-a1cf-42e6-91d0-ab7de05b6d23")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.775 0)
+			(size 0.9 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 22 "/VSYS")
+			(uuid "3f48226c-2c94-4f04-9397-47b504d4be92")
+		)
+		(pad "2" smd roundrect
+			(at 0.775 0)
+			(size 0.9 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "8a577461-a44d-44c6-a104-ed01a20323f9")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Resistor_SMD:R_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "608d4406-428c-436e-bc12-df5cd6395423")
+		(at 84.5 74)
+		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "resistor")
+		(property "Reference" "R2"
+			(at 0 -1.43 0)
+			(layer "F.SilkS")
+			(uuid "7a3a18c4-8063-4e46-a371-f02d16a8eb32")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "1M"
+			(at 0 1.43 0)
+			(layer "F.Fab")
+			(uuid "ff7a2d22-ef4c-4129-812d-e483faa64505")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "f309924f-8192-453c-a8d9-f999eab46227")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2fdedb02-8782-44e0-bb4e-ba0c40a89812")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/113f28dd-1030-5fea-8983-409c52d56980")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.237258 -0.5225)
+			(end 0.237258 -0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "662f2efa-9871-4089-9be8-8a877c05022b")
+		)
+		(fp_line
+			(start -0.237258 0.5225)
+			(end 0.237258 0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "427b6b00-a39c-4c03-84f9-965fcb32d7ef")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "4b3c91a5-e799-4363-a427-28f5442ab427")
+		)
+		(fp_rect
+			(start -0.8 -0.4125)
+			(end 0.8 0.4125)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "b77e3109-fc61-4cf3-9a16-a90eaebbe906")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "ded207ec-dd83-4dc3-afb3-194e40e01da9")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.825 0)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 19 "/VBAT_SENSE")
+			(uuid "661f3e48-8901-4f25-9c74-815e941d9537")
+		)
+		(pad "2" smd roundrect
+			(at 0.825 0)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "37a357be-55e5-422c-b9ce-96ec3abd6f2b")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+		(layer "F.Cu")
+		(uuid "611b59ba-68dc-40c9-9bf0-8ca1a36346e9")
+		(at 74.5 67.5)
+		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
+		(tags "test point THT pad")
+		(property "Reference" "TP10"
+			(at 0 -1.998 0)
+			(layer "F.SilkS")
+			(uuid "1627576f-b454-420d-b8aa-6a155a6f5597")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 0 2.05 0)
+			(layer "F.Fab")
+			(uuid "aaae508e-4533-45a0-b6b4-96ef3de46fb0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7f4ed113-1785-40de-8202-4a6c1744cc46")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e3d0d311-203a-4f2b-8fef-c586a209ad1d")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/ccec4e38-41b1-5b91-a089-8af613f5af02")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 1.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "51445f63-6a77-4523-9339-ad258bdd679f")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "b7f3a7b9-6e5f-44bd-ab6b-a5181d811ffb")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2 0)
+			(layer "F.Fab")
+			(uuid "1d7e5846-cc5a-4f67-a3f6-9e380b821677")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 2 2)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "e0e8152e-889f-48cd-9526-d72256b7fd0d")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(layer "F.Cu")
+		(uuid "61f9796c-18d2-4aca-9279-e5916f07d6d4")
+		(at 70 71)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP3"
+			(at 0 -1.648 0)
+			(layer "F.SilkS")
+			(uuid "2c2177c3-b050-4058-b450-364fdb54223f")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "PACK"
+			(at 0 1.75 0)
+			(layer "F.Fab")
+			(uuid "b76c9245-fa07-4ca3-991f-0e703e910562")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "43e1a025-1bd6-450f-8f43-748812d1789d")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "9d65224b-25e8-45fc-8a00-7f155d60e574")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/b44b5da0-8fbd-59eb-a3ab-af77955b826b")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "0d5abb3e-97a1-4ba6-9815-2ce3af675d94")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "0f88271b-1ec0-4060-902e-96fae1ab94d1")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -1.65 0)
+			(layer "F.Fab")
+			(uuid "1bb7dc7d-3367-434e-a35b-73a99f53342b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "F.Cu" "F.Mask")
+			(net 9 "/PACK+")
+			(uuid "da895601-40db-427d-a99b-e267d3a7d4f2")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(layer "F.Cu")
+		(uuid "6e79f92a-950f-4d4f-9823-ac7ed13a616c")
+		(at 124 96)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP6"
+			(at 0 -1.648 0)
+			(layer "F.SilkS")
+			(uuid "2283a310-dd32-4673-8e2f-5ed557592e27")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "DATA"
+			(at 0 1.75 0)
+			(layer "F.Fab")
+			(uuid "c67058e4-d4cf-42a8-bb4f-4ded04e94b2e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6e4920f9-ab1c-4db2-8529-7e4033cbbdea")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "62471c60-b6f3-483d-90b5-3bbad627f23b")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/1dcc1051-1337-58b9-bb6f-ed64c4edba2c")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "a67daba6-bb23-4609-8dab-8bf6704319e2")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "341cec8f-eb93-44bd-84e7-b911b07886e7")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -1.65 0)
+			(layer "F.Fab")
+			(uuid "d562c90a-99fa-48ec-808f-11d2ba3353ba")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "F.Cu" "F.Mask")
+			(net 7 "/LED_DI")
+			(uuid "76b2a65b-7077-4488-8172-5dc44949d76c")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "puck-carrier:SolderJumper-2_Bridged_Wide"
+		(layer "F.Cu")
+		(uuid "70829610-4085-4d61-86ac-203a98edc71a")
+		(at 79 71.5)
+		(descr "Solder jumper, bridged by a 1.0 mm copper strip (cut to open); 1.5 x 2.5 mm pads, 0.8 mm gap; for ~1 A")
+		(property "Reference" "JP1"
+			(at 0 -2.3 0)
+			(layer "F.SilkS")
+			(uuid "5d083554-dc95-4941-acb8-ddf3b7b9f1e7")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "INA cut"
+			(at 0 2.4 0)
+			(layer "F.Fab")
+			(uuid "a0019e95-ee2b-4db8-a15e-a794bcae6818")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "09d444a9-cac2-4219-9039-ef532696d3e3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Solder jumper, bridged by a 1.0 mm copper strip (cut to open); 1.5 x 2.5 mm pads, 0.8 mm gap; for ~1 A"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "973b20f5-8823-416e-bfe9-f0892274d642")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/74c1ac55-fe24-565e-abbc-f745985c5d06")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd exclude_from_pos_files exclude_from_bom allow_soldermask_bridges)
+		(net_tie_pad_groups "1, 2")
+		(fp_poly
+			(pts
+				(xy -0.5 -0.5) (xy 0.5 -0.5) (xy 0.5 0.5) (xy -0.5 0.5)
+			)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.Cu")
+			(uuid "42d90396-32b6-4c15-8635-2367a133252d")
+		)
+		(fp_rect
+			(start -0.4 -1.25)
+			(end 0.4 1.25)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.Mask")
+			(uuid "534e06c2-6c41-4e6a-b74b-aee068f87365")
+		)
+		(fp_rect
+			(start -2.15 -1.5)
+			(end 2.15 1.5)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "68e68a76-e325-4e85-b45c-f7f5574e134c")
+		)
+		(fp_rect
+			(start -2.4 -1.75)
+			(end 2.4 1.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "8075354d-974c-4874-ae71-091950613abb")
+		)
+		(fp_text user "CUT"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "a849df78-2936-4a13-aa51-dce10f0eb996")
+			(effects
+				(font
+					(size 0.5 0.5)
+					(thickness 0.075)
+				)
+			)
+		)
+		(pad "1" smd rect
+			(at -1.15 0)
+			(size 1.5 2.5)
+			(layers "F.Cu" "F.Mask")
+			(net 20 "/VBAT_SW")
+			(uuid "7e5b0142-bd36-4d23-aab7-78b5568fd9c7")
+		)
+		(pad "2" smd rect
+			(at 1.15 0)
+			(size 1.5 2.5)
+			(layers "F.Cu" "F.Mask")
+			(net 21 "/VBOOST_IN")
+			(uuid "e8a4c9b5-6dd0-49ca-bfe2-7eea54a53a11")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "puck-carrier:SMTSO_M3_H1.5mm"
+		(layer "F.Cu")
+		(uuid "74db935d-72f7-4b99-9ee8-239447eb05ca")
+		(at 114 81.8)
+		(descr "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top")
+		(property "Reference" "H5"
+			(at 0 -4 0)
+			(layer "F.SilkS")
+			(uuid "2d0dd057-1ac7-478a-9d01-8dee407ea2a3")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SMTSO"
+			(at 0 4 0)
+			(layer "F.Fab")
+			(uuid "8543627f-6f74-461e-a315-c00659509a05")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "32652306-a947-453d-a3ae-0948d647e834")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b251aa10-50fd-4563-af8b-8a1b1f99fa5b")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/edb83322-ba02-5e5b-adeb-3238566d3a78")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_circle
+			(center 0 0)
+			(end 3.3 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "b35973e1-c936-4146-a70d-d5ced15dc1a2")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "d828aa8b-05b0-479c-bab2-cdfb41623199")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 2.8 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "e861e13d-3960-4930-ac52-6af4ce3b50a4")
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 4.3 4.3)
+			(drill 4.2)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "56a8aa4a-2692-4e91-b05f-2a48bca5edb4")
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 6 6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "eb73327d-7942-4195-bda9-95243fb35647")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/SMTSO_M3_H1.5mm.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Capacitor_SMD:C_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "78039b38-b1d0-447d-8201-9fd0f3c38b22")
+		(at 84.5 72)
+		(descr "Capacitor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 76, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "capacitor")
+		(property "Reference" "C3"
+			(at 0 -1.43 0)
+			(layer "F.SilkS")
+			(uuid "4b74ecc5-6b49-4f96-94dd-b70deae776b9")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "100n"
+			(at 0 1.43 0)
+			(layer "F.Fab")
+			(uuid "4d4d6f05-1f37-4c80-be9b-c688ed170780")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e7d5b49e-9a27-47e4-b684-17a20f9c5f82")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0c30cd26-9fb8-4424-b49c-6161b523dda9")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/7b84b4b3-3c46-5e0b-85ba-05848a06047c")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.14058 -0.51)
+			(end 0.14058 -0.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "566d8745-8b0e-4885-89c3-37e5e4c53972")
+		)
+		(fp_line
+			(start -0.14058 0.51)
+			(end 0.14058 0.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "99173c98-115c-4055-bc2c-fbe7bf8ba0d3")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "2f0e1de3-4b41-453d-9d03-ba5b4adf103f")
+		)
+		(fp_rect
+			(start -0.8 -0.4)
+			(end 0.8 0.4)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "be4fc29c-c194-4fb9-aff6-2cf5bd21daf0")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "f19db839-729f-4d5e-ab20-a3e1adf6a997")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.775 0)
+			(size 0.9 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 19 "/VBAT_SENSE")
+			(uuid "eb43bbc3-9f86-4fd4-aaed-280fa5c46c1b")
+		)
+		(pad "2" smd roundrect
+			(at 0.775 0)
+			(size 0.9 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "916708c2-665f-48df-86d9-d76456fb11fb")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:SMTSO_M3_H1.5mm"
+		(layer "F.Cu")
+		(uuid "80e1e1f0-b577-4739-837c-50aad6bb3f6a")
+		(at 86 103.2)
+		(descr "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top")
+		(property "Reference" "H6"
+			(at 0 -4 0)
+			(layer "F.SilkS")
+			(uuid "87694ba7-1c70-48c3-a425-af78b85b5cb3")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SMTSO"
+			(at 0 4 0)
+			(layer "F.Fab")
+			(uuid "32fb4f77-1467-409d-a790-47d64deb9717")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "45f3c8c2-b4ea-46a6-b12e-54498c80593d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5f6eae58-a22c-4d58-8062-fd07a364ba91")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/34591087-55f1-5809-af23-1c567ef8b6c5")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_circle
+			(center 0 0)
+			(end 3.3 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "9ecd3dfd-7e4a-467f-bbec-4901fd04b8b9")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "4cf5ae9f-9307-450a-8b31-4627541d6361")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 2.8 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "943ecce9-6ed7-4f6a-bbc0-91f644506d19")
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 4.3 4.3)
+			(drill 4.2)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "c67c66c4-11d3-46eb-9ea8-c3b5fe5ea062")
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 6 6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "eabae584-4ec5-43db-8953-d38b590e507a")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/SMTSO_M3_H1.5mm.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Resistor_SMD:R_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "80ff2156-6a32-4f5c-b0dd-7d1b3be1b4ef")
+		(at 84.5 76)
+		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "resistor")
+		(property "Reference" "R1"
+			(at 0 -1.43 0)
+			(layer "F.SilkS")
+			(uuid "ea2a427f-2faf-4198-9f82-2628e1b7b1ec")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "1M"
+			(at 0 1.43 0)
+			(layer "F.Fab")
+			(uuid "b4494910-1e97-44e4-9377-05823caaf28e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6693402d-91f3-4ed0-b02b-bc261ee75810")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "db10ca31-84b8-4f11-a08e-46e09d120018")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/9baee448-f74f-5cfe-85a6-2566b081894e")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.237258 -0.5225)
+			(end 0.237258 -0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "a202ab3f-6215-4287-988a-59509e0b6a14")
+		)
+		(fp_line
+			(start -0.237258 0.5225)
+			(end 0.237258 0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "a83f9dcf-4bab-4f91-9450-72fae61e27d5")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "1a081dc1-a1b4-4b82-b7d0-adb3c778a7d6")
+		)
+		(fp_rect
+			(start -0.8 -0.4125)
+			(end 0.8 0.4125)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "6eed887e-8aae-40d1-97fe-e0192a9506b7")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "09f06ed7-d946-48bd-b5ab-8005cd27e9f4")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.825 0)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 20 "/VBAT_SW")
+			(uuid "f97ff540-aebd-4fa8-85c1-205540f8adea")
+		)
+		(pad "2" smd roundrect
+			(at 0.825 0)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 19 "/VBAT_SENSE")
+			(uuid "34629d33-b3d4-4c09-9e05-838e90f426ed")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Resistor_SMD:R_0603_1608Metric"
+		(layer "F.Cu")
+		(uuid "8235eda7-cbdd-4888-8774-453a1077e78c")
+		(at 74.5 71.5)
+		(descr "Resistor SMD 0603 (1608 Metric), square (rectangular) end terminal, IPC-7351 nominal, (Body size source: IPC-SM-782 page 72, https://www.pcb-3d.com/wordpress/wp-content/uploads/ipc-sm-782a_amendment_1_and_2.pdf), generated with kicad-footprint-generator")
+		(tags "resistor")
+		(property "Reference" "R4"
+			(at 0 -1.43 0)
+			(layer "F.SilkS")
+			(uuid "fce159b1-7ba4-4d2c-8d83-4fdc044137ed")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "1M"
+			(at 0 1.43 0)
+			(layer "F.Fab")
+			(uuid "954efdc7-b0a8-405f-a53d-44d03a988483")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "0af42809-78f8-40fd-8073-9a8dc489779c")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e198c8ec-778b-4c10-88c3-bf2e8c9b530f")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/e5690a35-dc8d-5500-8dd1-2a8b3a4a0e61")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.237258 -0.5225)
+			(end 0.237258 -0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "882332d0-91a9-448f-8419-e4b9c8a46f4c")
+		)
+		(fp_line
+			(start -0.237258 0.5225)
+			(end 0.237258 0.5225)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "0f54d677-dc56-4811-82b4-d05547cb3b61")
+		)
+		(fp_rect
+			(start -1.48 -0.73)
+			(end 1.48 0.73)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "c576ea72-9117-482d-9b61-777fe18f8e2b")
+		)
+		(fp_rect
+			(start -0.8 -0.4125)
+			(end 0.8 0.4125)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "92739926-b7ca-4561-9a9e-b6043c9b356c")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "34eee1f9-f508-4f86-a492-3113dd25a8ea")
+			(effects
+				(font
+					(size 0.4 0.4)
+					(thickness 0.06)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.825 0)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 18 "/SW_S")
+			(uuid "4ab611e2-b392-4fca-b342-2e494e1c8a69")
+		)
+		(pad "2" smd roundrect
+			(at 0.825 0)
+			(size 0.8 0.95)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 17 "/SW_G")
+			(uuid "9c3bc389-1d9c-4c64-baa8-7c4370732ae7")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(layer "F.Cu")
+		(uuid "858d14d7-ce49-4a12-8eac-bdc1ae580c73")
+		(at 120.5 64.5)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP5"
+			(at 0 -1.648 0)
+			(layer "F.SilkS")
+			(uuid "57f7a570-0310-40cc-aabd-845faa10e74d")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "VSYS"
+			(at 0 1.75 0)
+			(layer "F.Fab")
+			(uuid "87baf811-c581-40a7-a407-4efb0e21eacc")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "4cf7928a-da59-49c1-8206-434a619146d5")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5daaa0a7-cdfd-4f34-8a60-c662816f8e39")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/67ef542d-0ff4-5dc1-8b1e-68f5d850a7b2")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "fbfdbad7-5a05-4ffb-a95d-d08687231295")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "78687be1-8e91-409e-9ae8-c6093027682a")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -1.65 0)
+			(layer "F.Fab")
+			(uuid "cd3e71fc-a714-43c8-9cab-9df489130999")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "F.Cu" "F.Mask")
+			(net 22 "/VSYS")
+			(uuid "b617017b-9dad-497c-bde7-3c31ec936c81")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "MountingHole:MountingHole_3.2mm_M3"
+		(layer "F.Cu")
+		(uuid "86768578-5532-43f4-b21b-4b0e5cd58e7f")
+		(at 135 75.2)
+		(descr "Mounting Hole 3.2mm, M3, no annular, generated by kicad-footprint-generator mountinghole.py")
+		(tags "mountinghole M3")
+		(property "Reference" "H1"
+			(at 0 -4.15 0)
+			(layer "F.SilkS")
+			(uuid "8a3b2c6b-1b8b-409a-a189-b61aa68b2f49")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "M3 enclosure"
+			(at 0 4.15 0)
+			(layer "F.Fab")
+			(uuid "770111c0-2009-4460-a5a0-f11209675964")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "682005ab-6ac5-4f2e-b34d-a85d79a2f1c3")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "6e89278f-22d6-4f6c-b451-2dc99b824892")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/0803c1e7-8adb-5fde-8b85-f01693a3381b")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 3.2 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "Cmts.User")
+			(uuid "2326f4cc-efe6-4174-b8c7-45fda03bc4a2")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.45 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "c9554ef2-1a0b-4fb0-bb5e-de56da382997")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "9101873c-9914-48bb-bf2f-fcd9b011e27c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at 0 0)
+			(size 3.2 3.2)
+			(drill 3.2)
+			(layers "*.Cu" "*.Mask")
+			(uuid "8f4efbeb-78c4-41eb-9717-08244282fa55")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "MountingHole:MountingHole_3.2mm_M3"
+		(layer "F.Cu")
+		(uuid "8925f5a3-da70-4c39-aae7-fc7326d871e1")
+		(at 122 134)
+		(descr "Mounting Hole 3.2mm, M3, no annular, generated by kicad-footprint-generator mountinghole.py")
+		(tags "mountinghole M3")
+		(property "Reference" "H2"
+			(at 0 -4.15 0)
+			(layer "F.SilkS")
+			(uuid "95ad9727-0bc5-4dfa-a941-301d9246d569")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "M3 enclosure"
+			(at 0 4.15 0)
+			(layer "F.Fab")
+			(uuid "47c3d669-fecb-4031-abd6-ebb2391a2ff3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "db396388-5f34-4c4b-ac28-aa4a9c7d3b96")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "d267f53a-6a9b-4b20-a04c-5577bfc9552b")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/c023fdff-1d82-538d-a677-b9243e34fba8")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 3.2 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "Cmts.User")
+			(uuid "e9766b0b-4b66-479f-8826-dde39d4cd732")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.45 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "f90c05d6-fa7b-4cb8-a76b-357a8d940710")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(uuid "7e4a4f05-2c64-49c8-b7a5-363509056679")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at 0 0)
+			(size 3.2 3.2)
+			(drill 3.2)
+			(layers "*.Cu" "*.Mask")
+			(uuid "2260f919-cf8e-4c24-8a5d-8262766499f8")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "Package_TO_SOT_SMD:SOT-23"
+		(layer "F.Cu")
+		(uuid "8982e5bb-8e2b-453f-9d83-535cccbbeb44")
+		(at 78.5 75.5)
+		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236), generated with kicad-footprint-generator ipc_gullwing_generator.py")
+		(tags "SOT TO_SOT_SMD")
+		(property "Reference" "Q2"
+			(at 0 -2.4 0)
+			(layer "F.SilkS")
+			(uuid "41c8faf7-b00a-4b03-a85d-3756d95c38f6")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "AO3415A"
+			(at 0 2.4 0)
+			(layer "F.Fab")
+			(uuid "e221b3dc-92d1-4f05-af43-1219acaf6b90")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cb3dc668-4a5b-455f-8a47-9a334672fcc2")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3665815b-5971-4f55-a6dd-32e54911d9a3")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/9a5e6066-924e-5da0-a35e-7f1506cd604f")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.76 -1.56)
+			(end 0.76 -1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e3be389a-3ab8-43e6-aab0-0229bb21abbe")
+		)
+		(fp_line
+			(start -0.76 -1.51)
+			(end -0.76 -1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ca168642-2774-496b-9e32-9f3effca0e13")
+		)
+		(fp_line
+			(start -0.76 0.39)
+			(end -0.76 -0.39)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ed14e0a4-1308-4dc3-8907-bde8fdcf251a")
+		)
+		(fp_line
+			(start -0.76 1.56)
+			(end -0.76 1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "09efbc43-74e3-468d-b8ec-b02ca66c4c42")
+		)
+		(fp_line
+			(start 0.76 -1.56)
+			(end 0.76 -0.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "ce798792-fdb8-4414-b82e-a24ac53b842e")
+		)
+		(fp_line
+			(start 0.76 0.56)
+			(end 0.76 1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "c734a67e-0b3a-4b97-8aff-56f251f41cc4")
+		)
+		(fp_line
+			(start 0.76 1.56)
+			(end -0.76 1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "6dcef9d2-d4ba-4083-88be-dad6bbc42ae7")
+		)
+		(fp_poly
+			(pts
+				(xy -1.3 -0.38) (xy -1.06 -0.05) (xy -1.54 -0.05)
+			)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.SilkS")
+			(uuid "d2274cf5-5f41-4af9-90b9-768a6f78bb81")
+		)
+		(fp_line
+			(start -1.93 -1.5)
+			(end -0.9 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "e21dd422-0a07-45e0-80bf-f8f56e57bfdf")
+		)
+		(fp_line
+			(start -1.93 -0.39)
+			(end -1.93 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "e22d12bb-da8e-4767-823e-6fc6759f401f")
+		)
+		(fp_line
+			(start -1.93 0.39)
+			(end -0.9 0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "55bc760b-0c50-459e-a8e7-5b21b6669ed6")
+		)
+		(fp_line
+			(start -1.93 1.5)
+			(end -1.93 0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "0a4145e0-7a49-47d6-978c-4e983ef7229e")
+		)
+		(fp_line
+			(start -0.9 -1.7)
+			(end 0.9 -1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "c5765c1b-3fe2-4f8c-a0ea-6f365f3c9a7a")
+		)
+		(fp_line
+			(start -0.9 -1.5)
+			(end -0.9 -1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "9db7926b-1c2b-4fc7-b170-4422584a5e57")
+		)
+		(fp_line
+			(start -0.9 -0.39)
+			(end -1.93 -0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "1a753866-1006-4dae-8327-318c4e12ffc1")
+		)
+		(fp_line
+			(start -0.9 0.39)
+			(end -0.9 -0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "6ce7f4f2-fd79-46ae-b204-afebc7b788a2")
+		)
+		(fp_line
+			(start -0.9 1.5)
+			(end -1.93 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a0a682eb-305c-4ee9-850d-4e7999cc7b4b")
+		)
+		(fp_line
+			(start -0.9 1.7)
+			(end -0.9 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "90b2ae0c-b35a-4f95-9954-fb1d26a54cf3")
+		)
+		(fp_line
+			(start 0.9 -1.7)
+			(end 0.9 -0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "3cdcb165-f22d-4210-af54-c2f954caec3e")
+		)
+		(fp_line
+			(start 0.9 -0.55)
+			(end 1.93 -0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "f78c3ec5-63e5-4b8d-973c-a8c48beae1ff")
+		)
+		(fp_line
+			(start 0.9 0.55)
+			(end 0.9 1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "2176af8a-4b61-45e1-95ad-660f41b3f78c")
+		)
+		(fp_line
+			(start 0.9 1.7)
+			(end -0.9 1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "56ea07fb-d0e9-441d-a41d-e14b2350f848")
+		)
+		(fp_line
+			(start 1.93 -0.55)
+			(end 1.93 0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "24ba0bcb-3e30-455e-bb4a-0874716f0ec4")
+		)
+		(fp_line
+			(start 1.93 0.55)
+			(end 0.9 0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "f0ee23ac-19ed-4b4c-8a5e-b288eca2ad58")
+		)
+		(fp_poly
+			(pts
+				(xy -0.325 -1.45) (xy 0.65 -1.45) (xy 0.65 1.45) (xy -0.65 1.45) (xy -0.65 -1.125)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "78a5f198-cbcf-4bfd-ac1d-bac62ceb685c")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 90)
+			(layer "F.Fab")
+			(uuid "1ad1e9fc-a47a-4e67-b667-7cdcf8aa69aa")
+			(effects
+				(font
+					(size 0.72 0.72)
+					(thickness 0.11)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.9375 -0.95)
+			(size 1.475 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 17 "/SW_G")
+			(uuid "07f9ad83-32be-49b0-9c59-5cabdb4f009d")
+		)
+		(pad "2" smd roundrect
+			(at -0.9375 0.95)
+			(size 1.475 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 18 "/SW_S")
+			(uuid "54208f05-5e0a-4574-a2d1-208cc42e3950")
+		)
+		(pad "3" smd roundrect
+			(at 0.9375 0)
+			(size 1.475 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 20 "/VBAT_SW")
+			(uuid "d9129a1c-5dda-4edd-9e91-9163054a9ea4")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:Adafruit_RFM69HCW_Breakout"
+		(layer "F.Cu")
+		(uuid "9541c597-522d-4434-bd42-57e4626850e5")
+		(at 110.16 109.5 180)
+		(descr "Adafruit RFM69HCW breakout #3070 (25.4 x 29.21 mm), bottom 9-pin + top 5-pin headers, 2.54 mm. Antenna at the top-right corner: no copper pour near it")
+		(property "Reference" "M2"
+			(at 10.16 4.5 180)
+			(layer "F.SilkS")
+			(uuid "a8224892-88a4-4806-ae38-f1a7f4abdf62")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "RFM69HCW breakout #3070"
+			(at 10.16 6.5 180)
+			(layer "F.Fab")
+			(uuid "449417e6-81d1-491b-bc3a-11dd624b60f0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "36227ddf-c505-4aef-8863-da80fc64272c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Adafruit RFM69HCW breakout #3070 (25.4 x 29.21 mm), bottom 9-pin + top 5-pin headers, 2.54 mm. Antenna at the top-right corner: no copper pour near it"
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "762eefe4-80d3-4469-b81b-7719a09a2fdb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/4c12250c-6fbc-5196-a464-7ac7ef4c348e")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr through_hole)
+		(fp_rect
+			(start -2.436 -26.82)
+			(end 23.264 2.69)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "b0387f59-0576-4f94-894c-6db7d47cfc68")
+		)
+		(fp_rect
+			(start -2.786 -27.17)
+			(end 23.614 3.04)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "fa47b98b-437b-4753-b5da-2c7ee1301b6d")
+		)
+		(fp_rect
+			(start -2.286 -26.67)
+			(end 23.114 2.54)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "866c05b9-8bf0-4e1a-a619-59f3a456700a")
+		)
+		(fp_circle
+			(center 19.05 -21.971)
+			(end 20.05 -21.971)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "a2641a73-2680-47e6-a495-907a00a9a2da")
+		)
+		(fp_text user "VIN"
+			(at 0 -2.2 180)
+			(layer "F.SilkS")
+			(uuid "7093bb66-fac2-4e72-85fc-b024a63a6291")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "RST"
+			(at 20.32 -2.2 180)
+			(layer "F.SilkS")
+			(uuid "e044119b-14f6-4fab-90d7-dc2071e25c93")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "ANT"
+			(at 19.05 -19.771 180)
+			(layer "F.Fab")
+			(uuid "cc0e19a9-7e98-4b9e-8631-f534fae8d577")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "RFM69HCW"
+			(at 10.16 -13 180)
+			(layer "F.Fab")
+			(uuid "ea0671c7-6fbb-46a4-bee8-2003ae8095c0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole rect
+			(at 0 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 22 "/VSYS")
+			(uuid "41a4b7df-a696-4787-9741-683979f43754")
+		)
+		(pad "2" thru_hole circle
+			(at 2.54 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "b82ba063-6dd7-4b54-b8e6-440d3aff088e")
+		)
+		(pad "3" thru_hole circle
+			(at 5.08 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 28 "unconnected-(M2-EN-Pad3)")
+			(uuid "b6586a53-357f-48aa-a889-befaab7bb322")
+		)
+		(pad "4" thru_hole circle
+			(at 7.62 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 11 "/RF_IRQ")
+			(uuid "006717e2-81e4-4c67-85e9-65bb1ab4cc3f")
+		)
+		(pad "5" thru_hole circle
+			(at 10.16 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 14 "/RF_SCK")
+			(uuid "95e3fbda-f6f4-4af0-b99f-60b7cf3aa4d8")
+		)
+		(pad "6" thru_hole circle
+			(at 12.7 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 12 "/RF_MISO")
+			(uuid "502bfacf-252f-4d04-a534-cade109d6037")
+		)
+		(pad "7" thru_hole circle
+			(at 15.24 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 13 "/RF_MOSI")
+			(uuid "6205d3d7-bf8f-48b7-8c13-a03d7dd51c66")
+		)
+		(pad "8" thru_hole circle
+			(at 17.78 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 10 "/RF_CS")
+			(uuid "5111e81f-c46f-4872-b94a-ea1d74afb8c6")
+		)
+		(pad "9" thru_hole circle
+			(at 20.32 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "823b0f47-58eb-4447-bc03-b7e0106d28f2")
+		)
+		(pad "10" thru_hole circle
+			(at 0 -25.4 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 29 "unconnected-(M2-G1-Pad10)")
+			(uuid "506794d9-0bc6-44a8-bdb2-016609a4b10e")
+		)
+		(pad "11" thru_hole circle
+			(at 2.54 -25.4 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 30 "unconnected-(M2-G2-Pad11)")
+			(uuid "1e83eba0-450c-4dd1-a115-4f23f9db0166")
+		)
+		(pad "12" thru_hole circle
+			(at 5.08 -25.4 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 31 "unconnected-(M2-G3-Pad12)")
+			(uuid "3d1cac00-7515-4315-a746-5bb83d993d85")
+		)
+		(pad "13" thru_hole circle
+			(at 7.62 -25.4 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 32 "unconnected-(M2-G4-Pad13)")
+			(uuid "2645cf82-650f-4ca6-89ea-eeade545cfac")
+		)
+		(pad "14" thru_hole circle
+			(at 10.16 -25.4 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 33 "unconnected-(M2-G5-Pad14)")
+			(uuid "046e6c54-7e0c-4f66-9cec-937f8ba4796a")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/Adafruit_RFM69HCW_3070.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+		(model "${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x09_P2.54mm_Vertical.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 -90)
+			)
+		)
+		(model "${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x05_P2.54mm_Vertical.step"
+			(offset
+				(xyz 0 25.4 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 -90)
+			)
+		)
+	)
+	(footprint "puck-carrier:SMTSO_M3_H1.5mm"
+		(layer "F.Cu")
+		(uuid "9be2b887-b54e-4650-9711-873d708cbc9c")
+		(at 114 103.2)
+		(descr "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top")
+		(property "Reference" "H7"
+			(at 0 -4 0)
+			(layer "F.SilkS")
+			(uuid "c836136a-a2c1-41fe-a0c5-61d16021a135")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SMTSO"
+			(at 0 4 0)
+			(layer "F.Fab")
+			(uuid "3ee0d18c-0cb5-4323-8a10-1947f01b3bab")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5a38e288-8967-40b5-a1d8-909fd477947c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7cbf14f4-1529-4107-a6ef-cb76a3cd56c4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/552968d9-1ee9-5d2b-83fc-619af9937abe")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_circle
+			(center 0 0)
+			(end 3.3 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "6a7d7334-db67-4e18-b869-264021170c8d")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "747ef876-a5bd-4b8a-ab43-959efeb5518f")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 2.8 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "742c9cec-f87d-4f15-8dbf-6fe207407b46")
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 4.3 4.3)
+			(drill 4.2)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "4f8d4bf6-01b7-4dbf-8ae4-2615248e40e8")
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 6 6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "289ce44c-6904-44dc-bbdf-014fce678b52")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/SMTSO_M3_H1.5mm.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Connector_Wire:SolderWire-0.5sqmm_1x03_P4.6mm_D0.9mm_OD2.1mm_Relief"
+		(layer "F.Cu")
+		(uuid "9ff95a32-089e-41f8-a161-be9c1c7836d4")
+		(at 67.5 105.3 180)
+		(descr "Soldered wire connection with feed through strain relief, for 3 times 0.5 mm² wires, basic insulation, conductor diameter 0.9mm, outer diameter 2.1mm, size source Multi-Contact FLEXI-E 0.50 (https://www.staubli.com/content/dam/ecs/catalogs-brochures/TM/CAB-Main-11014119-en.pdf#page=9), bend radius 3 times outer diameter, generated with kicad-footprint-generator")
+		(tags "connector wire 0.5sqmm strain-relief")
+		(property "Reference" "J3"
+			(at 4.6 -2.28 180)
+			(layer "F.SilkS")
+			(uuid "e7d2857a-a381-4562-84ed-a0ed7701203b")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "3W LED out"
+			(at 4.6 15.1 180)
+			(layer "F.Fab")
+			(uuid "bfa64c83-501a-426c-ad76-9eb21a74a9b7")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "e7969b55-db4e-43bf-9002-39ab9b4e8940")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "5c9cb5cc-3072-4419-97fe-e1dda5f6278b")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/39a614c1-0535-5f17-8e5c-5c59097b6ab0")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_line
+			(start 10.36 1.335)
+			(end 10.36 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "b9c9f486-a7cb-4367-aa4b-ea02103158ae")
+		)
+		(fp_line
+			(start 8.04 1.335)
+			(end 8.04 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "534bd1b3-53cb-4417-8239-6b74f6105042")
+		)
+		(fp_line
+			(start 5.76 1.335)
+			(end 5.76 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "2aaab1e8-b67d-4b6e-85ac-e002db6d7366")
+		)
+		(fp_line
+			(start 3.44 1.335)
+			(end 3.44 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "9d006526-8eb8-448d-907f-5f636e53ff46")
+		)
+		(fp_line
+			(start 1.16 1.335)
+			(end 1.16 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "e7f5e02e-25f7-4e48-803e-718926704a32")
+		)
+		(fp_line
+			(start -1.16 1.335)
+			(end -1.16 11.44)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "15c977e4-77e5-4f04-9f97-41876b041e8f")
+		)
+		(fp_rect
+			(start 7.4 10.8)
+			(end 11 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "39da43b4-e0ba-447f-b0b2-d4c164199c47")
+		)
+		(fp_rect
+			(start 2.8 10.8)
+			(end 6.4 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "295f925d-fe32-4b38-95e8-1c7c20648080")
+		)
+		(fp_rect
+			(start -1.8 10.8)
+			(end 1.8 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "32a9c017-fde1-4580-a24f-fa70b8dd1a52")
+		)
+		(fp_rect
+			(start 7.4 -1.58)
+			(end 11 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "4370002c-f729-4927-be2e-7636613fda02")
+		)
+		(fp_rect
+			(start 2.8 -1.58)
+			(end 6.4 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "fc33e297-c4c6-4ea8-8f11-72141cd6008b")
+		)
+		(fp_rect
+			(start -1.8 -1.58)
+			(end 1.8 14.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "2af99959-b8a6-48a0-93c0-9ae9c5cba0f2")
+		)
+		(fp_line
+			(start 10.25 0)
+			(end 10.25 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "431ae489-9c47-43a7-833a-609e92bbced0")
+		)
+		(fp_line
+			(start 8.15 0)
+			(end 8.15 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "7de573f4-9328-4cf2-953d-a9a7e7c41d49")
+		)
+		(fp_line
+			(start 5.65 0)
+			(end 5.65 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "567eea81-6fa5-407e-b5f0-88e89e2e2677")
+		)
+		(fp_line
+			(start 3.55 0)
+			(end 3.55 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "5ad2719e-adab-4cd7-8fc1-3b62e88a17cc")
+		)
+		(fp_line
+			(start 1.05 0)
+			(end 1.05 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "9728b353-e0d6-4a9a-9ec2-8e79ff9dddbf")
+		)
+		(fp_line
+			(start -1.05 0)
+			(end -1.05 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(layer "F.Fab")
+			(uuid "74b2d74e-edad-40f2-ac20-6c0977c53f2e")
+		)
+		(fp_circle
+			(center 9.2 12.6)
+			(end 10.25 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "47d962c3-e6eb-414d-a3bb-e1fdde441dec")
+		)
+		(fp_circle
+			(center 9.2 0)
+			(end 10.25 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "11f65314-1e32-46df-b299-a08b2b0234e8")
+		)
+		(fp_circle
+			(center 4.6 12.6)
+			(end 5.65 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "8294328f-5d1a-4b3c-bff7-b5187ce3f309")
+		)
+		(fp_circle
+			(center 4.6 0)
+			(end 5.65 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "a30a4d5e-2986-4798-bf5f-7fb5ab224f85")
+		)
+		(fp_circle
+			(center 0 12.6)
+			(end 1.05 12.6)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "6382c52f-244c-43ed-9800-d041f8560a9a")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.05 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "a86408c4-3891-4381-812f-eec45b54c2fb")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 4.6 6.3 270)
+			(layer "F.Fab")
+			(uuid "21806dcd-d3fa-463a-8407-2f5795cd3520")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at 0 12.6 180)
+			(size 2.6 2.6)
+			(drill 2.6)
+			(layers "*.Cu" "*.Mask")
+			(uuid "5795b1c8-0ca2-4123-b9e8-145955a2a46a")
+		)
+		(pad "" np_thru_hole circle
+			(at 4.6 12.6 180)
+			(size 2.6 2.6)
+			(drill 2.6)
+			(layers "*.Cu" "*.Mask")
+			(uuid "a8e08309-e549-48d0-8e28-39944cf3e3ed")
+		)
+		(pad "" np_thru_hole circle
+			(at 9.2 12.6 180)
+			(size 2.6 2.6)
+			(drill 2.6)
+			(layers "*.Cu" "*.Mask")
+			(uuid "1aa526ac-5407-47ed-b367-94e3bf89e58f")
+		)
+		(pad "1" thru_hole roundrect
+			(at 0 0 180)
+			(size 2.15 2.15)
+			(drill 1.15)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(roundrect_rratio 0.116279)
+			(net 2 "/5V_LED")
+			(uuid "2b7222fa-aed3-4318-aa6c-384fb0e5a4eb")
+		)
+		(pad "2" thru_hole circle
+			(at 4.6 0 180)
+			(size 2.15 2.15)
+			(drill 1.15)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 27 "unconnected-(J3-Pin_2-Pad2)")
+			(uuid "81642635-ac54-4012-9095-9ec333332b34")
+		)
+		(pad "3" thru_hole circle
+			(at 9.2 0 180)
+			(size 2.15 2.15)
+			(drill 1.15)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "c12df508-379a-433c-a483-d6b9e69ea44c")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Connector_Wire.3dshapes/SolderWire-0.5sqmm_1x03_P4.6mm_D0.9mm_OD2.1mm_Relief.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:XIAO-RP2040-SMD"
+		(layer "F.Cu")
+		(uuid "a3fa2424-1a99-478a-8705-8695c5a7968c")
+		(at 91.1 78.4)
+		(descr "Seeed XIAO RP2040, castellated pads soldered flat. Bottom pads (SWD, RUN, VIN, GND) omitted: keep vias and exposed copper out from under the module")
+		(property "Reference" "M1"
+			(at 8.9 -23.5 0)
+			(layer "F.SilkS")
+			(uuid "b28a9600-0fd2-4df8-9cc3-e0a6ddf5e3a6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "XIAO RP2040"
+			(at 8.9 1.5 0)
+			(layer "F.Fab")
+			(uuid "d504c758-18c3-4c42-be94-6eb8a5606080")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "95d37cbe-65e7-46b3-aa6c-7fbfe1f381fd")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Seeed XIAO RP2040, castellated pads soldered flat. Bottom pads (SWD, RUN, VIN, GND) omitted: keep vias and exposed copper out from under the module"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "12a0fc21-8c6c-4e0a-8a49-4459564b3cb6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/b171ac90-7fef-56d6-bd29-df9fb575e4c6")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.2 -21.2)
+			(end 17.99 -21.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "c1322c4a-7713-4d92-87d9-414ed58fb013")
+		)
+		(fp_line
+			(start -0.2 0.2)
+			(end 17.99 0.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "9a8d9961-cd75-4fea-93c1-7c4f29c802e9")
+		)
+		(fp_circle
+			(center -1.3 -18.12)
+			(end -1.05 -18.12)
+			(stroke
+				(width 0.3)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "2aa49b97-7ceb-4749-b5c6-0120866a6004")
+		)
+		(fp_rect
+			(start -0.75 -22.7)
+			(end 18.55 0.75)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "21a7fcb5-3f1f-4328-91a2-ec8a36ed7cc7")
+		)
+		(fp_rect
+			(start 0 -21)
+			(end 17.8 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "4dbb68a4-5274-4e1b-bc21-b4aa5aab8c58")
+		)
+		(fp_rect
+			(start 5.4 -22.45)
+			(end 12.4 -19.5)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "e218b0de-bd5f-4f6e-9f3f-07bb39ee8924")
+		)
+		(fp_rect
+			(start 6.4 -20.2)
+			(end 11.6 -15)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "b954836c-5d2a-44f4-a3d4-0d9f998a73ca")
+		)
+		(fp_rect
+			(start 6.4 -3.3)
+			(end 11.6 -0.4)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "4e3c47e1-800d-42af-9d05-61ffcd2b98cb")
+		)
+		(fp_text user "XIAO RP2040"
+			(at 8.9 -9 0)
+			(layer "F.Fab")
+			(uuid "23193d60-3a12-48d8-907e-38b6a97183b0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(fp_text user "USB"
+			(at 8.9 -20.5 0)
+			(layer "F.Fab")
+			(uuid "32bd9401-3600-4a1c-ac98-3e127a7c9f78")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(fp_text user "no vias"
+			(at 9 -14.2 0)
+			(layer "F.Fab")
+			(uuid "5a406df6-78e8-4d74-8bff-3e47d3e09afd")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at 0.835 -18.12)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 19 "/VBAT_SENSE")
+			(uuid "979dc51e-4781-42a9-aca0-2c5f38cb5b7a")
+		)
+		(pad "2" smd roundrect
+			(at 0.835 -15.58)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 23 "/ZONE_1")
+			(uuid "b04e41a0-8cd1-4fd7-a5dc-5b9c061c2cc6")
+		)
+		(pad "3" smd roundrect
+			(at 0.835 -13.04)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 11 "/RF_IRQ")
+			(uuid "f9fc231e-199f-43dc-b69f-fe8924b9e98a")
+		)
+		(pad "4" smd roundrect
+			(at 0.835 -10.5)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 10 "/RF_CS")
+			(uuid "0cf8f02e-4587-49fc-8994-d262a03652f2")
+		)
+		(pad "5" smd roundrect
+			(at 0.835 -7.96)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 16 "/SDA")
+			(uuid "8b7e6cbf-a9a8-46de-843d-272519dcba64")
+		)
+		(pad "6" smd roundrect
+			(at 0.835 -5.42)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 15 "/SCL")
+			(uuid "028a31c9-0fc5-4e85-a37c-8cff1a40aa7b")
+		)
+		(pad "7" smd roundrect
+			(at 0.835 -2.88)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 6 "/LED_DATA_3V")
+			(uuid "52afb4cd-5ca2-4a42-86ba-f077f31c8ded")
+		)
+		(pad "8" smd roundrect
+			(at 17 -2.88)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 24 "/ZONE_2")
+			(uuid "f1172186-7759-48f2-9697-1dcb492eb541")
+		)
+		(pad "9" smd roundrect
+			(at 17 -5.42)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 14 "/RF_SCK")
+			(uuid "b4f6eab4-8dce-4e82-b38d-fe4ef245830d")
+		)
+		(pad "10" smd roundrect
+			(at 17 -7.96)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 12 "/RF_MISO")
+			(uuid "f07ad69a-2d8c-43a9-b8ae-2e666a54ba5d")
+		)
+		(pad "11" smd roundrect
+			(at 17 -10.5)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 13 "/RF_MOSI")
+			(uuid "ceb8a3f0-987e-43fe-b145-2f6954a623e1")
+		)
+		(pad "12" smd roundrect
+			(at 17 -13.04)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 1 "/3V3")
+			(uuid "d5552120-6e59-4e21-a878-26b9cc3090ed")
+		)
+		(pad "13" smd roundrect
+			(at 17 -15.58)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "20393203-9132-4755-a603-6ccf769c9fe4")
+		)
+		(pad "14" smd roundrect
+			(at 17 -18.12)
+			(size 2.75 2)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 22 "/VSYS")
+			(uuid "1cb1c21a-9fc2-4e39-9b21-a0662bb3a99e")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/Seeed_XIAO_RP2040.step"
+			(offset
+				(xyz 8.92 10.5 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:Adafruit_MiniBoost_4654"
+		(layer "F.Cu")
+		(uuid "b27f87b4-60cc-4400-9260-3594a9f9aad0")
+		(at 128.5 71.2 180)
+		(descr "Adafruit MiniBoost 5V @ 1A #4654 (11.43 x 17.78 mm), header Vin GND 5V En, 2.54 mm; optional 2.5 mm hole under its mounting hole")
+		(property "Reference" "M3"
+			(at 3.81 3.5 180)
+			(layer "F.SilkS")
+			(uuid "f1b504e8-16d1-4804-9f39-eeae14b6b3e8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "MiniBoost 5V #4654"
+			(at 3.81 5.5 180)
+			(layer "F.Fab")
+			(uuid "10fdfad6-d816-47bd-b4e5-3abbf8aae3a0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "2df0874a-5ad2-4842-b32c-3b5841b57cf0")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Adafruit MiniBoost 5V @ 1A #4654 (11.43 x 17.78 mm), header Vin GND 5V En, 2.54 mm; optional 2.5 mm hole under its mounting hole"
+			(at 0 0 180)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "31deab7b-b336-4b54-b865-c1bacf9d36e4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/19228c9b-b956-5142-9cb4-823b8db90da0")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr through_hole)
+		(fp_rect
+			(start -2.055 -15.39)
+			(end 9.675 2.69)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "d388a365-9fbd-4807-b793-e8be570bc186")
+		)
+		(fp_rect
+			(start -2.405 -15.74)
+			(end 10.025 3.04)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "7746a613-ac52-46c3-a420-57a518732423")
+		)
+		(fp_rect
+			(start -1.905 -15.24)
+			(end 9.525 2.54)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "dd00ea99-b9b1-4816-85b5-5f75dceb0454")
+		)
+		(fp_text user "GND"
+			(at 2.54 -2 180)
+			(layer "F.SilkS")
+			(uuid "0471235b-65f5-4734-959e-68fde8a4733e")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "5V"
+			(at 5.08 -2 180)
+			(layer "F.SilkS")
+			(uuid "32f5bfd0-171b-40b0-be33-8d15aa160b28")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "En"
+			(at 7.62 -2 180)
+			(layer "F.SilkS")
+			(uuid "4f6b4515-c06f-481c-9d4a-c011c09743b6")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "Vin"
+			(at 0 -2 180)
+			(layer "F.SilkS")
+			(uuid "b577b63a-0d71-4df5-b4c5-1ff251ba5c2f")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(fp_text user "MiniBoost"
+			(at 3.81 -7 180)
+			(layer "F.Fab")
+			(uuid "302bc9fc-576e-44c1-b090-af6d21d90bfa")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at 0.635 -12.7 180)
+			(size 2.5 2.5)
+			(drill 2.5)
+			(layers "*.Cu" "*.Mask")
+			(uuid "b693d8ed-7c49-460e-b28f-e90a75ed1b83")
+		)
+		(pad "1" thru_hole rect
+			(at 0 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 21 "/VBOOST_IN")
+			(uuid "ed1f78b6-0a64-4255-8972-358dbd597f07")
+		)
+		(pad "2" thru_hole circle
+			(at 2.54 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "727d7a7c-562b-48b6-aab9-cee3a390e79a")
+		)
+		(pad "3" thru_hole circle
+			(at 5.08 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 2 "/5V_LED")
+			(uuid "59153a47-9e06-4501-acc0-c835926f4d0f")
+		)
+		(pad "4" thru_hole circle
+			(at 7.62 0 180)
+			(size 1.778 1.778)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 21 "/VBOOST_IN")
+			(uuid "3d4e96ed-b538-4eb9-93fb-ebf9a427e692")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/Adafruit_MiniBoost_4654.step"
+			(offset
+				(xyz -1.905 -2.54 2.5)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+		(model "${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x04_P2.54mm_Vertical.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 -90)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+		(layer "F.Cu")
+		(uuid "b3c44135-5bc2-4d91-80c7-bef54f49aeed")
+		(at 82.5 63.5)
+		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
+		(tags "test point THT pad")
+		(property "Reference" "TP9"
+			(at 0 -1.998 0)
+			(layer "F.SilkS")
+			(uuid "7cdea97b-3ca0-4426-a8fc-1f461e684763")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "3V3"
+			(at 0 2.05 0)
+			(layer "F.Fab")
+			(uuid "611f91e1-31a3-4c2d-b177-9e9512509a26")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "408d48bb-1ad9-4965-a429-b2715f1ebfb3")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "79d7fc0b-c701-45ac-95cb-04a35f50d312")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/1e44adb0-62ba-5828-930f-3dd1d13a4267")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 1.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "7eaf0ee5-4526-41f6-839e-a0a2560e0979")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "dc70a262-6dcd-48c0-9c09-7d5e3b45e524")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2 0)
+			(layer "F.Fab")
+			(uuid "20c1cfc6-5143-4d0c-a90b-b4812dad9db9")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 2 2)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 1 "/3V3")
+			(uuid "5fc52cc3-7a3b-4009-9258-415646f71cfd")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
+		(layer "F.Cu")
+		(uuid "bcbabbd4-66d3-4e5b-a5b2-fe6973e0010d")
+		(at 82.5 67.5)
+		(descr "THT pad as test Point, diameter 2.0mm, hole diameter 1.0mm")
+		(tags "test point THT pad")
+		(property "Reference" "TP2"
+			(at 0 -1.998 0)
+			(layer "F.SilkS")
+			(uuid "952b629b-4071-45ab-a9be-0d1899fe7beb")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "VIN-"
+			(at 0 2.05 0)
+			(layer "F.Fab")
+			(uuid "34128e94-7798-4a28-b9f5-d23de45c1936")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "09fc97ad-b71e-4d7d-b79f-3bbf5e54a22a")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "16a0c0f0-8500-454c-b6db-8cfc248c07ad")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/cbf0ad1d-3903-5896-b828-5e953f8478f7")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 1.2)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "de7f5e8b-5e3d-410c-9cdc-2774c60aedfe")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "98d0e53e-2f84-4373-82c9-27459fa01eb0")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -2 0)
+			(layer "F.Fab")
+			(uuid "c9f2a66b-46c4-48e7-901e-80803b0c536d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 2 2)
+			(drill 1)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 21 "/VBOOST_IN")
+			(uuid "d9b7143e-0e36-4fdd-a469-88cad9b1a7ad")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "puck-carrier:SMTSO_M3_H1.5mm"
+		(layer "F.Cu")
+		(uuid "d4b9bb4a-ca1e-49e4-972f-dfdae8e6efa6")
+		(at 86 81.8)
+		(descr "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top")
+		(property "Reference" "H4"
+			(at 0 -4 0)
+			(layer "F.SilkS")
+			(uuid "3e6550e2-90b1-4b51-8950-21695548d048")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SMTSO"
+			(at 0 4 0)
+			(layer "F.Fab")
+			(uuid "705456f9-da4a-4f52-8523-a88184c88614")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "69d70b43-aa5b-406c-b467-fb89eb72dd12")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. M3x4 screws from the top"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cd0bab49-0a08-472d-8b52-d76fdbe59533")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/3ee6112e-7449-52ce-b640-953312e85e6b")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_circle
+			(center 0 0)
+			(end 3.3 0)
+			(stroke
+				(width 0.15)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "587b3838-6318-49e7-a53b-66879261d63d")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 3.5 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "0ac3a532-95c7-4f2b-b7eb-d9993665cc82")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 2.8 0)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "932bf8fb-0f1c-42fe-ba21-3a83bb521495")
+		)
+		(pad "1" thru_hole circle
+			(at 0 0)
+			(size 4.3 4.3)
+			(drill 4.2)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(uuid "b244d685-7677-4303-835d-c63605c9a807")
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 6 6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(uuid "d7372829-7f6f-412a-a165-dd45ea09e6ed")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/SMTSO_M3_H1.5mm.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Package_TO_SOT_SMD:SOT-23-5"
+		(layer "F.Cu")
+		(uuid "dd657474-ef0b-45e8-a026-8a04be14a542")
+		(at 124 89.7)
+		(descr "SOT, 5 Pin (JEDEC MO-178 Var AA https://www.jedec.org/document_search?search_api_views_fulltext=MO-178), generated with kicad-footprint-generator ipc_gullwing_generator.py")
+		(tags "SOT TO_SOT_SMD")
+		(property "Reference" "U1"
+			(at 0 -2.4 0)
+			(layer "F.SilkS")
+			(uuid "b0de00df-16f8-4ae0-80fe-80902586ae9c")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "SN74AHCT1G125DBVR"
+			(at 0 2.4 0)
+			(layer "F.Fab")
+			(uuid "f4418d9f-8480-47c5-bca3-502507e6d7f3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "c7c7fa1e-c1a9-43cc-9271-0330478db162")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "cd1f2626-4453-4c60-a513-b5d75bc3abbc")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/a104f514-312b-53fe-8aaa-3a9c60ded45e")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.91 -1.56)
+			(end 0.91 -1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "b4393b48-c06a-4dfe-9714-b1286c657c12")
+		)
+		(fp_line
+			(start -0.91 -1.51)
+			(end -0.91 -1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "2d5c078c-bd47-490b-a55c-20640712eadb")
+		)
+		(fp_line
+			(start -0.91 1.56)
+			(end -0.91 1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "5adf97f3-165e-4dea-abb5-f710f6567f94")
+		)
+		(fp_line
+			(start 0.91 -1.56)
+			(end 0.91 -1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "8c94869e-a66c-4131-8901-a109346031bc")
+		)
+		(fp_line
+			(start 0.91 -0.39)
+			(end 0.91 0.39)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "4e67a39c-6b33-4118-9ff9-4b27f454e44a")
+		)
+		(fp_line
+			(start 0.91 1.51)
+			(end 0.91 1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "cb0d4782-0134-4bf2-a8be-6b027ce796b9")
+		)
+		(fp_line
+			(start 0.91 1.56)
+			(end -0.91 1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "38616ed6-e30d-46a7-80ee-9658199ddba0")
+		)
+		(fp_poly
+			(pts
+				(xy -1.45 -1.51) (xy -1.69 -1.84) (xy -1.21 -1.84)
+			)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.SilkS")
+			(uuid "5994d3de-f91c-407a-9426-ba618429e424")
+		)
+		(fp_line
+			(start -2.05 -1.5)
+			(end -1.05 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "5d37842a-24e8-4bfb-a5f9-a0768c0e8658")
+		)
+		(fp_line
+			(start -2.05 1.5)
+			(end -2.05 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "7261640e-f6d8-46e3-aad1-a4d2501e1cec")
+		)
+		(fp_line
+			(start -1.05 -1.7)
+			(end 1.05 -1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "247c4627-db71-4424-9d4d-1f8e4845ef06")
+		)
+		(fp_line
+			(start -1.05 -1.5)
+			(end -1.05 -1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "f0d13fdb-e922-4717-bf97-c72652d3ca51")
+		)
+		(fp_line
+			(start -1.05 1.5)
+			(end -2.05 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "90490922-2292-46ad-a797-18d6ccd78a8e")
+		)
+		(fp_line
+			(start -1.05 1.7)
+			(end -1.05 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "450a8ea9-9311-4ba9-a0e4-8bcc5a762872")
+		)
+		(fp_line
+			(start 1.05 -1.7)
+			(end 1.05 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "31f20f9e-cf33-4bca-aec0-31d96e236cf6")
+		)
+		(fp_line
+			(start 1.05 -1.5)
+			(end 2.05 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "aa05a54e-56a0-4c83-b2fe-bafbf123fc63")
+		)
+		(fp_line
+			(start 1.05 -0.39)
+			(end 1.05 0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "b26b149e-94f6-4e18-bd94-ff9589c691a3")
+		)
+		(fp_line
+			(start 1.05 0.39)
+			(end 2.05 0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a830d8ef-b4a8-4662-a0a1-2b060d34c099")
+		)
+		(fp_line
+			(start 1.05 1.5)
+			(end 1.05 1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a929e4d1-e474-4fed-acc9-7e66a6ceb3c6")
+		)
+		(fp_line
+			(start 1.05 1.7)
+			(end -1.05 1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "948e3928-cacc-4a20-a7f7-5a2392ebf87c")
+		)
+		(fp_line
+			(start 2.05 -1.5)
+			(end 2.05 -0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "e343552c-b122-4daf-ac5f-9ca41248a20d")
+		)
+		(fp_line
+			(start 2.05 -0.39)
+			(end 1.05 -0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "bc0d9916-b963-4f15-9d87-6a05c9612d40")
+		)
+		(fp_line
+			(start 2.05 0.39)
+			(end 2.05 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "fa1573ff-9945-4200-96d2-20cbdc213c57")
+		)
+		(fp_line
+			(start 2.05 1.5)
+			(end 1.05 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "a2980485-fdc0-46ec-a174-42408ade1752")
+		)
+		(fp_poly
+			(pts
+				(xy -0.4 -1.45) (xy 0.8 -1.45) (xy 0.8 1.45) (xy -0.8 1.45) (xy -0.8 -1.05)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "9dcff47a-e1f8-4346-862c-ab9912a1a8bd")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 90)
+			(layer "F.Fab")
+			(uuid "a18410e7-0227-4494-a639-1622c67a41da")
+			(effects
+				(font
+					(size 0.72 0.72)
+					(thickness 0.11)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -1.1375 -0.95)
+			(size 1.325 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "90cdce8c-6d8a-4b79-b541-5c1c802c1251")
+		)
+		(pad "2" smd roundrect
+			(at -1.1375 0)
+			(size 1.325 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 6 "/LED_DATA_3V")
+			(uuid "19fe38bc-15e5-48f8-b3b1-833cb7aa6ca4")
+		)
+		(pad "3" smd roundrect
+			(at -1.1375 0.95)
+			(size 1.325 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 5 "/GND")
+			(uuid "a420c953-69e6-48a6-9996-8931b744c2e6")
+		)
+		(pad "4" smd roundrect
+			(at 1.1375 0.95)
+			(size 1.325 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 8 "/LED_DI_RAW")
+			(uuid "6b2781d6-e4e5-4a51-8e14-22fe79de7181")
+		)
+		(pad "5" smd roundrect
+			(at 1.1375 -0.95)
+			(size 1.325 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 2 "/5V_LED")
+			(uuid "65b6f0c9-1217-4fdf-b3b9-296f725afb70")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23-5.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "TestPoint:TestPoint_Pad_D1.5mm"
+		(layer "F.Cu")
+		(uuid "e3df08d5-8f4b-4779-8140-4771a9168f29")
+		(at 129 96.2)
+		(descr "SMD pad as test Point, diameter 1.5mm")
+		(tags "test point SMD pad")
+		(property "Reference" "TP4"
+			(at 0 -1.648 0)
+			(layer "F.SilkS")
+			(uuid "0e30225b-1fad-44c4-a67f-49a75c08abd8")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "5V"
+			(at 0 1.75 0)
+			(layer "F.Fab")
+			(uuid "f4e932f6-2f85-409f-897a-43445655ac5f")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "91229cb0-0e56-41a4-aa36-44a1b25b7649")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "b4d95f9a-2881-4cfa-80f4-cf88e31a9f3c")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/3e5b149d-8b7c-5e7e-a8da-a9e37351f139")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr exclude_from_pos_files exclude_from_bom)
+		(fp_circle
+			(center 0 0)
+			(end 0 0.95)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.SilkS")
+			(uuid "39add52e-0e9e-464b-a94f-4ef6cccadd3a")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 1.25 0)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.CrtYd")
+			(uuid "813ab6ee-e3f5-4ff7-ab42-1cba14b1e223")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 -1.65 0)
+			(layer "F.Fab")
+			(uuid "5d89dae3-d97c-44dc-ae6e-7ff453ad9dd8")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(pad "1" smd circle
+			(at 0 0)
+			(size 1.5 1.5)
+			(layers "F.Cu" "F.Mask")
+			(net 2 "/5V_LED")
+			(uuid "9cbc615a-9ffc-494f-bb19-d52ad25c3938")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "puck-carrier:Adafruit_NeoPixel_3W_4544_3D"
+		(layer "F.Cu")
+		(uuid "e983984e-df70-4e2d-9016-28e0e621551d")
+		(at 100 92.5)
+		(descr "3D view only: Adafruit 3W NeoPixel #4544 on its SMT standoffs")
+		(property "Reference" "LED1"
+			(at 0 -14 0)
+			(layer "F.SilkS")
+			(hide yes)
+			(uuid "2f607d39-948f-450e-89bc-37401e418f24")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Value" "3W NeoPixel #4544"
+			(at 0 14 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "279028d0-cfe6-42d4-9f24-a36f128641ca")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "7b671b60-0654-43b3-a800-3b72dcce6d17")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" "3D view only: Adafruit 3W NeoPixel #4544 on its SMT standoffs"
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3d4c16ee-2a3c-45d5-94fb-221ab749004c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(attr board_only exclude_from_pos_files exclude_from_bom)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/Adafruit_NeoPixel_3W_4544.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Package_TO_SOT_SMD:SOT-23"
+		(layer "F.Cu")
+		(uuid "ea2e3a3f-7e6f-46c9-a3c8-43729cfe8917")
+		(at 73.5 75.5)
+		(descr "SOT, 3 Pin (JEDEC TO-236 Var AB https://www.jedec.org/document_search?search_api_views_fulltext=TO-236), generated with kicad-footprint-generator ipc_gullwing_generator.py")
+		(tags "SOT TO_SOT_SMD")
+		(property "Reference" "Q1"
+			(at 0 -2.4 0)
+			(layer "F.SilkS")
+			(uuid "90337ff4-8da4-4508-aec2-5651d3149c7b")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+			)
+		)
+		(property "Value" "AO3415A"
+			(at 0 2.4 0)
+			(layer "F.Fab")
+			(uuid "04467308-fce3-45c7-a993-8f32647ff8d3")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "3adf1b7e-39a8-47aa-af6b-eab120d96771")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(layer "F.Fab")
+			(hide yes)
+			(uuid "315f2b5c-a48a-4da1-8b0d-2da1a89518a0")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+			)
+		)
+		(path "/b0e30318-cec6-5533-ac73-e38183b64696")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -0.76 -1.56)
+			(end 0.76 -1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "50880078-e431-4bed-8bc2-9537c0fc18b7")
+		)
+		(fp_line
+			(start -0.76 -1.51)
+			(end -0.76 -1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "0fb5c68c-dff6-4169-aad6-4ec03aad2f07")
+		)
+		(fp_line
+			(start -0.76 0.39)
+			(end -0.76 -0.39)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "aaea0edb-3c6e-444e-858b-5906f8e6a707")
+		)
+		(fp_line
+			(start -0.76 1.56)
+			(end -0.76 1.51)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "43ec08bb-00e5-45f4-b2f4-7c32afe50244")
+		)
+		(fp_line
+			(start 0.76 -1.56)
+			(end 0.76 -0.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "80039c71-9d1a-4a2d-85ac-da8a41fd1df6")
+		)
+		(fp_line
+			(start 0.76 0.56)
+			(end 0.76 1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "1680502c-a8fc-46a6-a79b-3b97ef17757c")
+		)
+		(fp_line
+			(start 0.76 1.56)
+			(end -0.76 1.56)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "F.SilkS")
+			(uuid "883d7bcf-f30f-4722-95ff-c1521f26bcff")
+		)
+		(fp_poly
+			(pts
+				(xy -1.3 -0.38) (xy -1.06 -0.05) (xy -1.54 -0.05)
+			)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill yes)
+			(layer "F.SilkS")
+			(uuid "6f142997-c8ed-4409-ac4d-7f88affedc25")
+		)
+		(fp_line
+			(start -1.93 -1.5)
+			(end -0.9 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "224e4617-51cb-41af-a626-3c6b19a951d5")
+		)
+		(fp_line
+			(start -1.93 -0.39)
+			(end -1.93 -1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "df3d88c8-4a26-4987-9950-6499b440c034")
+		)
+		(fp_line
+			(start -1.93 0.39)
+			(end -0.9 0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "7715bc9a-05b5-4785-a185-5164039ee486")
+		)
+		(fp_line
+			(start -1.93 1.5)
+			(end -1.93 0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "cbad661f-0a42-4728-8e1f-9012204cc11a")
+		)
+		(fp_line
+			(start -0.9 -1.7)
+			(end 0.9 -1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "6fad629b-1f5e-4ffc-9b5a-6fbdc2fa3f5a")
+		)
+		(fp_line
+			(start -0.9 -1.5)
+			(end -0.9 -1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "d21b57f3-d684-4fa6-9cfe-1d5c4e84c439")
+		)
+		(fp_line
+			(start -0.9 -0.39)
+			(end -1.93 -0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "ea27e5f0-27a6-4b43-9cb9-9042ffb59b69")
+		)
+		(fp_line
+			(start -0.9 0.39)
+			(end -0.9 -0.39)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "f0c45b64-8b22-4b92-99be-6fb80c5f227f")
+		)
+		(fp_line
+			(start -0.9 1.5)
+			(end -1.93 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "8caf3ba8-1147-4276-b410-b46a1e7eb388")
+		)
+		(fp_line
+			(start -0.9 1.7)
+			(end -0.9 1.5)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "7fd50755-d553-41b2-afbb-711fca88f6a9")
+		)
+		(fp_line
+			(start 0.9 -1.7)
+			(end 0.9 -0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "7af46355-62d1-4096-b9ca-9c8aca4ce136")
+		)
+		(fp_line
+			(start 0.9 -0.55)
+			(end 1.93 -0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "7945e7aa-9c09-45ad-873a-99fc4b080747")
+		)
+		(fp_line
+			(start 0.9 0.55)
+			(end 0.9 1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "48730c58-4331-4e86-b2b3-4a16e55e0ca7")
+		)
+		(fp_line
+			(start 0.9 1.7)
+			(end -0.9 1.7)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "b5ab2711-9bca-4d5f-839b-8ac79ff129c0")
+		)
+		(fp_line
+			(start 1.93 -0.55)
+			(end 1.93 0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "08e20ed7-bedc-4eec-9dde-e7aed577c169")
+		)
+		(fp_line
+			(start 1.93 0.55)
+			(end 0.9 0.55)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "F.CrtYd")
+			(uuid "3be599d1-474f-49d8-b3cc-e8c4026a2c25")
+		)
+		(fp_poly
+			(pts
+				(xy -0.325 -1.45) (xy 0.65 -1.45) (xy 0.65 1.45) (xy -0.65 1.45) (xy -0.65 -1.125)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "F.Fab")
+			(uuid "aef0db49-c7a8-44f6-9665-729aa98c593e")
+		)
+		(fp_text user "${REFERENCE}"
+			(at 0 0 90)
+			(layer "F.Fab")
+			(uuid "a101eda8-5a51-4f7a-b003-3b27655d7cfa")
+			(effects
+				(font
+					(size 0.72 0.72)
+					(thickness 0.11)
+				)
+			)
+		)
+		(pad "1" smd roundrect
+			(at -0.9375 -0.95)
+			(size 1.475 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 17 "/SW_G")
+			(uuid "ba6edc0d-1523-40fd-8410-9d9e1b0885d1")
+		)
+		(pad "2" smd roundrect
+			(at -0.9375 0.95)
+			(size 1.475 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 18 "/SW_S")
+			(uuid "8929799b-e2df-4f71-a80b-2ec58b8a09db")
+		)
+		(pad "3" smd roundrect
+			(at 0.9375 0)
+			(size 1.475 0.6)
+			(layers "F.Cu" "F.Mask" "F.Paste")
+			(roundrect_rratio 0.25)
+			(net 9 "/PACK+")
+			(uuid "0711ec4e-5821-4c8c-914c-588f3f06c167")
+		)
+		(embedded_fonts no)
+		(model "${KICAD9_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-23.step"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:BH-AA-A5BJ012"
+		(layer "B.Cu")
+		(uuid "0413c7ae-25c8-4b4b-bf56-ac24df5d1683")
+		(at 100 100 180)
+		(descr "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample")
+		(property "Reference" "BT2"
+			(at 0 10 0)
+			(layer "B.SilkS")
+			(uuid "b9ec23dc-18f2-4eba-95b0-b025e222c78d")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "AA"
+			(at 0 -10 0)
+			(layer "B.Fab")
+			(uuid "f4c198bb-2954-440c-a300-af1d22e4864e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "9c74e6fd-38b8-4a49-8b57-a71e90a5ec1e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "5c5ae031-58ce-4067-949d-e75b9def2f90")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/0f32a857-df9e-59c8-b42e-13b1646a3aa1")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr through_hole)
+		(fp_rect
+			(start -30.15 8.45)
+			(end 30.15 -8.45)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "6a1f1d0c-dc92-43e3-9936-ba5f2f0e3d86")
+		)
+		(fp_rect
+			(start -30.5 8.8)
+			(end 30.5 -8.8)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "114a1db9-3503-4670-acfa-c6a4c17659fd")
+		)
+		(fp_rect
+			(start -30 8.3)
+			(end 30 -8.3)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "e5a0049c-a70c-436a-9c53-8a9a04bafc30")
+		)
+		(fp_text user "+"
+			(at -24.5 0 0)
+			(layer "B.SilkS")
+			(uuid "ae692706-22e9-4732-8a17-5f87e020f4ae")
+			(effects
+				(font
+					(size 1.5 1.5)
+					(thickness 0.225)
+				)
+				(justify mirror)
+			)
+		)
+		(fp_text user "-"
+			(at 24.5 0 0)
+			(layer "B.SilkS")
+			(uuid "cfb77928-af70-43df-b7a7-7bba058511d8")
+			(effects
+				(font
+					(size 1.5 1.5)
+					(thickness 0.225)
+				)
+				(justify mirror)
+			)
+		)
+		(fp_text user "AA"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(uuid "459709d8-bc57-4d41-9f47-98cbe90802a4")
+			(effects
+				(font
+					(size 1.2 1.2)
+					(thickness 0.18)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at -27.65 7.1 180)
+			(size 2 2)
+			(drill 2)
+			(layers "*.Cu" "*.Mask")
+			(uuid "095432ab-0fc0-4013-8e19-127d9999cbb0")
+		)
+		(pad "" np_thru_hole circle
+			(at -20.5 0 180)
+			(size 3.3 3.3)
+			(drill 3.3)
+			(layers "*.Cu" "*.Mask")
+			(uuid "e09568ad-7928-4921-a09f-b8746fce8892")
+		)
+		(pad "" np_thru_hole circle
+			(at 20.5 0 180)
+			(size 3.3 3.3)
+			(drill 3.3)
+			(layers "*.Cu" "*.Mask")
+			(uuid "f3c6bd71-5039-49e1-b51a-c89845db9243")
+		)
+		(pad "1" thru_hole rect
+			(at -27.65 0 180)
+			(size 3 3)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 4 "/CELL23")
+			(uuid "c2017fbd-9e91-4d35-8ccd-f13556655fd5")
+		)
+		(pad "2" thru_hole circle
+			(at 27.65 0 180)
+			(size 3 3)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 3 "/CELL12")
+			(uuid "38977a8b-d10f-45b6-96a7-55d8380c516d")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/BH-AA-A5BJ012.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+		(layer "B.Cu")
+		(uuid "34a31324-c959-4af8-ba24-11faafba1a26")
+		(at 108.5 69 180)
+		(descr "SMD Solder Jumper, 1x1.5mm, rounded Pads, 0.3mm gap, bridged with 1 copper strip")
+		(tags "net tie solder jumper bridged")
+		(property "Reference" "JP3"
+			(at 0 1.8 0)
+			(layer "B.SilkS")
+			(uuid "5d980189-6251-4a00-8add-cf4ab04e274e")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "zone/SCL"
+			(at 0 -1.9 0)
+			(layer "B.Fab")
+			(uuid "51e55c0e-3a24-43e6-97d3-5846ee3a5df6")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "bd9e097d-691b-4684-9573-2ea79350b393")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "d9ed37b5-1bdf-4d2b-8cec-6ef561c46191")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/c950c653-bbed-5a3d-8dde-f4aa17b745b6")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(zone_connect 1)
+		(attr exclude_from_pos_files exclude_from_bom allow_soldermask_bridges)
+		(net_tie_pad_groups "1, 2")
+		(fp_poly
+			(pts
+				(xy 0.25 0.3) (xy -0.25 0.3) (xy -0.25 -0.3) (xy 0.25 -0.3)
+			)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+			(fill yes)
+			(layer "B.Cu")
+			(uuid "79649193-f662-4522-9721-24e74ad07e31")
+		)
+		(fp_rect
+			(start -0.15 0.75)
+			(end 0.15 -0.75)
+			(stroke
+				(width 0)
+				(type default)
+			)
+			(fill yes)
+			(layer "B.Mask")
+			(uuid "2a40d55a-a614-475f-977c-3f1708679872")
+		)
+		(fp_line
+			(start 1.4 0.3)
+			(end 1.4 -0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "2015a18d-ea61-4b8c-9699-15dc5b81e8c6")
+		)
+		(fp_line
+			(start 0.7 -1)
+			(end -0.7 -1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "e245d1ca-d1c0-47a7-a5a6-bfac4f6a1961")
+		)
+		(fp_line
+			(start -0.7 1)
+			(end 0.7 1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "2bea2ebb-d981-4995-b2b7-7e9b20d0eda8")
+		)
+		(fp_line
+			(start -1.4 -0.3)
+			(end -1.4 0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "a6b20520-2013-4821-ab0c-882b742fdbd6")
+		)
+		(fp_arc
+			(start 1.4 0.3)
+			(mid 1.194975 0.794975)
+			(end 0.7 1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "df3fa3aa-7830-47ad-8b6f-1a880c6b22d6")
+		)
+		(fp_arc
+			(start 0.7 -1)
+			(mid 1.194975 -0.794975)
+			(end 1.4 -0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "d43a69c3-8f3b-40c8-bb47-917043f43e78")
+		)
+		(fp_arc
+			(start -0.7 1)
+			(mid -1.194975 0.794975)
+			(end -1.4 0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "4ecc1cf9-dd8b-4502-8006-e037d00ae6c2")
+		)
+		(fp_arc
+			(start -1.4 -0.3)
+			(mid -1.194975 -0.794975)
+			(end -0.7 -1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "aa8ec99c-ed34-4689-abd3-ab424146e5a9")
+		)
+		(fp_line
+			(start 1.65 -1.25)
+			(end 1.65 1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "5154f6d8-1f93-4989-9fe2-be9ce79dd654")
+		)
+		(fp_line
+			(start 1.65 -1.25)
+			(end -1.65 -1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "58616512-907c-4b42-bbd1-aad28f2e721f")
+		)
+		(fp_line
+			(start -1.65 1.25)
+			(end 1.65 1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "81bec3f0-fd88-4751-b1b8-1586a64aa673")
+		)
+		(fp_line
+			(start -1.65 1.25)
+			(end -1.65 -1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "548eaec8-6d12-44c8-9e7f-aecb0dcff66f")
+		)
+		(pad "1" smd custom
+			(at -0.65 0 180)
+			(size 1 0.5)
+			(layers "B.Cu" "B.Mask")
+			(net 26 "/ZONE_8")
+			(zone_connect 2)
+			(thermal_bridge_angle 45)
+			(options
+				(clearance outline)
+				(anchor rect)
+			)
+			(primitives
+				(gr_circle
+					(center 0 -0.25)
+					(end 0.5 -0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_circle
+					(center 0 0.25)
+					(end 0.5 0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_poly
+					(pts
+						(xy 0.5 -0.75) (xy 0 -0.75) (xy 0 0.75) (xy 0.5 0.75)
+					)
+					(width 0)
+					(fill yes)
+				)
+			)
+			(uuid "80bfe45b-35a6-4788-90d4-9a5d6fbe148c")
+		)
+		(pad "2" smd custom
+			(at 0.65 0 180)
+			(size 1 0.5)
+			(layers "B.Cu" "B.Mask")
+			(net 15 "/SCL")
+			(zone_connect 2)
+			(thermal_bridge_angle 45)
+			(options
+				(clearance outline)
+				(anchor rect)
+			)
+			(primitives
+				(gr_circle
+					(center 0 -0.25)
+					(end 0.5 -0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_circle
+					(center 0 0.25)
+					(end 0.5 0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_poly
+					(pts
+						(xy 0 -0.75) (xy -0.5 -0.75) (xy -0.5 0.75) (xy 0 0.75)
+					)
+					(width 0)
+					(fill yes)
+				)
+			)
+			(uuid "db4b9a50-e67a-42bc-8220-8b659b9a5c56")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "puck-carrier:BH-AA-A5BJ012"
+		(layer "B.Cu")
+		(uuid "47f07f9e-6483-41a3-926c-785cb9e7f563")
+		(at 100 81)
+		(descr "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample")
+		(property "Reference" "BT3"
+			(at 0 10 180)
+			(layer "B.SilkS")
+			(uuid "b62af0db-5125-4671-a7b9-4bbaf3d7a847")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "AA"
+			(at 0 -10 180)
+			(layer "B.Fab")
+			(uuid "5d829e0b-b80c-494d-ae80-0156f775dd15")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "dc3a9e63-8caf-4205-90e9-806d6e40932e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample"
+			(at 0 0 180)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "efe1574f-5e1c-422d-8682-cde335644f5a")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/dd9df86d-b25b-5682-97fd-a4235134aff7")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr through_hole)
+		(fp_rect
+			(start -30.15 8.45)
+			(end 30.15 -8.45)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "b56b109f-b52c-468c-9ef0-ac2a1bb14cbc")
+		)
+		(fp_rect
+			(start -30.5 8.8)
+			(end 30.5 -8.8)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "8d387654-745b-451b-99b4-400c0463f160")
+		)
+		(fp_rect
+			(start -30 8.3)
+			(end 30 -8.3)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "30153c48-374d-453d-8470-8be1be09e732")
+		)
+		(fp_text user "+"
+			(at -24.5 0 180)
+			(layer "B.SilkS")
+			(uuid "bf18dc9f-6ec5-4735-9d22-f0d7ead125d7")
+			(effects
+				(font
+					(size 1.5 1.5)
+					(thickness 0.225)
+				)
+				(justify mirror)
+			)
+		)
+		(fp_text user "-"
+			(at 24.5 0 180)
+			(layer "B.SilkS")
+			(uuid "ebdf1eee-477a-4bb8-a5fa-06716dccfbdb")
+			(effects
+				(font
+					(size 1.5 1.5)
+					(thickness 0.225)
+				)
+				(justify mirror)
+			)
+		)
+		(fp_text user "AA"
+			(at 0 0 180)
+			(layer "B.Fab")
+			(uuid "1aeebb3d-0662-4f92-adb4-3028403ced31")
+			(effects
+				(font
+					(size 1.2 1.2)
+					(thickness 0.18)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at -27.65 7.1)
+			(size 2 2)
+			(drill 2)
+			(layers "*.Cu" "*.Mask")
+			(uuid "b1b3377a-9a6d-46d9-a4ae-83b01562c229")
+		)
+		(pad "" np_thru_hole circle
+			(at -20.5 0)
+			(size 3.3 3.3)
+			(drill 3.3)
+			(layers "*.Cu" "*.Mask")
+			(uuid "0291382c-c9b9-4d63-86ed-ca5b308baa81")
+		)
+		(pad "" np_thru_hole circle
+			(at 20.5 0)
+			(size 3.3 3.3)
+			(drill 3.3)
+			(layers "*.Cu" "*.Mask")
+			(uuid "72d709ff-ccad-4abe-9102-650eb97cb2fc")
+		)
+		(pad "1" thru_hole rect
+			(at -27.65 0)
+			(size 3 3)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 9 "/PACK+")
+			(uuid "d043f152-34d4-4fc7-abe8-dc242f4a659f")
+		)
+		(pad "2" thru_hole circle
+			(at 27.65 0)
+			(size 3 3)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 4 "/CELL23")
+			(uuid "c23a20c8-70f4-49ef-a613-8b46e444d681")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/BH-AA-A5BJ012.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "Jumper:SolderJumper-2_P1.3mm_Bridged_RoundedPad1.0x1.5mm"
+		(layer "B.Cu")
+		(uuid "79e0fa1d-2d2b-4002-95b2-8bf43f8e1d78")
+		(at 91.5 69 180)
+		(descr "SMD Solder Jumper, 1x1.5mm, rounded Pads, 0.3mm gap, bridged with 1 copper strip")
+		(tags "net tie solder jumper bridged")
+		(property "Reference" "JP2"
+			(at 0 1.8 0)
+			(layer "B.SilkS")
+			(uuid "0e29ae11-0128-488b-bfa9-730024c3d8a3")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "zone/SDA"
+			(at 0 -1.9 0)
+			(layer "B.Fab")
+			(uuid "8b95b767-1132-4375-a988-5dfe0bbd9fdb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "f05cca93-bf9c-4baa-97f3-84b4350ebec1")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" ""
+			(at 0 0 0)
+			(unlocked yes)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "6850690a-778a-4e38-a087-1b9979c4da6a")
+			(effects
+				(font
+					(size 1.27 1.27)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/6e29606a-dc7f-5f93-bc12-b28655efc481")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(zone_connect 1)
+		(attr exclude_from_pos_files exclude_from_bom allow_soldermask_bridges)
+		(net_tie_pad_groups "1, 2")
+		(fp_poly
+			(pts
+				(xy 0.25 0.3) (xy -0.25 0.3) (xy -0.25 -0.3) (xy 0.25 -0.3)
+			)
+			(stroke
+				(width 0)
+				(type solid)
+			)
+			(fill yes)
+			(layer "B.Cu")
+			(uuid "a0831b7c-72e4-42ae-8642-1fd12866fa09")
+		)
+		(fp_rect
+			(start -0.15 0.75)
+			(end 0.15 -0.75)
+			(stroke
+				(width 0)
+				(type default)
+			)
+			(fill yes)
+			(layer "B.Mask")
+			(uuid "d72229b2-af4f-420c-b520-e9176bb474de")
+		)
+		(fp_line
+			(start 1.4 0.3)
+			(end 1.4 -0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "4f2dee2a-939d-4704-b89a-358d9628da6f")
+		)
+		(fp_line
+			(start 0.7 -1)
+			(end -0.7 -1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "37cbf0c7-b5f1-48d7-bc5b-875d510ff043")
+		)
+		(fp_line
+			(start -0.7 1)
+			(end 0.7 1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "bdce7684-f51b-45c1-8e5f-c27251c32d08")
+		)
+		(fp_line
+			(start -1.4 -0.3)
+			(end -1.4 0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "578fd9b4-34dd-4b18-82f7-cc5598727bba")
+		)
+		(fp_arc
+			(start 1.4 0.3)
+			(mid 1.194975 0.794975)
+			(end 0.7 1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "2e953a68-a266-43f9-8e18-395a2d378f27")
+		)
+		(fp_arc
+			(start 0.7 -1)
+			(mid 1.194975 -0.794975)
+			(end 1.4 -0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "094b962e-3b1e-4456-997e-20d06f1902f9")
+		)
+		(fp_arc
+			(start -0.7 1)
+			(mid -1.194975 0.794975)
+			(end -1.4 0.3)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "d514a998-f65d-4ae5-9df0-6d215c74f0cd")
+		)
+		(fp_arc
+			(start -1.4 -0.3)
+			(mid -1.194975 -0.794975)
+			(end -0.7 -1)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "564cbfdc-4693-4c8f-8888-7c34128ff90c")
+		)
+		(fp_line
+			(start 1.65 -1.25)
+			(end 1.65 1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "a88f8c71-74da-4a37-a5eb-6629f93eac90")
+		)
+		(fp_line
+			(start 1.65 -1.25)
+			(end -1.65 -1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "03141b99-ff6c-4c57-8cde-6a0cc6a518d3")
+		)
+		(fp_line
+			(start -1.65 1.25)
+			(end 1.65 1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "5f1938dc-5520-4889-a1d7-2e99f204a830")
+		)
+		(fp_line
+			(start -1.65 1.25)
+			(end -1.65 -1.25)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(layer "B.CrtYd")
+			(uuid "0b51debc-1b34-482e-9e8d-fe1cb94f3933")
+		)
+		(pad "1" smd custom
+			(at -0.65 0 180)
+			(size 1 0.5)
+			(layers "B.Cu" "B.Mask")
+			(net 25 "/ZONE_4")
+			(zone_connect 2)
+			(thermal_bridge_angle 45)
+			(options
+				(clearance outline)
+				(anchor rect)
+			)
+			(primitives
+				(gr_circle
+					(center 0 -0.25)
+					(end 0.5 -0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_circle
+					(center 0 0.25)
+					(end 0.5 0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_poly
+					(pts
+						(xy 0.5 -0.75) (xy 0 -0.75) (xy 0 0.75) (xy 0.5 0.75)
+					)
+					(width 0)
+					(fill yes)
+				)
+			)
+			(uuid "1c04f13f-9e7d-4a81-8b69-daa6708f7605")
+		)
+		(pad "2" smd custom
+			(at 0.65 0 180)
+			(size 1 0.5)
+			(layers "B.Cu" "B.Mask")
+			(net 16 "/SDA")
+			(zone_connect 2)
+			(thermal_bridge_angle 45)
+			(options
+				(clearance outline)
+				(anchor rect)
+			)
+			(primitives
+				(gr_circle
+					(center 0 -0.25)
+					(end 0.5 -0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_circle
+					(center 0 0.25)
+					(end 0.5 0.25)
+					(width 0)
+					(fill yes)
+				)
+				(gr_poly
+					(pts
+						(xy 0 -0.75) (xy -0.5 -0.75) (xy -0.5 0.75) (xy 0 0.75)
+					)
+					(width 0)
+					(fill yes)
+				)
+			)
+			(uuid "dff8f9c1-5627-4a0e-9ad1-02dfbddd4ee1")
+		)
+		(embedded_fonts no)
+	)
+	(footprint "puck-carrier:SW_SKAR-16S"
+		(layer "B.Cu")
+		(uuid "bfa67329-a452-4dd7-99e5-9b37c7cb64ac")
+		(at 100 68 180)
+		(descr "SM Switch SKAR-16S 16-position hex rotary switch, real code, SMD 7.4 x 7.4 mm; C1/C2 common")
+		(property "Reference" "SW2"
+			(at 0 5.2 0)
+			(layer "B.SilkS")
+			(uuid "09141107-d8b4-4148-8eb6-065c4aecc104")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "SKAR-16S"
+			(at 0 -5.2 0)
+			(layer "B.Fab")
+			(uuid "6f4613ba-e6b4-469c-a50f-70a59805f053")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "6d7e7761-83f1-4bca-beac-180e88d322c1")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" "SM Switch SKAR-16S 16-position hex rotary switch, real code, SMD 7.4 x 7.4 mm; C1/C2 common"
+			(at 0 0 0)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "42a43d46-40ad-4930-922e-381f077c2e6c")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/f8a06ccd-c41a-528a-868a-04f86e929287")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_line
+			(start -2 3.85)
+			(end 2 3.85)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "16e398e4-d47b-47ce-9fb6-c0598e7d12c5")
+		)
+		(fp_line
+			(start -2 -3.85)
+			(end 2 -3.85)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(layer "B.SilkS")
+			(uuid "c7157904-1461-43a0-b12d-6f0fc3b68596")
+		)
+		(fp_circle
+			(center 0 0)
+			(end 2 0)
+			(stroke
+				(width 0.2)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "05a2df89-0f95-4144-a636-b5f0ef22b7c2")
+		)
+		(fp_circle
+			(center -5.6 2.54)
+			(end -5.4 2.54)
+			(stroke
+				(width 0.3)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "c3e2cbc7-0aff-47c5-a24b-965dcc66fc35")
+		)
+		(fp_rect
+			(start -5.5 4.1)
+			(end 5.5 -4.1)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "5cfc8a58-bf35-4fde-a836-d0682db2cfa5")
+		)
+		(fp_rect
+			(start -3.7 3.7)
+			(end 3.7 -3.7)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "b8609903-2bc2-4ba4-9890-60f1eeda6135")
+		)
+		(pad "1" smd rect
+			(at -3.75 2.54 180)
+			(size 3 1)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 23 "/ZONE_1")
+			(uuid "2e20ba01-a5e1-4ff2-a9e5-90fb6bc02706")
+		)
+		(pad "2" smd rect
+			(at 3.75 -2.54 180)
+			(size 3 1)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 24 "/ZONE_2")
+			(uuid "296ba7b3-f5b0-4d8c-b97d-c1e9f8ea97b6")
+		)
+		(pad "4" smd rect
+			(at -3.75 -2.54 180)
+			(size 3 1)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 25 "/ZONE_4")
+			(uuid "a5358ba2-32ee-4c85-826a-623d21ac6ba0")
+		)
+		(pad "8" smd rect
+			(at 3.75 2.54 180)
+			(size 3 1)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 26 "/ZONE_8")
+			(uuid "d60504a3-26fc-4c02-a1bc-7b7e3c33b604")
+		)
+		(pad "C1" smd rect
+			(at -3.75 0 180)
+			(size 3 1)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 5 "/GND")
+			(uuid "c4417295-8c1a-4b43-837f-6337e06d15c2")
+		)
+		(pad "C2" smd rect
+			(at 3.75 0 180)
+			(size 3 1)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 5 "/GND")
+			(uuid "4497e354-c19c-4325-b095-aa56babd5a1f")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/SW_SKAR-16S.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:BH-AA-A5BJ012"
+		(layer "B.Cu")
+		(uuid "c527e64f-3240-4742-8f7e-7342791321e0")
+		(at 100 119)
+		(descr "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample")
+		(property "Reference" "BT1"
+			(at 0 10 180)
+			(layer "B.SilkS")
+			(uuid "4a1324c6-5469-44e3-81c9-f835e8872d52")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "AA"
+			(at 0 -10 180)
+			(layer "B.Fab")
+			(uuid "5cbb0194-3124-499e-b6ce-72311b82f95e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 180)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "5448606c-7b49-44cd-b5ba-55a7cd57d2e4")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample"
+			(at 0 0 180)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "bb44a529-bf57-469e-9945-6c519de6988e")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/68bc0561-efbe-5eb3-876a-fc8e3adf4af1")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr through_hole)
+		(fp_rect
+			(start -30.15 8.45)
+			(end 30.15 -8.45)
+			(stroke
+				(width 0.12)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.SilkS")
+			(uuid "e0523928-bc5f-4bdc-b335-5b6e02ead4bc")
+		)
+		(fp_rect
+			(start -30.5 8.8)
+			(end 30.5 -8.8)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "a9a49240-cf4e-487a-b50b-0bc369a78780")
+		)
+		(fp_rect
+			(start -30 8.3)
+			(end 30 -8.3)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "93be1ae4-cba2-46e0-8f0a-716196afcf3f")
+		)
+		(fp_text user "-"
+			(at 24.5 0 180)
+			(layer "B.SilkS")
+			(uuid "0a50a954-da5d-4bb9-a4da-4d080563a890")
+			(effects
+				(font
+					(size 1.5 1.5)
+					(thickness 0.225)
+				)
+				(justify mirror)
+			)
+		)
+		(fp_text user "+"
+			(at -24.5 0 180)
+			(layer "B.SilkS")
+			(uuid "a28fe185-881b-4046-a5f6-15d14abeb427")
+			(effects
+				(font
+					(size 1.5 1.5)
+					(thickness 0.225)
+				)
+				(justify mirror)
+			)
+		)
+		(fp_text user "AA"
+			(at 0 0 180)
+			(layer "B.Fab")
+			(uuid "29097dc6-a85d-4b84-b757-e7952a8098a7")
+			(effects
+				(font
+					(size 1.2 1.2)
+					(thickness 0.18)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "" np_thru_hole circle
+			(at -27.65 7.1)
+			(size 2 2)
+			(drill 2)
+			(layers "*.Cu" "*.Mask")
+			(uuid "fea7680a-4480-4509-9c44-b6e97fe0bb3f")
+		)
+		(pad "" np_thru_hole circle
+			(at -20.5 0)
+			(size 3.3 3.3)
+			(drill 3.3)
+			(layers "*.Cu" "*.Mask")
+			(uuid "5be5348a-9d19-4762-82bd-340f89ef551f")
+		)
+		(pad "" np_thru_hole circle
+			(at 20.5 0)
+			(size 3.3 3.3)
+			(drill 3.3)
+			(layers "*.Cu" "*.Mask")
+			(uuid "b5324953-ca1a-4de9-ad19-69e96ce03888")
+		)
+		(pad "1" thru_hole rect
+			(at -27.65 0)
+			(size 3 3)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 3 "/CELL12")
+			(uuid "eae33939-81b0-4450-900b-5a01f7d7d1b6")
+		)
+		(pad "2" thru_hole circle
+			(at 27.65 0)
+			(size 3 3)
+			(drill 1.5)
+			(layers "*.Cu" "*.Mask")
+			(remove_unused_layers no)
+			(net 5 "/GND")
+			(uuid "0690ea68-7ab9-42f6-9506-06136465e59c")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/BH-AA-A5BJ012.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 0)
+			)
+		)
+	)
+	(footprint "puck-carrier:SW_MSK12C02"
+		(layer "B.Cu")
+		(uuid "e92eed44-0f42-4548-aa4c-57f62faaccc0")
+		(at 62.025703 82.292294 65)
+		(descr "SHOU HAN MSK12C02 SPDT right-angle slide switch, SMD, 50 mA; pin 2 common; actuator toward +y (board edge)")
+		(property "Reference" "SW1"
+			(at 0 3.6 65)
+			(layer "B.SilkS")
+			(uuid "fef3be1f-5f8f-4449-96ea-48aaf95e2d56")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Value" "MSK12C02"
+			(at -0.000001 -3.8 65)
+			(layer "B.Fab")
+			(uuid "d4e09a4f-50dc-4460-b817-6fff1b6ea3eb")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Datasheet" ""
+			(at 0 0 65)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "35084901-4c53-4ce4-9b43-8c34d2ed8b28")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(property "Description" "SHOU HAN MSK12C02 SPDT right-angle slide switch, SMD, 50 mA; pin 2 common; actuator toward +y (board edge)"
+			(at 0 0 65)
+			(layer "B.Fab")
+			(hide yes)
+			(uuid "9dd28bea-836a-4941-a5a3-cb34a10c01bf")
+			(effects
+				(font
+					(size 1 1)
+					(thickness 0.15)
+				)
+				(justify mirror)
+			)
+		)
+		(path "/5cc98c1f-fa89-5728-984e-e7c94c9f589d")
+		(sheetname "/")
+		(sheetfile "puck-carrier.kicad_sch")
+		(attr smd)
+		(fp_poly
+			(pts
+				(xy -4.45 2.75) (xy 4.45 2.75) (xy 4.45 -3.25) (xy -4.45 -3.250001)
+			)
+			(stroke
+				(width 0.05)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.CrtYd")
+			(uuid "f93b9f74-f107-4900-8ed1-d6b167689d78")
+		)
+		(fp_poly
+			(pts
+				(xy -0.75 -1.4) (xy 0.75 -1.4) (xy 0.75 -3) (xy -0.75 -3)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "937d9aa5-ae2f-4ce7-909e-1cabb8b7b723")
+		)
+		(fp_poly
+			(pts
+				(xy -4 1.4) (xy 4 1.4) (xy 4 -1.4) (xy -4 -1.4)
+			)
+			(stroke
+				(width 0.1)
+				(type solid)
+			)
+			(fill no)
+			(layer "B.Fab")
+			(uuid "e989b423-727c-425d-9270-aab85be21239")
+		)
+		(fp_text user "EDGE"
+			(at 0 -2.4 65)
+			(layer "B.Fab")
+			(uuid "7339aa16-6b32-4485-80b4-521c654bf867")
+			(effects
+				(font
+					(size 0.8 0.8)
+					(thickness 0.12)
+				)
+				(justify mirror)
+			)
+		)
+		(pad "" smd rect
+			(at -3.6 -1.7 65)
+			(size 1.2 0.7)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "280653bc-3db8-41e3-9e57-3deb55e88c59")
+		)
+		(pad "" smd rect
+			(at -3.6 0.6 65)
+			(size 1.2 0.7)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "dc364b90-8bbe-4be6-8f56-b699aa294021")
+		)
+		(pad "" np_thru_hole circle
+			(at -1.5 -0.55 65)
+			(size 0.9 0.9)
+			(drill 0.9)
+			(layers "*.Cu" "*.Mask")
+			(uuid "278cc5b2-2883-4bfa-b775-4a00294bc3f7")
+		)
+		(pad "" np_thru_hole circle
+			(at 1.5 -0.55 65)
+			(size 0.9 0.9)
+			(drill 0.9)
+			(layers "*.Cu" "*.Mask")
+			(uuid "18d0029f-6cf8-4c51-94ba-c72f64aa48e1")
+		)
+		(pad "" smd rect
+			(at 3.6 -1.7 65)
+			(size 1.2 0.7)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "5f9b6642-0eaf-415c-8eca-6fba96cd76b5")
+		)
+		(pad "" smd rect
+			(at 3.6 0.6 65)
+			(size 1.2 0.7)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(uuid "1a22b0c9-7a55-4fad-8b57-5e8390076a3b")
+		)
+		(pad "1" smd rect
+			(at -2.25 1.7 65)
+			(size 0.6 1.524)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 5 "/GND")
+			(uuid "df4cbd3d-c1c6-40a4-babf-2a15a0fcdc00")
+		)
+		(pad "2" smd rect
+			(at 0.75 1.7 65)
+			(size 0.6 1.524)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 17 "/SW_G")
+			(uuid "ef2425ea-2cb5-488d-be6c-17f0b9ec2604")
+		)
+		(pad "3" smd rect
+			(at 2.249999 1.7 65)
+			(size 0.6 1.524)
+			(layers "B.Cu" "B.Mask" "B.Paste")
+			(net 34 "unconnected-(SW1-C-Pad3)")
+			(uuid "bd94e56d-ac7c-4563-9e56-0d670cda5852")
+		)
+		(embedded_fonts no)
+		(model "${KIPRJMOD}/3d/SW_MSK12C02.wrl"
+			(offset
+				(xyz 0 0 0)
+			)
+			(scale
+				(xyz 1 1 1)
+			)
+			(rotate
+				(xyz 0 0 180)
+			)
+		)
+	)
+	(gr_rect
+		(start 89.5 84)
+		(end 110.5 101)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(fill yes)
+		(layer "F.Mask")
+		(uuid "ff61b829-a607-4429-9419-74e51bfee6b1")
+	)
+	(gr_rect
+		(start 82.5 80)
+		(end 117.5 105)
+		(stroke
+			(width 0.15)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "d20552ad-c35e-4690-97d8-2e81e3a24ec1")
+	)
+	(gr_circle
+		(center 100 100)
+		(end 144.5 100)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "Edge.Cuts")
+		(uuid "f60dc0bd-b666-48d6-85fb-58f9cdf121c6")
+	)
+	(gr_rect
+		(start 82.5 80)
+		(end 117.5 105)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "28e49bb3-cbe1-40e3-8776-02a936897459")
+	)
+	(gr_text "3W LED"
+		(at 100 103 0)
+		(layer "F.SilkS")
+		(uuid "4ff9ff6f-e707-40e3-9b2b-5c6a56028254")
+		(effects
+			(font
+				(size 1.2 1.2)
+				(thickness 0.18)
+			)
+		)
+	)
+	(zone
+		(net 5)
+		(net_name "/GND")
+		(layer "F.Cu")
+		(uuid "09730fe6-016b-488f-abf9-98c4f954214c")
+		(name "GND_top")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0.3)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy 144.1 100) (xy 144.005578 102.884277) (xy 143.722718 105.756205) (xy 143.25263 108.603483) (xy 142.597328 111.413919)
+				(xy 141.759618 114.17548) (xy 140.743087 116.876339) (xy 139.552087 119.504931) (xy 138.19172 122.05)
+				(xy 136.667809 124.500647) (xy 134.986882 126.846379) (xy 133.156135 129.07715) (xy 131.183409 131.183409)
+				(xy 129.07715 133.156135) (xy 126.846379 134.986882) (xy 124.500647 136.667809) (xy 122.05 138.19172)
+				(xy 119.504931 139.552087) (xy 116.876339 140.743087) (xy 114.17548 141.759618) (xy 111.413919 142.597328)
+				(xy 108.603483 143.25263) (xy 105.756205 143.722718) (xy 102.884277 144.005578) (xy 100 144.1) (xy 97.115722 144.005578)
+				(xy 94.243794 143.722718) (xy 91.396516 143.25263) (xy 88.58608 142.597328) (xy 85.824519 141.759618)
+				(xy 83.12366 140.743087) (xy 80.495068 139.552087) (xy 77.95 138.19172) (xy 75.499352 136.667809)
+				(xy 73.15362 134.986882) (xy 70.922849 133.156135) (xy 68.81659 131.183409) (xy 66.843864 129.07715)
+				(xy 65.013117 126.846379) (xy 63.33219 124.500647) (xy 61.808279 122.05) (xy 60.447912 119.504931)
+				(xy 59.256912 116.876339) (xy 58.240381 114.17548) (xy 57.402671 111.413919) (xy 56.747369 108.603483)
+				(xy 56.277281 105.756205) (xy 55.994421 102.884277) (xy 55.9 100) (xy 55.994421 97.115722) (xy 56.277281 94.243794)
+				(xy 56.747369 91.396516) (xy 57.402671 88.58608) (xy 58.240381 85.824519) (xy 59.256912 83.12366)
+				(xy 60.447912 80.495068) (xy 61.808279 77.95) (xy 63.33219 75.499352) (xy 65.013117 73.15362) (xy 66.843864 70.922849)
+				(xy 68.81659 68.81659) (xy 70.922849 66.843864) (xy 73.15362 65.013117) (xy 75.499352 63.33219)
+				(xy 77.949999 61.808279) (xy 80.495068 60.447912) (xy 83.12366 59.256912) (xy 85.824519 58.240381)
+				(xy 88.58608 57.402671) (xy 91.396516 56.747369) (xy 94.243794 56.277281) (xy 97.115722 55.994421)
+				(xy 99.999999 55.9) (xy 102.884277 55.994421) (xy 105.756205 56.277281) (xy 108.603483 56.747369)
+				(xy 111.413919 57.402671) (xy 114.17548 58.240381) (xy 116.876339 59.256912) (xy 119.504931 60.447912)
+				(xy 122.05 61.808279) (xy 124.500647 63.33219) (xy 126.846379 65.013117) (xy 129.07715 66.843864)
+				(xy 131.183409 68.81659) (xy 133.156135 70.922849) (xy 134.986882 73.15362) (xy 136.667809 75.499352)
+				(xy 138.19172 77.949999) (xy 139.552087 80.495068) (xy 140.743087 83.12366) (xy 141.759618 85.824519)
+				(xy 142.597328 88.58608) (xy 143.25263 91.396516) (xy 143.722718 94.243794) (xy 144.005578 97.115722)
+			)
+		)
+	)
+	(zone
+		(net 0)
+		(net_name "")
+		(layers "F.Cu" "B.Cu")
+		(uuid "d6ac3538-b7d0-4343-be3e-b8ee803e2a7b")
+		(name "ANT_keepout")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(keepout
+			(tracks allowed)
+			(vias allowed)
+			(pads allowed)
+			(copperpour not_allowed)
+			(footprints allowed)
+		)
+		(placement
+			(enabled no)
+			(sheetname "")
+		)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy 84 125) (xy 98 125) (xy 98 145) (xy 84 145)
+			)
+		)
+	)
+	(zone
+		(net 5)
+		(net_name "/GND")
+		(layer "B.Cu")
+		(uuid "1b881979-7b8d-4335-9f09-d0a0ee57d26a")
+		(name "GND_bottom")
+		(hatch edge 0.5)
+		(connect_pads
+			(clearance 0.3)
+		)
+		(min_thickness 0.25)
+		(filled_areas_thickness no)
+		(fill
+			(thermal_gap 0.5)
+			(thermal_bridge_width 0.5)
+		)
+		(polygon
+			(pts
+				(xy 144.1 100) (xy 144.005578 102.884277) (xy 143.722718 105.756205) (xy 143.25263 108.603483) (xy 142.597328 111.413919)
+				(xy 141.759618 114.17548) (xy 140.743087 116.876339) (xy 139.552087 119.504931) (xy 138.19172 122.05)
+				(xy 136.667809 124.500647) (xy 134.986882 126.846379) (xy 133.156135 129.07715) (xy 131.183409 131.183409)
+				(xy 129.07715 133.156135) (xy 126.846379 134.986882) (xy 124.500647 136.667809) (xy 122.05 138.19172)
+				(xy 119.504931 139.552087) (xy 116.876339 140.743087) (xy 114.17548 141.759618) (xy 111.413919 142.597328)
+				(xy 108.603483 143.25263) (xy 105.756205 143.722718) (xy 102.884277 144.005578) (xy 100 144.1) (xy 97.115722 144.005578)
+				(xy 94.243794 143.722718) (xy 91.396516 143.25263) (xy 88.58608 142.597328) (xy 85.824519 141.759618)
+				(xy 83.12366 140.743087) (xy 80.495068 139.552087) (xy 77.95 138.19172) (xy 75.499352 136.667809)
+				(xy 73.15362 134.986882) (xy 70.922849 133.156135) (xy 68.81659 131.183409) (xy 66.843864 129.07715)
+				(xy 65.013117 126.846379) (xy 63.33219 124.500647) (xy 61.808279 122.05) (xy 60.447912 119.504931)
+				(xy 59.256912 116.876339) (xy 58.240381 114.17548) (xy 57.402671 111.413919) (xy 56.747369 108.603483)
+				(xy 56.277281 105.756205) (xy 55.994421 102.884277) (xy 55.9 100) (xy 55.994421 97.115722) (xy 56.277281 94.243794)
+				(xy 56.747369 91.396516) (xy 57.402671 88.58608) (xy 58.240381 85.824519) (xy 59.256912 83.12366)
+				(xy 60.447912 80.495068) (xy 61.808279 77.95) (xy 63.33219 75.499352) (xy 65.013117 73.15362) (xy 66.843864 70.922849)
+				(xy 68.81659 68.81659) (xy 70.922849 66.843864) (xy 73.15362 65.013117) (xy 75.499352 63.33219)
+				(xy 77.949999 61.808279) (xy 80.495068 60.447912) (xy 83.12366 59.256912) (xy 85.824519 58.240381)
+				(xy 88.58608 57.402671) (xy 91.396516 56.747369) (xy 94.243794 56.277281) (xy 97.115722 55.994421)
+				(xy 99.999999 55.9) (xy 102.884277 55.994421) (xy 105.756205 56.277281) (xy 108.603483 56.747369)
+				(xy 111.413919 57.402671) (xy 114.17548 58.240381) (xy 116.876339 59.256912) (xy 119.504931 60.447912)
+				(xy 122.05 61.808279) (xy 124.500647 63.33219) (xy 126.846379 65.013117) (xy 129.07715 66.843864)
+				(xy 131.183409 68.81659) (xy 133.156135 70.922849) (xy 134.986882 73.15362) (xy 136.667809 75.499352)
+				(xy 138.19172 77.949999) (xy 139.552087 80.495068) (xy 140.743087 83.12366) (xy 141.759618 85.824519)
+				(xy 142.597328 88.58608) (xy 143.25263 91.396516) (xy 143.722718 94.243794) (xy 144.005578 97.115722)
+			)
+		)
+	)
+	(embedded_fonts no)
+)

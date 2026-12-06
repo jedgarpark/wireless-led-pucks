@@ -21,6 +21,10 @@ SCH_UUID = "6f1c2c1e-3a0b-4f5e-9d61-0c8a4d2b7a01"     # fixed, so instance paths
 def uid():
     return str(uuid.uuid4())
 
+def sym_uuid(ref):
+    """Fixed per reference, so the PCB can link footprints to symbols (gen_board.py uses it too)."""
+    return str(uuid.uuid5(uuid.UUID(SCH_UUID), ref))
+
 # ---------------------------------------------------------------------------------------------
 # Tiny s-expression helpers (enough for KiCad symbol libraries)
 
@@ -172,7 +176,7 @@ FP_R = "Resistor_SMD:R_0603_1608Metric"
 FP_C = "Capacitor_SMD:C_0603_1608Metric"
 FP_TP_THT = "TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm"
 FP_TP_SMD = "TestPoint:TestPoint_Pad_D1.5mm"
-FP_WIRE3 = "Connector_Wire:SolderWire-0.25sqmm_1x03_P4.5mm_D0.65mm_OD2mm_Relief"
+FP_WIRE3 = "Connector_Wire:SolderWire-0.5sqmm_1x03_P4.6mm_D0.9mm_OD2.1mm_Relief"
 FP_M3 = "MountingHole:MountingHole_3.2mm_M3"
 
 PARTS = [
@@ -339,8 +343,8 @@ def main():
             props.append(f'(property "LCSC" "{lcsc}" (at {fmt(x)} {fmt(y)} 0) {HIDE})')
         pinlines = " ".join(f'(pin "{p[0]}" (uuid "{uid()}"))' for p in pins)
         out.append(f'(symbol (lib_id "{key}") (at {fmt(x)} {fmt(y)} 0) (unit 1) (exclude_from_sim no)'
-                   f' (in_bom {"no" if is_pwr or ref.startswith("TP") or ref.startswith("JP") or (ref.startswith("H") and not lcsc) else "yes"})'
-                   f' (on_board {"no" if is_pwr else "yes"}) (dnp no) (uuid "{uid()}")\n'
+                   f' (in_bom {"no" if is_pwr or ref.startswith("TP") or ref.startswith("JP") or ref.startswith("J") or (ref.startswith("H") and not lcsc) else "yes"})'
+                   f' (on_board {"no" if is_pwr else "yes"}) (dnp no) (uuid "{sym_uuid(ref)}")\n'
                    + "\n".join(props) + "\n" + pinlines + "\n"
                    f'(instances (project "{PROJECT}" (path "/{SCH_UUID}" (reference "{ref}") (unit 1)))))')
     out += labels + ncs

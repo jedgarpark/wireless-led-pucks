@@ -58,6 +58,14 @@ class FP:
     def raw(self, s):
         self.items.append(s)
 
+    def model(self, path, offset=(0, 0, 0), rot=(0, 0, 0)):
+        """3D model: path under ${KIPRJMOD}/3d or KiCad's library; offset mm, model frame (y up)."""
+        if not path.startswith("${"):
+            path = "${KIPRJMOD}/3d/" + path
+        self.models = getattr(self, "models", []) + [
+            f'(model "{path}" (offset (xyz {n(offset[0])} {n(offset[1])} {n(offset[2])})) (scale (xyz 1 1 1)) '
+            f'(rotate (xyz {n(rot[0])} {n(rot[1])} {n(rot[2])})))']
+
     def write(self):
         eff = '(effects (font (size 1 1) (thickness 0.15)))'
         hid = '(hide yes)'
@@ -68,7 +76,7 @@ class FP:
                 f'(property "Datasheet" "" (at 0 0 0) (layer "F.Fab") {hid} {u()} {eff})',
                 f'(property "Description" "{self.descr}" (at 0 0 0) (layer "F.Fab") {hid} {u()} {eff})',
                 f'(attr {self.attr})']
-        open(os.path.join(OUT, self.name + ".kicad_mod"), "w").write("\n".join(head + self.items) + "\n)\n")
+        open(os.path.join(OUT, self.name + ".kicad_mod"), "w").write("\n".join(head + self.items + getattr(self, "models", [])) + "\n)\n")
 
 def courtyard(fp, x1, y1, x2, y2):
     fp.rect(x1, y1, x2, y2, "F.CrtYd", w=0.05)
@@ -92,8 +100,9 @@ def xiao():
     # keep-out note for the bottom-pad area (SWD/RUN near USB, VIN/GND at the far end)
     fp.rect(6.4, -20.2, 11.6, -15.0, "F.Fab", w=0.05)
     fp.rect(6.4, -3.3, 11.6, -0.4, "F.Fab", w=0.05)
-    fp.text("no vias", 9.0, -14.2, size=0.6)
+    fp.text("no vias", 9.0, -14.2, size=0.8)
     courtyard(fp, -0.75, -22.7, 18.55, 0.75)
+    fp.model("Seeed_XIAO_RP2040.step", offset=(8.92, 10.5, 0))           # Seeed wiki download; model centered
     fp.write()
 
 def rfm69():
@@ -115,9 +124,12 @@ def rfm69():
     ax, ay = P(21.336, 24.511)
     fp.circle(ax, ay, 1.0, "F.Fab", w=0.1)
     fp.text("ANT", ax, ay + 2.2, size=0.8)
-    fp.text("VIN", 0, -2.2, "F.SilkS", 0.7); fp.text("RST", 20.32, -2.2, "F.SilkS", 0.7)
+    fp.text("VIN", 0, -2.2, "F.SilkS", 0.8); fp.text("RST", 20.32, -2.2, "F.SilkS", 0.8)
     fp.text("RFM69HCW", 10.16, -13, size=1.0)
     courtyard(fp, x1 - 0.5, y2 - 0.5, x2 + 0.5, y1 + 0.5)
+    fp.model("Adafruit_RFM69HCW_3070.wrl")                              # simplified (gen_models.py)
+    fp.model("${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical.step" % 9, rot=(0, 0, -90))                                 # headers: pins along +x
+    fp.model("${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical.step" % 5, offset=(0, 25.4, 0), rot=(0, 0, -90))
     fp.write()
 
 def miniboost():
@@ -136,8 +148,10 @@ def miniboost():
     fp.rect(x1 - 0.15, y2 - 0.15, x2 + 0.15, y1 + 0.15, "F.SilkS")
     fp.text("MiniBoost", 3.81, -7, size=0.8)
     for i, name in enumerate(("Vin", "GND", "5V", "En")):
-        fp.text(name, 2.54 * i, -2.0, "F.SilkS", 0.6)
+        fp.text(name, 2.54 * i, -2.0, "F.SilkS", 0.8)
     courtyard(fp, x1 - 0.5, y2 - 0.5, x2 + 0.5, y1 + 0.5)
+    fp.model("Adafruit_MiniBoost_4654.step", offset=(-1.905, -2.54, 2.5))   # Adafruit_CAD_Parts; board corner at its origin
+    fp.model("${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical.step" % 4, rot=(0, 0, -90))
     fp.write()
 
 def aa_holder():
@@ -154,6 +168,7 @@ def aa_holder():
     fp.text("+", -24.5, 0, "F.SilkS", 1.5); fp.text("-", 24.5, 0, "F.SilkS", 1.5)
     fp.text("AA", 0, 0, size=1.2)
     courtyard(fp, -30.5, -8.8, 30.5, 8.8)
+    fp.model("BH-AA-A5BJ012.wrl")                                       # EasyEDA (C5290180), same origin
     fp.write()
 
 def skar16():
@@ -168,6 +183,7 @@ def skar16():
     fp.line(-2.0, -3.85, 2.0, -3.85); fp.line(-2.0, 3.85, 2.0, 3.85)
     fp.circle(-5.6, -2.54, 0.2, "F.SilkS", w=0.3)
     courtyard(fp, -5.5, -4.1, 5.5, 4.1)
+    fp.model("SW_SKAR-16S.wrl")                                           # EasyEDA (C2841467), same origin
     fp.write()
 
 def msk12():
@@ -181,19 +197,29 @@ def msk12():
     fp.npth(-1.5, 0.55, 0.9); fp.npth(1.5, 0.55, 0.9)
     fp.rect(-4.0, -1.4, 4.0, 1.4, "F.Fab", w=0.1)
     fp.rect(-0.75, 1.4, 0.75, 3.0, "F.Fab", w=0.1)                       # actuator
-    fp.text("EDGE", 0, 2.4, size=0.6)
+    fp.text("EDGE", 0, 2.4, size=0.8)
     courtyard(fp, -4.45, -2.75, 4.45, 3.25)
+    fp.model("SW_MSK12C02.wrl", rot=(0, 0, 180))                         # EasyEDA (C431540), same origin
     fp.write()
 
 def smtso():
     # EasyEDA SCREW-SMD_BD5.6-D4.1-H1.5 (C2915632): 6.0 mm SMD ring + 4.2 mm plated hole.
     fp = FP("SMTSO_M3_H1.5mm", "Sinhoo SMTSO3015CTJ SMT M3 standoff, 1.5 mm, body 5.6 mm; for the 3W LED board. "
             "M3x4 screws from the top", "smd", ref_at=(0, -4.0), val_at=(0, 4.0))
-    fp.smd("", 0, 0, 6.0, 6.0, "circle")
-    fp.raw(f'(pad "" thru_hole circle (at 0 0) (size 4.3 4.3) (drill 4.2) (layers "*.Cu" "*.Mask") {u()})')
+    fp.smd("1", 0, 0, 6.0, 6.0, "circle")                                 # same number: one pad to DRC
+    fp.raw(f'(pad "1" thru_hole circle (at 0 0) (size 4.3 4.3) (drill 4.2) (layers "*.Cu" "*.Mask") {u()})')
     fp.circle(0, 0, 3.3, "F.SilkS", w=0.15)
     fp.circle(0, 0, 2.8, "F.Fab", w=0.1)
     fp.circle(0, 0, 3.5, "F.CrtYd", w=0.05)
+    fp.model("SMTSO_M3_H1.5mm.wrl")                                        # EasyEDA (C2915632), same origin
+    fp.write()
+
+def neopixel_3w():
+    # Not a part on the schematic: the 3W NeoPixel board itself (35 x 25), only so the 3D view shows it on its
+    # standoffs. Board-only, no pads, kept out of the BOM and placement files. Origin = LED board center.
+    fp = FP("Adafruit_NeoPixel_3W_4544_3D", "3D view only: Adafruit 3W NeoPixel #4544 on its SMT standoffs",
+            "board_only exclude_from_pos_files exclude_from_bom", ref_at=(0, -14), val_at=(0, 14))
+    fp.model("Adafruit_NeoPixel_3W_4544.wrl")                            # simplified (gen_models.py)
     fp.write()
 
 def jumper_wide():
@@ -214,6 +240,6 @@ def jumper_wide():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (xiao, rfm69, miniboost, aa_holder, skar16, msk12, smtso, jumper_wide):
+    for f in (xiao, rfm69, miniboost, aa_holder, skar16, msk12, smtso, jumper_wide, neopixel_3w):
         f()
     print(sorted(os.listdir(OUT)))

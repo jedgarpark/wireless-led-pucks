@@ -3,3 +3,4 @@
 *.lck
 fp-info-cache
 _autosave-*
+__pycache__/
