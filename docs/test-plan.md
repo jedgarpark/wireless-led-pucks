@@ -224,3 +224,7 @@ Run: `HOLD=255,255,255 CUTOFF=2700 ZONE=2 SHIM=1 RGB=1 BUDGET=450 INA=800 tools/
 - **Heat after 10.7 min:** LED (on its aluminum board) warm (was mildly warm at 0.9 W), MiniBoost barely warm, NeoRGB cool.
 - **Proposed working cap: BUDGET 450 (~1.5–1.7 W peak from the pack) for typical shows**, on conditions: (1) short, heavy pack wiring on the real puck (essential at 400–550 mA); (2) the cap steps down as the pack nears empty, so a white-heavy show dims at the end instead of cutting out; (3) confirmed by a show-profile rundown (a looping cue mix averaging ~50% of the cap, unattended, cutoff as the stop) and by test 7 in a costume. Rough budget: a show averaging ~0.7–0.8 W + ~0.15 W board and radio on ~5 Wh of alkaline ≈ 5–6 h (estimate, not measured). Continuous full white at 450 is not a 3-hour load on alkaline.
 - Not yet changed in `protocol.md`, which still describes the ~1 W cap; update it once the conditions above are met.
+
+### 2026-12-06: MiniBoost En pull-up check (breadboard 3W puck)
+
+The breadboard puck leaves the MiniBoost **En** pin open; the carrier PCB ties it to Vin. Measured En to GND with the pack switched on: **3.7 V**, the pack voltage. This confirms the breakout's on-board 100k pull-up to Vin: the boost is always on when powered, so the breadboard needs no change. The PCB's En–Vin tie is just insurance against a floating pin.

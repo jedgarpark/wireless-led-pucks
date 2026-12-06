@@ -428,12 +428,12 @@ LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = 
 
 ### Ordering test boards (JLCPCB)
 
-`./kpy variant.py qtpy` writes everything to `hardware/carrier/fab/qtpy/`: `puck-carrier-qtpy-gerbers.zip` (PCB), `puck-carrier-qtpy-jlc-bom.csv` and `-jlc-cpl.csv` (assembly), `-hand-fit.csv` (every part to fit by hand) and `-lcsc-loose.csv` (the hand-fit parts LCSC sells, with quantities for `BOARDS` boards, default 5, for LCSC's BOM upload; the XIAO line is optional).
+`./kpy variant.py qtpy` writes everything to `hardware/carrier/fab/qtpy/`: `puck-carrier-qtpy-gerbers.zip` (PCB), `puck-carrier-qtpy-jlc-bom.csv` and `-jlc-cpl.csv` (assembly), `-hand-fit.csv` (every part to fit by hand) and `-lcsc-loose.csv` (the hand-fit parts LCSC sells, with quantities for `BOARDS` boards, default 5, for LCSC's BOM upload; the XIAO line is optional). For comparison quotes, `-jlc-{bom,cpl}-2side.csv` adds the bottom SMD switches SW1/SW2 and `-2side-tht.csv` also the through-hole AA holders.
 
-- Decided 2026-12-06 for the first run of 5: **QT Py-hole variant, one-sided assembly.** JLC places the top SMD parts and the J4–J6 headers. Hand-fit: M1–M3, the LED, the AA holders (through-hole), and SW1/SW2 (bottom side: placing them would make it a two-sided assembly at roughly $25–30 more per order).
+- Decided 2026-12-06 for the first run of 5: **QT Py-hole variant, one-sided assembly.** JLC places the top SMD parts and the J4–J6 headers. Hand-fit: M1–M3, the LED, the AA holders (through-hole), and SW1/SW2 (bottom side: placing them makes it a two-sided assembly, more than double the price; see the quotes below).
 - PCB: 2 layers, 1.6 mm, 89 mm round, HASL (lead-free) is fine. Assembly: top side only.
-- Estimate for 5 assembled boards (2026-12-06 prices): parts ~$9, 7 Extended part types × ~$3 = ~$21, plus JLC's assembly setup/stencil and the PCB itself, before shipping. Check the live quote.
-- In JLC's placement preview, check the polarity of C1 (+ pad), D1 (cathode band), U1/Q1/Q2 (pin 1) and J6 (pin 1 = Vin). CPL rotations are KiCad's; JLC's library footprints sometimes sit at a different 0°.
+- **JLC quotes, 5 assembled boards (2026-12-06), before shipping and fees, no loose parts:** one-sided **$45**; two-sided (SW1/SW2 placed too) **$110**. Placing the two bottom switches costs ~$65 per order (a second assembly side: setup, stencil), against two switches per board to hand-solder: one-sided it is.
+- In JLC's placement preview, check the polarity of C1 (+ pad), D1 (cathode band), U1/Q1/Q2 (pin 1) and J6 (pin 1 = Vin). CPL rotations are KiCad's plus `ROT_FIX` in `jlc_bom.py`, for parts whose JLC model sits at a different 0°. Checked in JLC's preview on 2026-12-06: U1, Q1, Q2 +180°; bottom SW2 +180°, SW1 +50° (JLC's viewer shows bottom-side rotation mirrored).
 
 ### Module data (sources)
 

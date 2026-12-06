@@ -69,6 +69,8 @@ Everything lands in `hardware/carrier/fab/qtpy/`:
 | `puck-carrier-qtpy-gerbers.zip` | JLCPCB PCB order: 2 layers, 1.6 mm |
 | `puck-carrier-qtpy-jlc-bom.csv` | PCB Assembly, BOM (top side only) |
 | `puck-carrier-qtpy-jlc-cpl.csv` | PCB Assembly, placement (CPL) |
+| `puck-carrier-qtpy-jlc-{bom,cpl}-2side.csv` | Comparison quote: JLC also places SW1 and SW2 on the bottom |
+| `puck-carrier-qtpy-jlc-{bom,cpl}-2side-tht.csv` | Comparison quote: as above, plus the three through-hole AA holders |
 | `puck-carrier-qtpy-lcsc-loose.csv` | LCSC BOM upload: AA holders, both switches, optional XIAOs |
 | `puck-carrier-qtpy-hand-fit.csv` | Everything you solder yourself, including the Adafruit modules |
 

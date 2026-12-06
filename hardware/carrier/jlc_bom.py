@@ -7,7 +7,8 @@ JLC places: every top-side footprint with an LCSC field that isn't excluded from
 headers under the two hand-fitted modules (J4, J5 under M2 RFM69; J6 under M3 MiniBoost). Those headers are pads of
 the module footprints, not footprints of their own, so their BOM/CPL lines are made here from the pad positions.
 Bottom-side parts (SW1, SW2, the AA holders) are hand-soldered: listed in the hand-fit file with LCSC numbers so
-they can be ordered loose. Keeps the order one-sided.
+they can be ordered loose. Keeps the order one-sided. For comparison quotes, -2side files add the bottom SMD switches
+and -2side-tht files also the through-hole AA holders.
 
 CPL coordinates: mm, X = page x, Y = -page y (the Gerbers' frame), rotation = KiCad's (CCW). JLC shows every part
 in its placement preview before production: check the polarity marks listed in HAND_CHECK there.
@@ -35,6 +36,10 @@ BOARDS = int(os.environ.get("BOARDS", "5"))       # boards in the order: loose-p
 LOOSE_EXTRA = {  # loose parts that aren't footprints with an LCSC field: per board, description
     "C22184628": (1, "Seeed XIAO RP2040 102010428, M1: OPTIONAL, only if fitting XIAOs instead of QT Pys"),
 }
+# Rotation added to KiCad's angle where JLC's library model has another zero angle. Found in JLC's placement preview
+# (2026-12-06 order): the SOT-23 / SOT-23-5 parts came out 180 deg off; on the bottom (two-sided sets), SW2 180 deg
+# and SW1 +50 deg (JLC's viewer shows bottom-side rotation mirrored: a turn that looks clockwise there is +).
+ROT_FIX = {"U1": 180, "Q1": 180, "Q2": 180, "SW1": 50, "SW2": 180}
 HAND_CHECK = "C1 (+ pad), D1 (cathode band), U1 / Q1 / Q2 (pin 1), J6 (pin 1 = Vin; stagger must match the footprint)"
 
 
@@ -62,11 +67,30 @@ def header_line(board, des, ref, pads, part, lcsc):
                 x=round(cx, 4), y=round(cy, 4), rot=round(rot % 360, 2), side="Top")
 
 
+def write_jlc(out, base, suffix, place):
+    groups = {}
+    for p in place:
+        groups.setdefault((p["lcsc"], p["val"], p["fp"]), []).append(p["des"])
+    with open(os.path.join(out, f"{base}-jlc-bom{suffix}.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
+        for (lcsc, val, fpn), des in sorted(groups.items(), key=lambda g: g[1][0]):
+            w.writerow([val, ",".join(des), fpn, lcsc])
+    with open(os.path.join(out, f"{base}-jlc-cpl{suffix}.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
+        for p in sorted(place, key=lambda p: p["des"]):
+            w.writerow([p["des"], f'{p["x"]:.4f}mm', f'{p["y"]:.4f}mm', p["side"], p["rot"]])
+    sides = sorted({p["side"] for p in place})
+    print(f"JLC{suffix or ' (one-sided)'}: {len(place)} placements in {len(groups)} BOM lines, {'+'.join(sides)}"
+          + (f"; through-hole: {', '.join(p['des'] for p in place if p.get('tht'))}" if any(p.get('tht') for p in place) else ""))
+
+
 def main(pcb):
     board = pcbnew.LoadBoard(pcb)
     out = os.path.dirname(os.path.abspath(pcb))
     base = os.path.splitext(os.path.basename(pcb))[0]
-    place, hand = [], []
+    place, hand, bottom = [], [], []
     for fp in sorted(board.GetFootprints(), key=lambda f: (f.GetReference()[0], len(f.GetReference()), f.GetReference())):
         ref = fp.GetReference()
         lcsc = next((f.GetText() for f in fp.GetFields() if f.GetName() == "LCSC"), "").strip()
@@ -76,27 +100,24 @@ def main(pcb):
             continue
         if not lcsc:
             continue                                   # test points, jumpers, plain holes: copper only
+        pos = fp.GetPosition()
+        line = dict(des=ref, val=fp.GetValue(), fp=fp.GetFPID().GetLibItemName().wx_str(), lcsc=lcsc,
+                    x=mm(pos.x), y=-mm(pos.y), rot=round((fp.GetOrientationDegrees() + ROT_FIX.get(ref, 0)) % 360, 2),
+                    side=side, tht=bool(fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE))
         if fp.IsExcludedFromBOM() or fp.IsDNP() or side == "Bottom":
             hand.append((ref, fp.GetValue(), fp.GetFPID().GetLibItemName().wx_str(), lcsc))
+            if side == "Bottom" and not (fp.IsExcludedFromBOM() or fp.IsDNP()):
+                bottom.append(line)
             continue
-        pos = fp.GetPosition()
-        place.append(dict(des=ref, val=fp.GetValue(), fp=fp.GetFPID().GetLibItemName().wx_str(), lcsc=lcsc,
-                          x=mm(pos.x), y=-mm(pos.y), rot=round(fp.GetOrientationDegrees() % 360, 2), side=side))
+        place.append(line)
     place += [header_line(board, *h) for h in HEADERS]
 
-    groups = {}
-    for p in place:
-        groups.setdefault((p["lcsc"], p["val"], p["fp"]), []).append(p["des"])
-    with open(os.path.join(out, f"{base}-jlc-bom.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
-        for (lcsc, val, fpn), des in sorted(groups.items(), key=lambda g: g[1][0]):
-            w.writerow([val, ",".join(des), fpn, lcsc])
-    with open(os.path.join(out, f"{base}-jlc-cpl.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        for p in sorted(place, key=lambda p: p["des"]):
-            w.writerow([p["des"], f'{p["x"]:.4f}mm', f'{p["y"]:.4f}mm', p["side"], p["rot"]])
+    write_jlc(out, base, "", place)
+    # Comparison quotes: JLC also places the bottom SMD parts (SW1, SW2), and optionally fits the through-hole AA
+    # holders. Bottom-side rotations are KiCad's as seen from the top: check them in JLC's preview like the top ones.
+    smd_b = [p for p in bottom if not p["tht"]]
+    write_jlc(out, base, "-2side", place + smd_b)
+    write_jlc(out, base, "-2side-tht", place + bottom)
     with open(os.path.join(out, f"{base}-hand-fit.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Value", "Part / note", "LCSC (order loose)"])
@@ -115,7 +136,7 @@ def main(pcb):
         w.writerow(["LCSC Part Number", "Quantity", "Per board", "Designator", "Description"])
         for lcsc, (per, desc, refs) in loose.items():
             w.writerow([lcsc, per * BOARDS, per, ",".join(refs), desc])
-    print(f"JLC: {len(place)} placements in {len(groups)} BOM lines; hand-fit {len(hand)}: "
+    print(f"hand-fit (one-sided order) {len(hand)}: "
           f"{', '.join(r[0] for r in hand)}")
     print(f"  check polarity in JLC's placement preview: {HAND_CHECK}")
 
