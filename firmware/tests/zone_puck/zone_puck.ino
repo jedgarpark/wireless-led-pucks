@@ -9,9 +9,10 @@
 //                Phase comes from the bridge's strobe clock in every packet and is carried
 //                forward on the puck's clock between packets, so all pucks (any bank) flash together.
 //   Failsafe     no packet for 2 s -> hold, then fade to dark over 1 s.
-//   Power cap    applied last: total drive R+G+B is held to POWER_BUDGET, scaling all three
-//                together (hue kept) only when a color exceeds it. Saturated colors can use
-//                the whole budget on one channel; white is shared across three.
+//   Power cap    applied last: estimated drive cost of R+G+B is held to POWER_BUDGET, scaling all
+//                three together (hue kept) only when a color exceeds it. Cost per channel follows
+//                the measured power curve, so any color at the cap draws about the same power:
+//                one channel at 255, or white at ~101 each.
 //
 // Boards:
 //   Feather RP2040 RFM: show light = on-board NeoPixel, status = red D13 LED
@@ -70,15 +71,41 @@ bool inaPoll() {                    // current LSB 1.25 mA, bus voltage LSB 1.25
 #endif
 constexpr uint8_t  ZONE        = PUCK_ZONE;
 static_assert(ZONE >= 1 && ZONE <= 16, "PUCK_ZONE must be 1..16");
-// Hard power cap: max total of R+G+B output (0..765). On the 3W NeoPixel each channel at 255
-// draws ~1 W, so 255 = ~1 W budget (protocol.md / CLAUDE.md): one color at full, or white at
-// ~1/3. 765 = no cap: OK ONLY for small NeoPixels (on-board / breadboard).
+// Hard power cap: max total channel cost (capCost below; red at 255 costs 255). On the 3W NeoPixel
+// 255 = ~1 W budget (protocol.md / CLAUDE.md): one color at full, or white at ~101 each.
+// 765 = no cap: OK ONLY for small NeoPixels (on-board / breadboard).
 // The external 3W NeoPixel MUST use 255 (or less). Build override: BUDGET=n tools/flash.sh ...
 #ifndef PUCK_POWER_BUDGET
 #define PUCK_POWER_BUDGET 765
 #endif
 constexpr uint16_t POWER_BUDGET = PUCK_POWER_BUDGET;
-static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channels");
+static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channel costs");
+// Channel cost model, from a sweep of 44 colors on the 3W LED from 3xAA through the MiniBoost
+// (firmware/tests/cap_sweep, test 2, 2026-12-05). Pack POWER adds up across channels (pack current
+// doesn't: it climbs as the pack sags), and each channel is close to linear above a small threshold:
+// power ~ k_c * (v - 17.7), with green and blue costing 0.934 and 0.917 of red. Fits every color with
+// a channel >= 64 to within 4%. Normalized so red at 255 costs 255 (~925 mW from the pack), so at
+// BUDGET=255 every color draws about the same: one channel at 255, white ~101 each, yellow ~140,140.
+constexpr float CAP_V0 = 17.7f;
+constexpr float CAP_W[3] = {255.0f / (255.0f - CAP_V0), 0.934f * 255.0f / (255.0f - CAP_V0),
+                            0.917f * 255.0f / (255.0f - CAP_V0)};
+inline float capCost(float r, float g, float b) {
+  float v[3] = {r, g, b}, c = 0;
+  for (int i = 0; i < 3; i++) if (v[i] > CAP_V0) c += CAP_W[i] * (v[i] - CAP_V0);
+  return c;
+}
+// Scale factor (<= 1) that brings r,g,b down to cost == budget. Piecewise linear: solve with the
+// channels above the threshold, then re-check which stay above it after scaling.
+inline float capScale(float r, float g, float b, float budget) {
+  float v[3] = {r, g, b}, s = 1.0f;
+  for (int iter = 0; iter < 4; iter++) {
+    float num = budget, den = 0;
+    for (int i = 0; i < 3; i++) if (v[i] * s > CAP_V0) { num += CAP_W[i] * CAP_V0; den += CAP_W[i] * v[i]; }
+    if (den <= 0) break;
+    s = num / den;
+  }
+  return s < 1.0f ? s : 1.0f;
+}
 constexpr float    DIMMER_GAMMA = 2.2f;
 constexpr float    STROBE_FLASH_S = 0.030f;
 constexpr uint32_t HOLD_MS = 2000, FADE_MS = 1000;
@@ -91,7 +118,7 @@ constexpr uint32_t HOLD_MS = 2000, FADE_MS = 1000;
 #endif
 #ifdef PUCK_DITHER
 constexpr uint32_t RENDER_US = 1000;     // 1 kHz
-constexpr uint16_t CAP_SLACK = 3;        // dithered channels can each sit up to 1 above their value
+constexpr uint16_t CAP_SLACK = 4;        // dithered channels can each sit up to 1 above their value (~1.07 cost each)
 #else
 constexpr uint32_t RENDER_US = 5000;     // 200 Hz
 constexpr uint16_t CAP_SLACK = 0;
@@ -249,8 +276,8 @@ constexpr uint32_t BOOT_CODE_MS = BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS + B
 uint8_t r0 = 1, g0 = 1, b0 = 1;   // last color written to the show light
 
 void writeShow(uint8_t r, uint8_t g, uint8_t b) {
-  uint16_t total = r + g + b;       // power cap here too, so the boot code obeys it
-  if (total > POWER_BUDGET + CAP_SLACK) { float s = (float)POWER_BUDGET / total; r = r * s; g = g * s; b = b * s; }
+  // Power cap here too, so the boot code obeys it.
+  if (capCost(r, g, b) > POWER_BUDGET + CAP_SLACK) { float s = capScale(r, g, b, POWER_BUDGET); r = r * s; g = g * s; b = b * s; }
 #ifdef PUCK_INA260
   if (!inaOk || inaTripped) r = g = b = 0;
 #endif
@@ -370,8 +397,7 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   float dim = powf(smoothed(0, nowMs) / 255.0f, DIMMER_GAMMA);
   float k = dim * gate * fail;
   float r = smoothed(1, nowMs) * k, g = smoothed(2, nowMs) * k, b = smoothed(3, nowMs) * k;
-  float total = r + g + b;
-  if (total > POWER_BUDGET) { float s = POWER_BUDGET / total; r *= s; g *= s; b *= s; }   // power cap, hue kept
+  if (capCost(r, g, b) > POWER_BUDGET) { float s = capScale(r, g, b, POWER_BUDGET); r *= s; g *= s; b *= s; }   // power cap, hue kept
   outR = (uint8_t)(r + 0.5f);
   outG = (uint8_t)(g + 0.5f);
   outB = (uint8_t)(b + 0.5f);

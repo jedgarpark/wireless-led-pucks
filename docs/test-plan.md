@@ -12,6 +12,7 @@ Do these in order; each step isolates one new piece.
 - Wiring per `hardware.md` (5 V supply, 74AHCT125, cap, resistor, common ground).
 - **Pass:** stable color at capped brightness; correct color order; LED warm, not hot, after 10 minutes.
 - Record current at several brightness levels with the INA260.
+- Passed on battery power (MiniBoost 5 V), 2026-12-05; see Results.
 - **Consider temporal dithering.** Check the bottom of slow (6 s) dimmer fades on the 3W LED. At 8 bits per channel, the last few levels step visibly (e.g. 2 → 3 → 4) and colors drift as each channel rounds separately; warm white at 4,3,2 isn't the same hue as 255,180,100. Seen on the on-board NeoPixel 2026-12-02, but acceptable there. If it shows on the 3W LED (likely, since it's much brighter), add temporal dithering in the puck render loop: alternate between neighbouring levels fast enough to read as the in-between value. Watch for interaction with the WS2811's own PWM rate (flicker, or banding on camera).
 
 ## 3. Radio link, bridge → one puck
@@ -160,7 +161,7 @@ LED current at `BUDGET=255` (the ~1 W cap), dimmer 255:
 - On USB the LED tops out at ~0.55 W, not 1 W: the rail sags to ~4.3 V and the "255 ≈ 1 W" figure was an estimate. Re-measure on the 5 V bench supply / MiniBoost, where per-channel current should be higher.
 - Current isn't linear in the drive value (red 32 → 10 mA, 128 → 62 mA, 255 → 135 mA); channels add (white 85×3 = 95 mA ≈ 3 × green 82 = 30 mA).
 - Total USB draw at worst ~175 mA (LED + QT Py + radio): fine for a Mac port.
-- Remaining for test 2: 10-minute heat run at full red, re-measure on a real 5 V supply.
+- Remaining for test 2: 10-minute heat run at full red, re-measure on a real 5 V supply. Both done on battery power, next section.
 
 **Slow dimmer fade (no dithering).** EMU program: red, white, warm white (255,180,100), each fading 255 → 0 → 255 over ~6 s, `BUDGET=255`. Firmware logged every output change at level ≤ 16 (`LOWLOG=16`).
 
@@ -169,3 +170,17 @@ LED current at `BUDGET=255` (the ~1 W cap), dimmer 255:
 - **Pink warm white** = per-channel rounding. Output went 16,12,6 (R:G 1.3, as intended 1.4) → 4,2,1 (2.0) → 2,1,1 (2.0, red and blue heavy) → 1,1,0 → 1,0,0 → off.
 - **Decision: add temporal dithering.** `zone_puck` `DITHER=1`: render at 1 kHz (was 200 Hz) and alternate each channel between neighbouring levels (first-order error feedback) so the average is the exact fractional value, including below level 1. Watch for camera shimmer at the very bottom (0 ↔ 1 switching), and compare with/without on the same program.
 - **Dithered fade, same program:** smooth at the bottom of the fade down and the start of the fade up; **warm white no longer turns pink**; no visible shimmer, by eye or through a phone camera. Radio unaffected by the 1 kHz render: 4,660 packets, 0 lost.
+
+### 2026-12-05: 3W LED puck on 3×AA + MiniBoost; power cap refit (test 2 passed, test 5 started)
+
+Setup: the same QT Py RP2040 3W LED puck, now on its real power path: 3×AA (resting 4.12 V at the start) → INA260 on the **battery side** → MiniBoost #4654 → LED side (NeoRGB + 3W LED + 1000 µF); QT Py 5V pad fed from the boost through a Schottky diode; USB plugged in for the log. Wiring: `hardware.md`, "Battery version". MiniBoost EN left open: OUT = **5.03 V** (not the 5.2 V in the listing; fine for the LED and NeoRGB).
+
+- **Bring-up:** `BUDGET=32 INA=600` first, then 128, then 255, with the console on full red. Battery-side draw at full red: cap 32 = 16 mA, 128 = 100 mA, 255 = 245 mA (3.55 V, 0.87 W). No trips, radio clean (RSSI −33 to −38 dBm, ~0 lost).
+- **Pack sag:** ~4.0 V resting → 3.55 V at 245 mA, ~1.8 Ω in the path: mostly holder, switch and breadboard jumpers, not the cells. Use short, heavy wires from the pack to the boost on the real puck.
+- **The old cap (R+G+B ≤ 255) let white draw less than a full color:** red/green/blue alone at 255 = 245/241/235 mA, white 85,85,85 = 188 mA.
+- **First fix, a current curve fitted to single channels, overshot:** white went to 108 each = 291 mA (1.01 W). Mixed colors cost more pack current than the sum of their channels, because the current climbs as the pack sags under the total load.
+- **Sweep** (`firmware/tests/cap_sweep`: 44 colors, held 1.5 s each, pack current and voltage from the INA260, logged as CSV; no radio, no faders). **Pack power adds across channels** (pack current doesn't), and each channel is close to linear above a small threshold: power ≈ k·(v − 17.7), with green and blue costing 0.934 and 0.917 of red. Fits every color with a channel ≥ 64 to within 4% (white, two-channel mixes, uneven mixes like 60,120,180). The bottom of the range (v ≈ 32) reads 15–20% above the model; the cap never acts there.
+- **New cap in `zone_puck`:** the channel cost above, normalized so red at 255 = 255 (~925 mW from the pack). At `BUDGET=255` every color at full draws about the same: **white 101,101,101 = 261 mA / 919 mW vs. red 255 = 266 mA / 928 mW** (same pack, same minute). Yellow/magenta/cyan come out ~140–146 per channel (was 128), orange 255,128 → 185,93 (was 170,85). The cap now holds pack *power*, so pack current at the cap rises as the cells drain (~230 mA fresh, more near empty).
+- **Heat run: passed.** ~14 min at full red (255,0,0): pack power steady at 908–920 mW, pack voltage 3.49 → 3.41 V as it drained (current 262 → 268 mA). LED (on its own aluminum board, as sold) only mildly warm; MiniBoost barely warm; NeoRGB cool. 19,139 packets, 1 lost, no dropouts. (One low reading at the end was from touching wiring to check heat.)
+- **Runtime estimate (not measured):** ~2000 mAh NiMH ÷ ~250 mA ≈ 8 h at full brightness nonstop, well past test 5's 3 h. Measure it as part of test 5.
+- Remaining for test 5: a full rundown at the cap on NiMH and on alkaline (brownouts as the cells drain, low-voltage behavior), with USB unplugged so the INA260 sees the QT Py and radio too.

@@ -187,9 +187,60 @@ NeoRGB Neo Out (edge pin) ──► 330 Ω ────────────�
 Before powering the LED:
 - **Don't connect the 5 V supply to the QT Py's 5V pad** while it's on USB (USB power path with external 5 V is unchecked). The QT Py and radio run from USB; only grounds are shared.
 - Thermal-tape the 3W LED to scrap aluminum.
-- Firmware: `ZONE=2 SHIM=1 RGB=1 BUDGET=32 INA=150 tools/flash.sh qtpuck firmware/tests/zone_puck` (dithering is on by default; `NODITHER=1` turns it off, `LOWLOG=16` logs every output change at the bottom of fades). `SHIM=1` sends the NeoRGB black; `RGB=1` = the 3W LED's byte order; `BUDGET` = power cap (R+G+B; 255 = ~1 W, the code default 765 = no cap, ~3 W at full white); `INA=150` = INA260 current trip in mA (LED off until reset; LED stays dark if the INA260 isn't found). Start low on USB power and step `BUDGET` up: 32 → 128 → 255.
-- Reading the INA260 (`Wire1` on the STEMMA QT port, address 0x40) isn't in `zone_puck` yet: add it to the puck's serial log (mA, V, mW next to the output color) before test 2.
-- Expected at the cap: ~200 mA at 5 V for any color (full red, full white, two-color mixes); blackout should read near 0 (WS2811 idle, a few mA).
+- Firmware: `ZONE=2 SHIM=1 RGB=1 BUDGET=32 INA=150 tools/flash.sh qtpuck firmware/tests/zone_puck` (dithering is on by default; `NODITHER=1` turns it off, `LOWLOG=16` logs every output change at the bottom of fades). `SHIM=1` sends the NeoRGB black; `RGB=1` = the 3W LED's byte order; `BUDGET` = power cap (estimated channel power, `protocol.md`; 255 = ~1 W, the code default 765 = no cap, ~3 W at full white); `INA=150` = INA260 current trip in mA (LED off until reset; LED stays dark if the INA260 isn't found). Start low on USB power and step `BUDGET` up: 32 → 128 → 255.
+- The INA260 is read by `zone_puck` (`INA=<trip mA>` builds): the log shows mA, V and mW once a second.
+- Measured 2026-12-05 on USB power (the "5 V supply" above was the QT Py's 5V pad): red 135 mA, white 95 mA at the cap; full table in `test-plan.md`.
+
+#### Battery version: 3×AA + MiniBoost (TPS61023)
+
+Same puck on its real power path (test 5): 3×AA → power switch → MiniBoost #4654 → 5.2 V for the LED side and, through a Schottky diode, the QT Py. The INA260 moves to the **battery side**, so it reads the whole puck's draw from the cells and the pack voltage (for runtime and NiMH vs. alkaline). USB can stay plugged in for the serial log.
+
+```
+3×AA (+) ──► switch ──► INA260 Vin+ ──[shunt]──► Vin− ──► MiniBoost IN
+                                                           MiniBoost EN: see table
+                                                           MiniBoost OUT (5.2 V) ──┬──► NeoRGB VIN (JST red)
+                                                                                   ├──► 1000 µF (+) ──► 3W NeoPixel 5V
+                                                                                   └──► Schottky ─►|── QT Py 5V pad
+                                                                                        (anode)   (cathode)
+USB (Mac, optional, for the log) ──► QT Py RP2040 ── 5V pad ──► RFM69 VIN
+                                      │  3V pad ─────────────► INA260 Vcc
+                                      │  STEMMA QT (SDA1/SCL1) ► INA260 SDA/SCL
+                                      │  TX (GPIO20) ─────────► NeoRGB SIG (JST white)
+                                      │  SCK/MI/MO, A3, A2 ───► RFM69 SCK/MISO/MOSI, CS, G0
+
+NeoRGB Neo Out ──► 330 Ω ──► 3W NeoPixel DIN
+
+3×AA (−) ── MiniBoost GND ── QT Py GND ── RFM69 GND ── INA260 GND ── NeoRGB GND ── 1000 µF (−) ── 3W NeoPixel GND
+```
+
+Changes from the USB version (everything else is wired as in the table above):
+
+| From | To | Notes |
+| --- | --- | --- |
+| **3×AA holder** | | NiMH (3.6–4.2 V) or alkaline (up to ~4.8 V fresh). Not lithium AA (~5.4 V, above the MiniBoost's 5 V input) |
+| Pack (+) | Power switch → INA260 Vin+ | Switch rated ≥ 1 A. No switch on the bench: unplug the pack |
+| Pack (−) | Common ground | |
+| **INA260 (battery side)** | | |
+| Vin+ | After the switch | |
+| Vin− | MiniBoost IN | Reads total current from the cells (LED + NeoRGB + boost losses, + QT Py and radio when USB is unplugged). VBus (tied to Vin+) = pack voltage |
+| Vcc / GND / SDA / SCL | As before (QT Py 3V, STEMMA QT) | |
+| **MiniBoost 5V @ 1A (#4654)** | | Input 2–5 V (starts at ~1.8–2 V), output 5.2 V. Max out at 4 V in (3 NiMH): 1.4 A; at 3 V in: 0.8 A |
+| IN | INA260 Vin− | |
+| GND | Common ground | |
+| OUT | NeoRGB VIN, LED 5V (with the 1000 µF), Schottky anode | Replaces the QT Py's 5V pad as the LED supply |
+| EN | Leave open if it's pulled up on the board, else tie to IN | Low = output fully off ("true disconnect"). Check: OUT reads ~5.2 V with EN open. Later: a GPIO can turn the whole LED side off |
+| **Schottky diode** (1N5817, 1N5819, SS14, …) | | Adafruit: feed the QT Py's 5V pad from an external source only through a diode, anode to the source, cathode to the 5V pad |
+| Anode | MiniBoost OUT | |
+| Cathode (band) | QT Py 5V pad | With USB plugged in too, the QT Py's own protection diode keeps the boost from back-feeding USB, and whichever is higher powers the board |
+| **Disconnect** | | |
+| QT Py 5V pad → NeoRGB VIN / INA260 Vin+ / LED | — | Those wires come off: the LED side now runs from the boost |
+
+Before switching on:
+- Meter MiniBoost OUT with the pack connected and the LED side disconnected: ~5.2 V.
+- First run at a low cap again, with the trip set for **battery-side** current (higher than LED current: lower voltage, plus boost losses): `ZONE=2 SHIM=1 RGB=1 BUDGET=32 INA=600 tools/flash.sh qtpuck firmware/tests/zone_puck`, then step `BUDGET` up to 255. Rough expectation at full red: ~0.7 W LED + ~0.2 W board ÷ ~85% boost efficiency ≈ 1.1 W ≈ 250–300 mA from a 3.6–4.2 V pack.
+- The A0 battery-sense divider (battery puck diagram above) isn't needed for this test: the INA260 reads the pack voltage.
+
+Bench result (2026-12-05, `test-plan.md`): works as drawn. EN left open: OUT = 5.03 V. At the ~1 W cap the pack supplies ~920 mW (~250–270 mA at 3.4–3.6 V); LED mildly warm, MiniBoost barely warm, NeoRGB cool after ~14 min at full red. ~1.8 Ω of sag in the bench wiring (holder, switch, jumpers): keep the pack-to-boost wires short and heavy.
 
 ### First LED bench test (no batteries)
 
