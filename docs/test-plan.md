@@ -184,3 +184,22 @@ Setup: the same QT Py RP2040 3W LED puck, now on its real power path: 3×AA (res
 - **Heat run: passed.** ~14 min at full red (255,0,0): pack power steady at 908–920 mW, pack voltage 3.49 → 3.41 V as it drained (current 262 → 268 mA). LED (on its own aluminum board, as sold) only mildly warm; MiniBoost barely warm; NeoRGB cool. 19,139 packets, 1 lost, no dropouts. (One low reading at the end was from touching wiring to check heat.)
 - **Runtime estimate (not measured):** ~2000 mAh NiMH ÷ ~250 mA ≈ 8 h at full brightness nonstop, well past test 5's 3 h. Measure it as part of test 5.
 - Remaining for test 5: a full rundown at the cap on NiMH and on alkaline (brownouts as the cells drain, low-voltage behavior), with USB unplugged so the INA260 sees the QT Py and radio too.
+
+### 2026-12-05: alkaline, 10 minutes at the cap (test 5, first look)
+
+Same puck and wiring. New `zone_puck` options for battery tests (INA builds): the log counts **mAh / mWh drawn** since boot; `HOLD=255,0,0` holds a color at full dimmer and ignores DMX (radio still runs and logs), so long runs don't depend on the console; `CUTOFF=2700` turns the LED off (latched) once the pack stays below 2.7 V (0.9 V/cell) for 5 s. Build: `HOLD=255,0,0 CUTOFF=2700 ZONE=2 SHIM=1 RGB=1 BUDGET=255 INA=600 tools/flash.sh qtpuck firmware/tests/zone_puck`. USB stays plugged in for the log, so the QT Py and radio run from USB (pack reads ~1 mA with the LED dark): pack figures are the LED side only.
+
+- **Old set, one cell dead (~1.0 V):** 3.50 → 2.70 V in 10 min (80 mV/min and speeding up), current 265 → 378 mA as the cap held ~0.93–1.02 W; only 56 mAh before the cutoff, which then turned the LED off as designed.
+- **Fresh Energizer MAX (1.5, 1.5, 1.6 V open circuit), full red for 10.5 min:**
+
+| Time | Pack | Current | Power | Drawn |
+| --- | --- | --- | --- | --- |
+| 0 | 4.12 V | 219 mA | 900 mW | 0 |
+| 3 min | 4.04 V | 224 mA | 904 mW | 11 mAh |
+| 6 min | 3.99 V | 228 mA | 907 mW | 22 mAh |
+| 10.5 min | 3.92 V | 232 mA | 912 mW | 40 mAh, 159 mWh |
+
+- Sag slowing (~30 mV in the first minute, ~14 mV/min by the end); power steady ~0.91 W; 0 packets lost.
+- **Runtime estimate (from Energizer's typical capacity at this load, ~1.5 Ah/cell to 0.9 V, not measured):** ~4–5 h of continuous full red with good wiring, ~10–15% less once the QT Py and radio also run from the pack. Shows with mixed cues will run longer. 10 minutes uses < 5% of the pack, and the alkaline curve isn't linear, so this run can't be extrapolated.
+- **Bench wiring costs runtime:** ~4.7 V open circuit vs. 4.11 V at 219 mA = ~2.7 Ω total, ~0.5 Ω of it the cells; the rest is holder, switch and jumpers. The 2.7 V cutoff (measured at the INA260) would trip with the cells still at ~1.05 V each. Shorten the pack wiring (and meter the drop across holder + switch under load) before a full rundown.
+- **Bugs found and fixed in `zone_puck`:** (1) the cutoff fired while the battery switch was off (0 V read as empty): now ignores < 1 V. (2) The show LED wasn't resent while its color stayed the same, so an LED that powers up after the board (battery switched on with USB already powering the QT Py) kept its power-on state: dark, or lit after a cutoff. Colors are now resent every 100 ms. Likely also the unexplained 1 → 16 mA jump at the start of the battery bring-up above.

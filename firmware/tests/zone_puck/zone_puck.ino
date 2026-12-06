@@ -35,6 +35,8 @@
 // Optional INA260 on the LED's 5 V feed (3W LED test puck, docs/hardware.md): logs current and
 // trips the show LED off (latched until reset) if it exceeds INA_TRIP_MA. If the INA260 doesn't
 // answer at boot, the show LED stays dark. Build: INA=<trip mA> tools/flash.sh ...
+// Battery rundown (INA260 on the battery side): the log also counts mAh / mWh drawn since boot, and
+// CUTOFF=<mV> turns the show LED off (latched) once the pack stays below that voltage for 5 s.
 #ifdef PUCK_INA260
 #include <Wire.h>
 #ifndef INA_TRIP_MA
@@ -48,6 +50,9 @@
 constexpr uint8_t INA_ADDR = 0x40;
 bool inaOk = false, inaTripped = false;
 float inaMa = 0, inaV = 0, inaMaxMa = 0, inaTripMa = 0;
+double inaMah = 0, inaMwh = 0;      // drawn since boot
+uint32_t inaLastUs = 0;
+bool inaCutoff = false;             // pack fell below INA_CUTOFF_MV (rundown test)
 bool inaRead(uint8_t reg, int16_t& v) {
   INA_WIRE.beginTransmission(INA_ADDR); INA_WIRE.write(reg);
   if (INA_WIRE.endTransmission(false) != 0) return false;
@@ -60,8 +65,17 @@ bool inaPoll() {                    // current LSB 1.25 mA, bus voltage LSB 1.25
   if (!inaRead(0x01, c) || !inaRead(0x02, vb)) { inaOk = false; return false; }
   inaMa = c * 1.25f; inaV = (uint16_t)vb * 0.00125f;
   if (fabsf(inaMa) > fabsf(inaMaxMa)) inaMaxMa = inaMa;
+  uint32_t us = micros();
+  if (inaLastUs) { double h = (us - inaLastUs) / 3.6e9; inaMah += fabsf(inaMa) * h; inaMwh += fabsf(inaMa) * inaV * h; }
+  inaLastUs = us;
   return true;
 }
+#endif
+
+// Rundown test: HOLD=r,g,b tools/flash.sh ... renders that color at full dimmer, ignoring DMX and
+// the failsafe (radio still runs and logs), so a long battery test doesn't depend on the console.
+#ifdef PUCK_HOLD_R
+constexpr float HOLD_RGB[3] = {PUCK_HOLD_R, PUCK_HOLD_G, PUCK_HOLD_B};
 #endif
 
 // Zone 1..16. Until the rotary switch is wired it's a build setting: tools/flash.sh passes
@@ -279,12 +293,17 @@ void writeShow(uint8_t r, uint8_t g, uint8_t b) {
   // Power cap here too, so the boot code obeys it.
   if (capCost(r, g, b) > POWER_BUDGET + CAP_SLACK) { float s = capScale(r, g, b, POWER_BUDGET); r = r * s; g = g * s; b = b * s; }
 #ifdef PUCK_INA260
-  if (!inaOk || inaTripped) r = g = b = 0;
+  if (!inaOk || inaTripped || inaCutoff) r = g = b = 0;
 #endif
-  if (r == r0 && g == g0 && b == b0) return;
+  // Resend unchanged colors every 100 ms anyway: an LED that powers up after the board (battery
+  // switched on with USB already powering the QT Py) otherwise keeps its power-on state until
+  // the color changes (seen 2026-12-05: dark, or lit after a cutoff).
+  static uint32_t lastSend = 0;
+  uint32_t t = millis();
+  if (r == r0 && g == g0 && b == b0 && t - lastSend < 100) return;
   pixel.setPixelColor(SHOW_IDX, pixel.Color(r, g, b));
   pixel.show();
-  r0 = r; g0 = g; b0 = b;
+  r0 = r; g0 = g; b0 = b; lastSend = t;
 }
 
 // level 0..1 of the boot red.
@@ -306,6 +325,9 @@ bool renderBoot(uint32_t nowMs) {
     showBoot(on ? 1.0f : 0.0f);
     return true;
   }
+#ifdef PUCK_HOLD_R
+  return false;                                            // rundown test: no wait for the radio
+#endif
   if (haveFrame) return false;
   float ph = (t % 3000) / 3000.0f;                        // 3 s breathing, 3%..25% of blink level
   showBoot(0.03f + 0.22f * (0.5f - 0.5f * cosf(ph * 2 * PI)));
@@ -397,6 +419,9 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   float dim = powf(smoothed(0, nowMs) / 255.0f, DIMMER_GAMMA);
   float k = dim * gate * fail;
   float r = smoothed(1, nowMs) * k, g = smoothed(2, nowMs) * k, b = smoothed(3, nowMs) * k;
+#ifdef PUCK_HOLD_R
+  r = HOLD_RGB[0]; g = HOLD_RGB[1]; b = HOLD_RGB[2];
+#endif
   if (capCost(r, g, b) > POWER_BUDGET) { float s = capScale(r, g, b, POWER_BUDGET); r *= s; g *= s; b *= s; }   // power cap, hue kept
   outR = (uint8_t)(r + 0.5f);
   outG = (uint8_t)(g + 0.5f);
@@ -460,6 +485,18 @@ void loop() {
       logf("[puck] INA260 TRIP: %.0f mA > %d mA, show LED off until reset\n", inaMa, INA_TRIP_MA);
     }
     if (!inaOk) { writeShow(0, 0, 0); logf("[puck] INA260 stopped answering: show LED off\n"); }
+#ifdef INA_CUTOFF_MV
+    static uint32_t lowSince = 0;
+    if (inaOk && !inaCutoff) {
+      if (inaV * 1000.0f >= INA_CUTOFF_MV || inaV < 1.0f) lowSince = 0;   // < 1 V = pack switched off, not empty
+      else if (!lowSince) lowSince = now;
+      else if (now - lowSince >= 5000) {
+        inaCutoff = true; writeShow(0, 0, 0);
+        logf("[puck] CUTOFF: pack %.3f V < %d mV for 5 s at %lus: show LED off. Drew %.0f mAh, %.0f mWh\n",
+             inaV, INA_CUTOFF_MV, now / 1000, inaMah, inaMwh);
+      }
+    }
+#endif
   }
 #endif
 
@@ -481,9 +518,9 @@ void loop() {
                   now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs,
                   silences, silentMs);
 #ifdef PUCK_INA260
-    logf("[puck]   INA260: %s now %.0f mA max %.0f mA at %.3f V (%.0f mW)%s\n",
-         inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMa * inaV,
-         inaTripped ? " TRIPPED" : "");
+    logf("[puck]   INA260: %s now %.0f mA max %.0f mA at %.3f V (%.0f mW) | drawn %.1f mAh %.1f mWh%s%s\n",
+         inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMa * inaV, inaMah, inaMwh,
+         inaTripped ? " TRIPPED" : "", inaCutoff ? " CUTOFF" : "");
     inaMaxMa = 0;
 #endif
     winGood = winLost = 0; rssiSum = 0;

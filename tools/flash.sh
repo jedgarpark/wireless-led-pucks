@@ -25,11 +25,16 @@ ROLE="$1"; SKETCH="$2"
 read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${ZONE:-}" ]] && FLAGS="-DPUCK_ZONE=$ZONE"   # one-off override: ZONE=10 tools/flash.sh qtpuck ...
 [[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
-[[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (R+G+B, 0..765): BUDGET=255 for the 3W LED
+[[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (channel power cost, 0..765): BUDGET=255 for the 3W LED
 [[ -n "${RGB:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_RGB=1"   # show LED is RGB order (3W NeoPixel #4544): RGB=1
 [[ -n "${LOWLOG:-}" ]] && FLAGS="${FLAGS:-} -DLOG_LOW_END=$LOWLOG"   # fade test: log output changes at or below this level: LOWLOG=16
 [[ -n "${NODITHER:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_NO_DITHER=1"   # turn off temporal dithering (on by default): NODITHER=1
 [[ -n "${INA:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_INA260=1 -DINA_TRIP_MA=$INA"   # INA260 on the LED feed, trip (mA): INA=150
+[[ -n "${CUTOFF:-}" ]] && FLAGS="${FLAGS:-} -DINA_CUTOFF_MV=$CUTOFF"   # with INA on the battery side: LED off below this pack voltage (mV): CUTOFF=2700
+if [[ -n "${HOLD:-}" ]]; then   # rundown test: hold this color at full dimmer, ignore DMX: HOLD=255,0,0
+  IFS=, read -r HR HG HB <<<"$HOLD"
+  FLAGS="${FLAGS:-} -DPUCK_HOLD_R=$HR -DPUCK_HOLD_G=$HG -DPUCK_HOLD_B=$HB"
+fi
 if [[ -n "${FQBN:-}" ]]; then
   PORT=$(arduino-cli board list --format json | python3 -c "
 import json,sys
