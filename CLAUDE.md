@@ -51,4 +51,4 @@ Lighting console ──► SHoW Baby (wireless DMX, City Theatrical) set as rece
 
 Live plan doc: https://claude.ai/artifact/LjKdZPBV5xyujstVkCHfB1
 
-Repo: https://github.com/jedgarpark/wireless-led-pucks (private, branch `main`)
+Repo: https://github.com/jedgarpark/wireless-led-pucks (public since 2026-12-06, MIT license, branch `main`)
