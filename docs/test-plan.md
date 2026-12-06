@@ -24,7 +24,7 @@ Do these in order; each step isolates one new piece.
 - Log sequence gaps → missed-frame rate.
 
 ## 4. Zone switch + status LED
-- Read the rotary switch; boot blink shows zone (implemented in `zone_puck`, 2026-12-04): red blinks, count = zone (1–16, ¼ s on / ¼ s off; zone 16 ≈ 9 s), played once at power-on; then dim red breathing until the first packet. (A color-group + 1–4 blinks version was tried first; counting was preferred.)
+- Read the rotary switch; boot blink shows zone (implemented in `zone_puck`, 2026-12-04): red blinks, count = zone (1–16, 150 ms on / 450 ms off, changed 2026-12-05 from ¼ s / ¼ s to make counting easier; zone 16 ≈ 11 s), played once at power-on; then dim red breathing until the first packet. (A color-group + 1–4 blinks version was tried first; counting was preferred.)
 - **Pass:** all 16 positions map to the right DMX channels; changing the switch takes effect within a few seconds without power cycling.
 
 ## 5. Battery power path

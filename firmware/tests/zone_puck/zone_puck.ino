@@ -20,7 +20,8 @@
 //                              on TX, status = on-board NeoPixel (no D13 LED). Wiring: docs/hardware.md
 //
 // Status (for untethered tests):
-//   Show light   zone code at power-on, played once: red blinks, count = zone (1-16)
+//   Show light   dark at power-on, then the zone code, played once: short red blinks (150 ms on /
+//                450 ms off), count = zone (1-16)
 //                then dim red breathing until the first packet for our bank
 //   Status       1 Hz blip = good link (>= 18 of 20 packets/s for our bank)   [QT Py: green]
 //                fast blink = losing packets                                   [QT Py: amber]
@@ -239,7 +240,7 @@ void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
 void setup() {
   pixel.begin();
   pixel.setBrightness(255);  // brightness handled explicitly below
-  showBoot(0.1f);   // dim red while USB serial and the radio come up
+  writeShow(0, 0, 0);   // dark until the zone code (a dim "alive" glow here read as an extra flash)
 
 
   Serial.begin(115200);
@@ -283,8 +284,8 @@ void setup() {
 
 // ---- Boot zone code (see header) ----
 constexpr uint8_t  BOOT_LEVEL = 80;                       // blink brightness (red channel)
-constexpr uint32_t BOOT_LEAD_MS = 400, BOOT_BLINK_MS = 500, BOOT_TAIL_MS = 600;   // blink = 250 on / 250 off
-constexpr uint8_t  ZONE_BLINKS = ZONE;                    // count = zone: zone 16 takes ~9 s
+constexpr uint32_t BOOT_LEAD_MS = 400, BOOT_BLINK_MS = 600, BOOT_ON_MS = 150, BOOT_TAIL_MS = 600;   // blink = 150 on / 450 off: short flashes, easy to count
+constexpr uint8_t  ZONE_BLINKS = ZONE;                    // count = zone: zone 16 takes ~11 s
 constexpr uint32_t BOOT_CODE_MS = BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS + BOOT_TAIL_MS;
 
 uint8_t r0 = 1, g0 = 1, b0 = 1;   // last color written to the show light
@@ -321,7 +322,7 @@ bool renderBoot(uint32_t nowMs) {
   uint32_t t = nowMs - startMs;
   if (t < BOOT_CODE_MS) {
     bool on = t >= BOOT_LEAD_MS && t < BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS
-              && (t - BOOT_LEAD_MS) % BOOT_BLINK_MS < BOOT_BLINK_MS / 2;
+              && (t - BOOT_LEAD_MS) % BOOT_BLINK_MS < BOOT_ON_MS;
     showBoot(on ? 1.0f : 0.0f);
     return true;
   }
