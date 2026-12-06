@@ -5,3 +5,10 @@ fp-info-cache
 _autosave-*
 __pycache__/
 fab/
+# STEP twins of the VRML models, made by export_3d.py on every run (real STEP models stay tracked)
+3d/Adafruit_NeoPixel_3W_4544.step
+3d/Adafruit_RFM69HCW_3070.step
+3d/BH-AA-A5BJ012.step
+3d/SMTSO_M3_H1.5mm.step
+3d/SW_MSK12C02.step
+3d/SW_SKAR-16S.step
