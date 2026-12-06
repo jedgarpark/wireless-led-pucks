@@ -303,7 +303,7 @@ On-board NeoPixel (status) is GPIO12 with power on GPIO11, same as the QT Py RP2
 | A2 | Radio G0 (interrupt) | Wired |
 | TX | NeoPixel data (later 3W LED via level shifter) | Wired |
 | A0 | Battery voltage: 100k/100k divider from the pack after the power switch (no drain when off), 100 nF on A0. Fresh alkaline ~4.8 V reads ~2.4 V | Planned (decided 2026-12-03: keep on the prototype) |
-| A1, SDA, SCL, RX | Rotary zone switch, 4 code bits (internal pull-ups, common to GND) | Planned; zone set by `flash.sh` until wired |
+| A1, SDA, SCL, RX | Rotary zone switch, 4 code bits (internal pull-ups, common to GND): A1 = 1, RX = 2, SDA = 4, SCL = 8; zone = code + 1 | `ZONE_SW=1` builds read them at boot. No switch yet: jumper the bits to GND by hand (none = zone 1; e.g. RX + SDA = code 6 = zone 7), then reset. Without `ZONE_SW` the zone comes from `flash.sh` |
 
 - No spare pads. Also usable without a cable: the on-board NeoPixel (status) and, on the QT Py RP2040, the BOOT button as an input (e.g. arming OTA updates).
 - The custom puck PCB uses a bare RP2040 (30 GPIOs), so it can have radio RST and a status LED again; this budget only applies to QT Py/Xiao-based pucks.

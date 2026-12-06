@@ -79,13 +79,42 @@ bool inaPoll() {                    // current LSB 1.25 mA, bus voltage LSB 1.25
 constexpr float HOLD_RGB[3] = {PUCK_HOLD_R, PUCK_HOLD_G, PUCK_HOLD_B};
 #endif
 
-// Zone 1..16. Until the rotary switch is wired it's a build setting: tools/flash.sh passes
-// -DPUCK_ZONE=<n> per role (puck = 1, qtpuck = 2). Default 1.
+// Zone 1..16. Default: a build setting (tools/flash.sh passes -DPUCK_ZONE=<n> per role: puck = 1,
+// qtpuck = 2). ZONE_SW=1 builds (-DPUCK_ZONE_SWITCH) read it at boot from the rotary switch instead:
+// 4 code bits, internal pull-ups, switch common to GND, so a bit is 1 when its pin is grounded and
+// zone = code + 1 (switch 0-F = zone 1-16). Pins as on the carrier PCB (docs/hardware.md):
+//   bit 1 = A1, bit 2 = RX, bit 4 = SDA, bit 8 = SCL
+// No switch yet? Jumper those pins to GND by hand (nothing grounded = zone 1). Read once at boot:
+// press reset after changing them.
 #ifndef PUCK_ZONE
 #define PUCK_ZONE 1
 #endif
-constexpr uint8_t  ZONE        = PUCK_ZONE;
-static_assert(ZONE >= 1 && ZONE <= 16, "PUCK_ZONE must be 1..16");
+static_assert(PUCK_ZONE >= 1 && PUCK_ZONE <= 16, "PUCK_ZONE must be 1..16");
+#ifdef PUCK_ZONE_SWITCH
+#if defined(ARDUINO_ADAFRUIT_QTPY_RP2040)
+  constexpr uint8_t ZONE_PINS[4] = {28, 5, 24, 25};     // A1, RX, SDA, SCL (GPIO); INA260 is on Wire1, not these
+#elif defined(ARDUINO_SEEED_XIAO_RP2040)
+  constexpr uint8_t ZONE_PINS[4] = {D1, D7, D4, D5};    // A1, RX, SDA, SCL
+  #ifdef PUCK_INA260
+  #error "Xiao: the INA260 uses SDA/SCL (Wire), which are zone bits 4/8. Build without ZONE_SW, or without INA"
+  #endif
+#else
+  #error "ZONE_SW: no zone switch pins for this board (QT Py RP2040 or Xiao RP2040)"
+#endif
+#endif
+uint8_t ZONE = PUCK_ZONE;
+uint8_t ZONE_CODE = 0xFF;          // raw switch code, 0xFF = no switch (build setting)
+
+void readZone() {
+#ifdef PUCK_ZONE_SWITCH
+  for (uint8_t p : ZONE_PINS) pinMode(p, INPUT_PULLUP);
+  delay(5);                        // let the pull-ups charge the wires
+  uint8_t code = 0;
+  for (int i = 0; i < 4; i++) if (digitalRead(ZONE_PINS[i]) == LOW) code |= 1 << i;
+  ZONE_CODE = code;
+  ZONE = code + 1;
+#endif
+}
 // Hard power cap: max total channel cost (capCost below; red at 255 costs 255). On the 3W NeoPixel
 // 255 = ~1 W budget (protocol.md / CLAUDE.md): one color at full, or white at ~101 each.
 // 765 = no cap: OK ONLY for small NeoPixels (on-board / breadboard).
@@ -159,7 +188,7 @@ constexpr int8_t   SEQ_SLACK = 4;        // packets of timing slack when telling
   constexpr int SHOW_PIXEL_PIN = PIN_NEOPIXEL;   // Feather: on-board NeoPixel is the show light for now
 #endif
 
-const uint8_t MY_BANK = puck::bankOf(ZONE);
+uint8_t MY_BANK = 0;               // set in setup() once the zone is known
 
 // Temporary level shifter: a WS2811 powered at 5 V placed before the show LED (NeoRGB #5888 or
 // one spare NeoPixel) regenerates the data line at 5 V, but eats the first pixel's 3 bytes.
@@ -238,6 +267,8 @@ void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
 }
 
 void setup() {
+  readZone();
+  MY_BANK = puck::bankOf(ZONE);
   pixel.begin();
   pixel.setBrightness(255);  // brightness handled explicitly below
   writeShow(0, 0, 0);   // dark until the zone code (a dim "alive" glow here read as an extra flash)
@@ -270,6 +301,11 @@ void setup() {
        inaOk ? "OK" : "NOT FOUND - show LED stays dark", (uint16_t)id, INA_TRIP_MA, POWER_BUDGET);
 #endif
   int16_t s = puck::beginRadio(radio, 13);
+  if (ZONE_CODE != 0xFF)
+    logf("[puck] zone switch code %X (A1=%u RX=%u SDA=%u SCL=%u grounded) -> zone %u\n", ZONE_CODE,
+         ZONE_CODE & 1, (ZONE_CODE >> 1) & 1, (ZONE_CODE >> 2) & 1, (ZONE_CODE >> 3) & 1, ZONE);
+  else
+    logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
   logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
                 ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
                 s == RADIOLIB_ERR_NONE ? "OK" : "FAIL", s);
@@ -285,8 +321,9 @@ void setup() {
 // ---- Boot zone code (see header) ----
 constexpr uint8_t  BOOT_LEVEL = 80;                       // blink brightness (red channel)
 constexpr uint32_t BOOT_LEAD_MS = 400, BOOT_BLINK_MS = 600, BOOT_ON_MS = 150, BOOT_TAIL_MS = 600;   // blink = 150 on / 450 off: short flashes, easy to count
-constexpr uint8_t  ZONE_BLINKS = ZONE;                    // count = zone: zone 16 takes ~11 s
-constexpr uint32_t BOOT_CODE_MS = BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS + BOOT_TAIL_MS;
+// count = zone (zone 16 takes ~11 s); ZONE is set at the top of setup(), before these are used
+#define ZONE_BLINKS  ((uint32_t)ZONE)
+#define BOOT_CODE_MS (BOOT_LEAD_MS + ZONE_BLINKS * BOOT_BLINK_MS + BOOT_TAIL_MS)
 
 uint8_t r0 = 1, g0 = 1, b0 = 1;   // last color written to the show light
 

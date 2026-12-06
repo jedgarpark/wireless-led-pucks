@@ -24,6 +24,7 @@ role() {   # prints "<fqbn> <serial or -> [build flags]"
 ROLE="$1"; SKETCH="$2"
 read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${ZONE:-}" ]] && FLAGS="-DPUCK_ZONE=$ZONE"   # one-off override: ZONE=10 tools/flash.sh qtpuck ...
+[[ -n "${ZONE_SW:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_ZONE_SWITCH=1"   # zone from the rotary switch (or jumpers) on A1/RX/SDA/SCL at boot: ZONE_SW=1
 [[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
 [[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (channel power cost, 0..765): BUDGET=255 for the 3W LED
 [[ -n "${RGB:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_RGB=1"   # show LED is RGB order (3W NeoPixel #4544): RGB=1
