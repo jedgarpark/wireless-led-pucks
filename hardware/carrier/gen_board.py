@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Place the carrier PCB (KiCad 9): outline, footprints, nets, pours. Routing is a later step.
+"""Place the carrier PCB (KiCad 10): outline, footprints, nets, pours. Routing is a later step.
 
-Run with KiCad's bundled Python (it has pcbnew):
-  "/Volumes/EXPRESS_2TB_HD/apps/KiCad 9/KiCad.app/Contents/Frameworks/Python.framework/Versions/Current/bin/python3" \
-      hardware/carrier/gen_board.py
+Run with KiCad's bundled Python (it has pcbnew):  hardware/carrier/kpy gen_board.py   (KiCad path: kicad_env.py)
 
 Netlist comes from gen_schematic.PARTS (pin number = pad number for every part here).
 Coordinates: mm, board center = (0, 0), +y down, top view. Board 89 mm round.
@@ -26,8 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from gen_schematic import PARTS, sym_uuid  # noqa: E402
 
-KICAD_CLI = "/Volumes/EXPRESS_2TB_HD/apps/KiCad 9/KiCad.app/Contents/MacOS/kicad-cli"
-KICAD_FP = "/Volumes/EXPRESS_2TB_HD/apps/KiCad 9/KiCad.app/Contents/SharedSupport/footprints"
+from kicad_env import KICAD_CLI, KICAD_FP
 OX, OY = 100.0, 100.0            # board center on the KiCad page
 R_BOARD = 44.5             # 89 mm (3.5 in)
 
@@ -50,16 +47,17 @@ def edge_angle(x, y):
 ROW = 19.0
 HOLDERS = {"BT3": (-ROW, "left"), "BT2": (0.0, "right"), "BT1": (ROW, "left")}
 
-LED_CY = -7.5                     # 3W LED board (35 x 25) center: 2 mm below the XIAO, its screws clear the RFM69
+LED_CY = 0.0                      # 3W LED board (35 x 25, y -12.5..12.5): centered on the board
 LED_HX, LED_HY = 14.0, 10.7       # its M3 holes (28.0 x 21.4 pattern)
 
 # (x, y, rotation_deg, side). Module origins: XIAO = its lower-left corner; RFM69 / MiniBoost = pin 1.
 PLACE = {
     "M1": (-8.9, -21.6, 0, "F"),            # XIAO: x -8.9..8.9, y -42.6..-21.6, USB-C lip at the top edge
-    # RFM69 turned so its 9-pin header (all the signals) sits in the 2.4 mm gap between BT2 and BT1 (y 9.5) and the
-    # 5-pin support header (G1-G5) below BT1 (y 34.9): no header joints under a holder. x -12.95..12.45,
-    # y 6.96..36.17; antenna corner lower left (ANT pad -8.9, 31.5)
-    "M2": (10.16, 9.5, 180, "F"),
+    # RFM69 below the centered LED, turned 270 so its antenna corner is at the bottom edge (ANT pad ~(9.9, 34.8)):
+    # module x -14.6..14.6, y 15.0..40.4 (1.5 mm clear of the LED's screw heads, which sit higher than the module's
+    # underside); 9-pin header (signals) a column at x -12.07, 5-pin (support) at x 13.34.
+    # SMD headers: no holes, so the joints can sit over BT1 on the other side.
+    "M2": (-12.065, 17.286, 270, "F"),
     # MiniBoost header across the board just above the top holder (y -28.8), body hanging over BT3 (it is on the
     # other side): x 19.0..30.4, y -31.3..-13.6
     "M3": (28.0, -28.8, 180, "F"),
@@ -80,8 +78,9 @@ PLACE = {
     "TP9": (-16.38, -31.5, 0, "F"), "TP7": (-13.84, -31.5, 0, "F"), "TP8": (-11.3, -31.5, 0, "F"),
     # BOTTOM, in the strip above the top holder (reachable with the battery cover open): zone switch, and
     # the SDA/SCL cut jumpers beside it
+    # the jumpers sit above the switch, between the two columns kept clear for the QT Py header holes (variant.py)
     "SW2": (0.0, -32.0, 0, "B"),
-    "JP2": (-7.5, -31.0, 0, "B"), "JP3": (7.4, -31.0, 0, "B"),
+    "JP2": (3.0, -37.45, 0, "B"), "JP3": (-3.0, -37.45, 0, "B"),
     # above the MiniBoost: diode to VSYS, VSYS cap
     "D1": (15.0, -36.5, 0, "F"), "C4": (11.5, -40.0, 0, "F"), "TP5": (20.5, -35.5, 0, "F"),
     # right band: level shifter, its cap, data resistor, test points; 5 V bulk cap lower right
@@ -91,8 +90,18 @@ PLACE = {
 }
 # Slide switch: BOTTOM, at the left edge past the end of the top holder, worked from the side. Holder corners
 # (r 40.6) limit it to about 200-212 deg; it sits by the BT3 + pin (PACK+).
-SW1_R, SW1_DEG = 41.9, 205.0
+SW1_R, SW1_DEG = 41.65, 205.0   # mounting tabs >= EDGE_CLEAR from the edge
 SW1_AT = (SW1_R * math.cos(math.radians(SW1_DEG)), SW1_R * math.sin(math.radians(SW1_DEG)))
+
+EDGE_CLEAR = 0.5           # copper to board edge (as set in the .kicad_pro)
+
+# XIAO pad columns (bottom copper of the QT Py-hole variant) plus 0.5 mm: pads 2.75 x 2 at x 0.835 / 17.0 and
+# y -18.12..-2.88 in the footprint, which is placed at PLACE["M1"].
+QTPY_KEEP = 0.5
+def qtpy_columns():
+    x = PLACE["M1"][0]
+    return [(x + px - 1.375 - QTPY_KEEP, x + px + 1.375 + QTPY_KEEP) for px in (0.835, 17.0)]
+QTPY_Y = (PLACE["M1"][1] - 18.12 - 1.0 - QTPY_KEEP, PLACE["M1"][1] - 2.88 + 1.0 + QTPY_KEEP)
 
 def schematic_nets():
     """{(ref, pad): net name} from the schematic's own netlist, so board nets match it exactly."""
@@ -103,9 +112,14 @@ def schematic_nets():
                        check=True, capture_output=True)
         text = open(out).read()
     nets = {}
-    for m in re.finditer(r'\(net \(code "?\d+"?\) \(name "([^"]*)"\)(.*?)\)\s*(?=\(net |\)\s*\)\s*$)', text, re.S):
-        for node in re.finditer(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"\)', m.group(2)):
+    text = text[text.index("(nets"):]             # KiCad 9 writes one line per node, KiCad 10 one per field
+    starts = list(re.finditer(r'\(net\s+\(code\s+"?\d+"?\)\s+\(name\s+"([^"]*)"\)', text))
+    for i, m in enumerate(starts):
+        block = text[m.end():starts[i + 1].start() if i + 1 < len(starts) else len(text)]
+        for node in re.finditer(r'\(node\s+\(ref\s+"([^"]+)"\)\s+\(pin\s+"([^"]+)"\)', block):
             nets[(node.group(1), node.group(2))] = m.group(1)
+    if not nets:
+        raise SystemExit("no nets parsed from the schematic netlist (format changed?)")
     return nets
 
 def load(fpid):
@@ -131,7 +145,7 @@ def add_zone(board, net, layer, pts, priority=0, rule_area=False, name="", no_tr
     z.SetLayer(layer)
     if rule_area:
         z.SetIsRuleArea(True)
-        z.SetDoNotAllowCopperPour(no_pour)
+        (getattr(z, "SetDoNotAllowZoneFills", None) or z.SetDoNotAllowCopperPour)(no_pour)
         z.SetDoNotAllowTracks(no_tracks)
         z.SetDoNotAllowVias(no_vias)
         z.SetDoNotAllowPads(False)
@@ -178,22 +192,27 @@ def write_netclasses():
         out.append(c)
         patterns += [{"netclass": name, "pattern": "/" + n} for n in cfg["nets"]]
     ns["classes"], ns["netclass_patterns"] = out, patterns
+    # Holes inside another part's courtyard: here always a part on the other side (LED standoffs and the
+    # MiniBoost header over the bottom holders), which KiCad 10 flags by default. Off, as in KiCad 9.
+    sev = d.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rule_severities", {})
+    sev.update(pth_inside_courtyard="ignore", npth_inside_courtyard="ignore")
     json.dump(d, open(path, "w"), indent=2)
 
 # ---------------------------------------------------------------------------------------------
 # Silkscreen
 
 BRAND = ("JEP Productions", "NeoPuck v0.1 2026")
-NO_LABEL = ("M", "H", "BT", "LED")          # modules carry their own pin labels; holes and holders need none
+NO_LABEL = ("M", "H", "BT", "LED", "JP")    # modules carry their own pin labels; holes, holders need none; jumpers have notes
 SOLID_GND = ("TP10", "M2")                   # GND pins that get solid pour connections
 INA_ROW = ("TP1", "TP2", "TP10", "TP9", "TP7", "TP8")
 LABELS = [  # (text, x, y, side, size): board-level notes
     ("5V", 32.5, -7.9, "F", 0.8), ("DI", 37.1, -7.9, "F", 0.8), ("GND", 41.7, -7.9, "F", 0.8),   # J2 wire pads
     ("LED IN", 37.1, -10.0, "F", 0.8),
-    ("ZONE: dial 0-F = 1-16", 0.0, -37.4, "B", 0.9),           # rotary switch reads 0-15; zones are 1-16
+    ("ZONE", 13.6, -36.6, "B", 1.0), ("0-F = 1-16", 13.6, -34.8, "B", 0.8),   # beside the dial, outside the QT Py pads
+    ("SCL", -3.0, -39.5, "B", 0.8), ("SDA", 3.0, -39.5, "B", 0.8),           # cut jumpers JP3 / JP2 (zone bits)           # rotary switch reads 0-15; zones are 1-16
     ("PWR", -33.0, -24.0, "B", 1.0),
     ("MiniBoost", 24.5, -23.5, "F", 1.0), ("RFM69", 0.0, 22.0, "F", 1.2),    # inside the module outlines
-    ("ANT: 78 mm wire", -8.6, 38.4, "F", 0.8),                # 1/4 wave at 915 MHz, soldered to the breakout
+    ("ANT: 78 mm wire", 7.0, 41.6, "F", 0.8),                 # 1/4 wave at 915 MHz, soldered to the breakout
     ("INA260: cut JP1", -15.5, -37.0, "F", 0.8),               # beside the INA test-point row
     ("#", -20.3, 30.9, "B", 1.0),                              # write-in puck number box (drawn below)
     ("JLCJLCJLCJLC", 0.0, 4.0, "B", 0.8),                      # tells JLC where to print its order number (under BT2)
@@ -217,7 +236,7 @@ def silkscreen(board):
     """Board notes, then every footprint's label placed by trying spots around the part until one is clear of
     pads, holes, silk and the other labels. Test points show their function (value) instead of TPn."""
     for i, line in enumerate(BRAND_TOP):
-        text(board, line, 24.0, 22.4 + 2.2 * i, "F", 1.2 if i == 0 else 1.0)     # top: right of the RFM69
+        text(board, line, 25.2, 22.4 + 2.2 * i, "F", 1.2 if i == 0 else 1.0)     # top: right of the RFM69
     for i, line in enumerate(BRAND_BOT):
         text(board, line, -8.0, 30.0 + 2.1 * i, "B", (1.2, 1.0, 0.9, 0.8)[i])    # bottom: below BT1
     for s_, x, y, side, size in LABELS:
@@ -268,6 +287,9 @@ def silkscreen(board):
     for d in board.GetDrawings():
         if d.GetLayer() in (pcbnew.F_SilkS, pcbnew.B_SilkS):
             obstacles["B" if d.GetLayer() == pcbnew.B_SilkS else "F"].append(inflate(d.GetBoundingBox(), 0.15))
+
+    for x0, x1 in qtpy_columns():                 # bottom pads of the QT Py-hole variant (variant.py)
+        obstacles["B"].append(pcbnew.BOX2I(V(x0, QTPY_Y[0]), pcbnew.VECTOR2I(pcbnew.FromMM(x1 - x0), pcbnew.FromMM(QTPY_Y[1] - QTPY_Y[0]))))
 
     def free(bb, side):
         for corner in ((bb.GetLeft(), bb.GetTop()), (bb.GetRight(), bb.GetTop()),
@@ -334,7 +356,7 @@ def main():
     ds.m_MinClearance = pcbnew.FromMM(0.15)
     ds.m_ViasMinSize = pcbnew.FromMM(0.5)
     ds.m_MinThroughDrill = pcbnew.FromMM(0.3)
-    ds.m_CopperEdgeClearance = pcbnew.FromMM(0.3)
+    ds.m_CopperEdgeClearance = pcbnew.FromMM(EDGE_CLEAR)
     nc = ds.m_NetSettings.GetDefaultNetclass()
     nc.SetTrackWidth(pcbnew.FromMM(0.25)); nc.SetClearance(pcbnew.FromMM(0.2))
     nc.SetViaDiameter(pcbnew.FromMM(0.6)); nc.SetViaDrill(pcbnew.FromMM(0.3))
@@ -349,6 +371,10 @@ def main():
         fp = load(fpid)
         fp.SetReference(ref)
         fp.SetValue(value)
+        if lcsc:                                      # part number for the JLCPCB BOM: a hidden field
+            fp.SetField("LCSC", lcsc)
+            f = next(x for x in fp.GetFields() if x.GetName() == "LCSC")
+            f.SetVisible(False); f.SetLayer(pcbnew.B_Fab if PLACE.get(ref, (0, 0, 0, "F"))[3] == "B" else pcbnew.F_Fab)
         fp.SetFPID(pcbnew.LIB_ID(*fpid.split(":")))
         fp.SetPath(pcbnew.KIID_PATH("/" + sym_uuid(ref)))
         fp.SetSheetname("/"); fp.SetSheetfile("puck-carrier.kicad_sch")
@@ -413,7 +439,7 @@ def main():
     add_zone(board, gnd, pcbnew.F_Cu, ring, 0, name="GND_top")
     add_zone(board, gnd, pcbnew.B_Cu, ring, 0, name="GND_bottom")
     # RFM69 antenna corner (bottom right of the breakout, ANT pad near -8.9, 31.5): no pour, both layers
-    add_zone(board, None, pcbnew.F_Cu, [(-16.0, 25.0), (-2.0, 25.0), (-2.0, 45.0), (-16.0, 45.0)], rule_area=True, name="ANT_keepout")
+    add_zone(board, None, pcbnew.F_Cu, [(3.0, 25.0), (17.0, 25.0), (17.0, 45.0), (3.0, 45.0)], rule_area=True, name="ANT_keepout")
 
     # pre-route: U1 pad 1 (OE, tied to GND) sits between its data pins, where the pour can't reach once routed:
     # a stub straight out past the pad row and a via to the bottom pour, locked so the router keeps it
@@ -437,6 +463,19 @@ def main():
     xa, xb, ya, yb = PLACE["M1"][0] + 2.6, PLACE["M1"][0] + 17.8 - 2.6, PLACE["M1"][1] - 21.0, PLACE["M1"][1]
     add_zone(board, None, pcbnew.F_Cu, [(xa, ya), (xb, ya), (xb, yb), (xa, yb)], rule_area=True, name="XIAO_keepout",
              no_tracks=True, no_vias=True, no_pour=False, layers=("F",))
+    # - bottom copper behind the XIAO pad columns: nothing at all, so the "qtpy" variant (variant.py) can give
+    #   those pads plated holes and bottom copper without touching any track, via or pour. Same routing for both.
+    for x0, x1 in qtpy_columns():
+        add_zone(board, None, pcbnew.B_Cu, [(x0, QTPY_Y[0]), (x1, QTPY_Y[0]), (x1, QTPY_Y[1]), (x0, QTPY_Y[1])],
+                 rule_area=True, name="QTPY_holes_keepout", no_tracks=True, no_vias=True, no_pour=True, layers=("B",))
+
+    # - a ring along the edge, both layers: no tracks or vias within EDGE_CLEAR + 0.15 mm of the edge (Freerouting
+    #   doesn't take the board's edge clearance from the DSN)
+    z = add_zone(board, None, pcbnew.F_Cu, circle_poly(R_BOARD + 1.0), rule_area=True, name="edge_keepout",
+                 no_tracks=True, no_vias=True, no_pour=False)
+    ol = z.Outline(); ol.NewHole()
+    for x, y in circle_poly(R_BOARD - EDGE_CLEAR - 0.15):
+        ol.Append(pcbnew.FromMM(OX + x), pcbnew.FromMM(OY + y), 0, 0)
 
     out = os.path.join(HERE, "puck-carrier.kicad_pcb")
     board.Save(out)

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Run a carrier script with KiCad's bundled Python (has pcbnew). Same KICAD_APP default as kicad_env.py.
+KICAD_APP="${KICAD_APP:-/Volumes/EXPRESS_2TB_HD/apps/KiCad/KiCad.app}"
+cd "$(dirname "$0")" && exec "$KICAD_APP/Contents/Frameworks/Python.framework/Versions/Current/bin/python3" "$@"

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Autoroute the carrier with Freerouting: export Specctra DSN, run the router, import the SES.
 
-Run with KiCad's bundled Python (pcbnew):
+Run with KiCad's bundled Python (pcbnew), e.g. ./kpy route.py ...:
   route.py export <dsn>          write the DSN (net classes from the .kicad_pro)
   route.py import <ses>          load the routed session into puck-carrier.kicad_pcb, refill zones, save
 Freerouting (CLI build, v2.6.0) runs between the two:  freerouting-cli -de <dsn> -do <ses> -mp 20
@@ -35,7 +35,7 @@ def stitch(board, step=4.0, r_max=41.0, margin=0.9):
         for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
             if z.IsOnLayer(layer):
                 fills[layer] = z.GetFilledPolysList(layer)
-    keepouts = [z for z in board.Zones() if z.GetIsRuleArea() and (z.GetDoNotAllowVias() or z.GetDoNotAllowCopperPour())]
+    keepouts = [z for z in board.Zones() if z.GetIsRuleArea() and (z.GetDoNotAllowVias() or (getattr(z, "GetDoNotAllowZoneFills", None) or z.GetDoNotAllowCopperPour)())]
     ox, oy = MM(100), MM(100)
     n = 0
     k = int(r_max // step)

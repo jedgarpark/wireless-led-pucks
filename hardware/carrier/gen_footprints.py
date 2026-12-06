@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the carrier PCB's custom footprints (KiCad 9) into puck-carrier.pretty/.
+"""Generate the carrier PCB's custom footprints (KiCad 10) into puck-carrier.pretty/.
 
 Sources (docs/hardware.md, "Carrier PCB"):
 - XIAO RP2040: pad positions from Seeed's XIAO-RP2040-SMD (OPL_Kicad_Library; that file is KiCad 10
@@ -74,7 +74,6 @@ class FP:
                 f'(property "Reference" "REF**" (at {n(self.ref_at[0])} {n(self.ref_at[1])} 0) (layer "F.SilkS") {u()} {eff})',
                 f'(property "Value" "{self.name}" (at {n(self.val_at[0])} {n(self.val_at[1])} 0) (layer "F.Fab") {u()} {eff})',
                 f'(property "Datasheet" "" (at 0 0 0) (layer "F.Fab") {hid} {u()} {eff})',
-                f'(property "Description" "{self.descr}" (at 0 0 0) (layer "F.Fab") {hid} {u()} {eff})',
                 f'(attr {self.attr})']
         open(os.path.join(OUT, self.name + ".kicad_mod"), "w").write("\n".join(head + self.items + getattr(self, "models", [])) + "\n)\n")
 
@@ -83,14 +82,29 @@ def courtyard(fp, x1, y1, x2, y2):
 
 # ---------------------------------------------------------------------------------------------
 
-def xiao():
+XIAO_PAD_X = (0.835, 17.0)          # pad centers (Seeed); the pads overhang the module edge
+QTPY_HOLE_DX = 7.62                  # QT Py RP2040 header rows: 15.24 mm apart (Adafruit's .brd), centered on the module
+
+def xiao(qtpy=False):
     # Origin: lower-left corner of the board (Seeed's footprint); board 17.8 x 21, USB at the top (y = -21).
-    fp = FP("XIAO-RP2040-SMD", "Seeed XIAO RP2040, castellated pads soldered flat. Bottom pads (SWD, RUN, VIN, GND) "
-            "omitted: keep vias and exposed copper out from under the module", "smd", ref_at=(8.9, -23.5), val_at=(8.9, 1.5))
+    # qtpy=True: the same pads, each with a 1.0 mm plated hole at the QT Py's header position, so a QT Py RP2040 on
+    # 0.1" headers drops in (same pinout by position). Board variant "qtpy" only; see variant.py.
+    if qtpy:
+        fp = FP("XIAO-RP2040-SMD_QTPy-Holes", "Seeed XIAO RP2040 pads, plus 1.0 mm plated holes for an Adafruit QT Py "
+                "RP2040 on 0.1 in headers (rows 15.24 mm apart)", "through_hole", ref_at=(8.9, -23.5), val_at=(8.9, 1.5))
+    else:
+        fp = FP("XIAO-RP2040-SMD", "Seeed XIAO RP2040, castellated pads soldered flat. Bottom pads (SWD, RUN, VIN, GND) "
+                "omitted: keep vias and exposed copper out from under the module", "smd", ref_at=(8.9, -23.5), val_at=(8.9, 1.5))
+    cx = sum(XIAO_PAD_X) / 2
     for i in range(7):
         y = -18.12 + 2.54 * i
-        fp.smd(str(i + 1), 0.835, y, 2.75, 2, "roundrect", 0.25)       # D0..D6, left
-        fp.smd(str(14 - i), 17.0, y, 2.75, 2, "roundrect", 0.25)       # 5V, GND, 3V3, D10..D7, right
+        for num, px, hx in ((str(i + 1), XIAO_PAD_X[0], cx - QTPY_HOLE_DX),      # D0..D6, left
+                            (str(14 - i), XIAO_PAD_X[1], cx + QTPY_HOLE_DX)):    # 5V, GND, 3V3, D10..D7, right
+            if qtpy:   # pad anchored at the hole; the copper is shifted back over the Xiao pad position
+                fp.raw(f'(pad "{num}" thru_hole roundrect (at {n(hx)} {n(y)}) (size 2.75 2) (drill 1 (offset {n(px - hx)} 0)) '
+                       f'(layers "*.Cu" "*.Mask") (roundrect_rratio 0.25) {u()})')
+            else:
+                fp.smd(num, px, y, 2.75, 2, "roundrect", 0.25)
     fp.rect(0, -21, 17.8, 0, "F.Fab", w=0.1)
     fp.rect(5.4, -22.45, 12.4, -19.5, "F.Fab", w=0.1)                   # USB-C
     fp.text("USB", 8.9, -20.5)
@@ -102,34 +116,49 @@ def xiao():
     fp.rect(6.4, -3.3, 11.6, -0.4, "F.Fab", w=0.05)
     fp.text("no vias", 9.0, -14.2, size=0.8)
     courtyard(fp, -0.75, -22.7, 18.55, 0.75)
+    if qtpy:
+        fp.text("or QT Py RP2040", 8.9, -7.5, size=0.8)
     fp.model("Seeed_XIAO_RP2040.step", offset=(8.92, 10.5, 0))           # Seeed wiki download; model centered
     fp.write()
+
+def xiao_qtpy():
+    xiao(qtpy=True)
 
 def rfm69():
     # Origin: pin 1 (VIN) of the bottom header. Eagle origin = board lower-left; pin 1 at (2.286, 2.54).
     ox, oy = 2.286, 2.54
     P = lambda x, y: (x - ox, -(y - oy))                                # Eagle (y up) -> KiCad (y down), pin-1 origin
     fp = FP("Adafruit_RFM69HCW_Breakout", "Adafruit RFM69HCW breakout #3070 (25.4 x 29.21 mm), bottom 9-pin + top 5-pin "
-            "headers, 2.54 mm. Antenna at the top-right corner: no copper pour near it", "through_hole",
+            "headers, 2.54 mm, on SMD staggered pin headers (KiCad PinHeader_..._SMD land pattern). Antenna at the top-right "
+            "corner: no copper pour near it", "smd",
             ref_at=(10.16, 4.5), val_at=(10.16, 6.5))
+    # SMD staggered headers: pads 1.0 x 2.51 mm, 1.655 mm either side of the pin row, odd pins on the outside of the
+    # module (an odd pin count fits either stagger style: turn the header end for end). Nothing goes through the
+    # board, so the battery holders on the bottom can cover this area.
     for i in range(9):                                                  # VIN GND EN G0 SCK MISO MOSI CS RST
         x, y = P(2.286 + 2.54 * i, 2.54)
-        fp.tht(str(i + 1), x, y, 1.778, 1.0, "rect" if i == 0 else "circle")
+        fp.smd(str(i + 1), x, y + (1.655 if i % 2 == 0 else -1.655), 1.0, 2.51)
     for i in range(5):                                                  # G1..G5 (support only)
         x, y = P(2.286 + 2.54 * i, 27.94)
-        fp.tht(str(10 + i), x, y, 1.778, 1.0)
+        fp.smd(str(10 + i), x, y + (-1.655 if i % 2 == 0 else 1.655), 1.0, 2.51)
+    fp.line(-1.0, 3.6, 1.0, 3.6, "F.SilkS", w=0.2)                     # pin 1 mark, outside its pad
     x1, y1 = P(0, 0); x2, y2 = P(25.4, 29.21)
     fp.rect(x1, y2, x2, y1, "F.Fab", w=0.1)
-    fp.rect(x1 - 0.15, y2 - 0.15, x2 + 0.15, y1 + 0.15, "F.SilkS")
+    # silk outline, broken where the header pads reach past the module edges
+    sx1, sx2, sy_top, sy_bot = x1 - 0.15, x2 + 0.15, y2 - 0.15, y1 + 0.15
+    fp.line(sx1, sy_top, sx1, sy_bot); fp.line(sx2, sy_top, sx2, sy_bot)
+    for sy, last in ((sy_bot, 20.32), (sy_top, 10.16)):                  # 9-pin edge, 5-pin edge
+        fp.line(sx1, sy, -1.0, sy); fp.line(last + 1.0, sy, sx2, sy)
     ax, ay = P(21.336, 24.511)
     fp.circle(ax, ay, 1.0, "F.Fab", w=0.1)
     fp.text("ANT", ax, ay + 2.2, size=0.8)
-    fp.text("VIN", 0, -2.2, "F.SilkS", 0.8); fp.text("RST", 20.32, -2.2, "F.SilkS", 0.8)
+    fp.text("VIN", 0, -3.6, "F.SilkS", 0.8); fp.text("RST", 20.32, -3.6, "F.SilkS", 0.8)
     fp.text("RFM69HCW", 10.16, -13, size=1.0)
-    courtyard(fp, x1 - 0.5, y2 - 0.5, x2 + 0.5, y1 + 0.5)
+    courtyard(fp, x1 - 0.5, y2 - 1.95, x2 + 0.5, y1 + 0.9)                # pads reach past the module edges
     fp.model("Adafruit_RFM69HCW_3070.wrl")                              # simplified (gen_models.py)
-    fp.model("${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical.step" % 9, rot=(0, 0, -90))                                 # headers: pins along +x
-    fp.model("${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical.step" % 5, offset=(0, 25.4, 0), rot=(0, 0, -90))
+    hdr = "${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical_SMD_Pin1%s.step"
+    fp.model(hdr % (9, "Left"), offset=(10.16, 0, 0), rot=(0, 0, 90))  # models centered on the header: pins along +x
+    fp.model(hdr % (5, "Right"), offset=(5.08, 25.4, 0), rot=(0, 0, 90))
     fp.write()
 
 def miniboost():
@@ -137,21 +166,28 @@ def miniboost():
     ox, oy = 1.905, 2.54
     P = lambda x, y: (x - ox, -(y - oy))
     fp = FP("Adafruit_MiniBoost_4654", "Adafruit MiniBoost 5V @ 1A #4654 (11.43 x 17.78 mm), header Vin GND 5V En, "
-            "2.54 mm; optional 2.5 mm hole under its mounting hole", "through_hole", ref_at=(3.81, 3.5), val_at=(3.81, 5.5))
+            "2.54 mm, on an SMD staggered pin header (KiCad PinHeader_1x04_P2.54mm_Vertical_SMD_Pin1Left land pattern)",
+            "smd", ref_at=(3.81, 3.5), val_at=(3.81, 5.5))
+    # SMD staggered header: odd pins (Vin, 5V) on the outside of the module, even (GND, En) under it. With 4 pins
+    # the header's stagger style matters (turned round, Vin and En swap): it must be the "pin 1 left" style.
     for i, name in enumerate(("Vin", "GND", "5V", "En")):
         x, y = P(1.905 + 2.54 * i, 2.54)
-        fp.tht(str(i + 1), x, y, 1.778, 1.0, "rect" if i == 0 else "circle")
+        fp.smd(str(i + 1), x, y + (1.655 if i % 2 == 0 else -1.655), 1.0, 2.51)
     hx, hy = P(2.54, 15.24)
-    fp.npth(hx, hy, 2.5)
+    # no hole under its mounting hole: it would sit 0.16 mm from the top holder's pin hole
     x1, y1 = P(0, 0); x2, y2 = P(11.43, 17.78)
     fp.rect(x1, y2, x2, y1, "F.Fab", w=0.1)
-    fp.rect(x1 - 0.15, y2 - 0.15, x2 + 0.15, y1 + 0.15, "F.SilkS")
+    sx1, sx2, sy_top, sy_bot = x1 - 0.15, x2 + 0.15, y2 - 0.15, y1 + 0.15    # silk broken at the header pads
+    fp.line(sx1, sy_top, sx2, sy_top); fp.line(sx1, sy_top, sx1, sy_bot); fp.line(sx2, sy_top, sx2, sy_bot)
+    fp.line(sx1, sy_bot, -1.0, sy_bot); fp.line(8.62, sy_bot, sx2, sy_bot)
+    fp.line(-1.0, 3.6, 1.0, 3.6, "F.SilkS", w=0.2)                         # pin 1 mark, outside its pad
     fp.text("MiniBoost", 3.81, -7, size=0.8)
     for i, name in enumerate(("Vin", "GND", "5V", "En")):
-        fp.text(name, 2.54 * i, -2.0, "F.SilkS", 0.8)
+        fp.text(name, 2.54 * i, -4.0, "F.SilkS", 0.8)
     courtyard(fp, x1 - 0.5, y2 - 0.5, x2 + 0.5, y1 + 0.5)
     fp.model("Adafruit_MiniBoost_4654.step", offset=(-1.905, -2.54, 2.5))   # Adafruit_CAD_Parts; board corner at its origin
-    fp.model("${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x%02d_P2.54mm_Vertical.step" % 4, rot=(0, 0, -90))
+    fp.model("${KICAD10_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x04_P2.54mm_Vertical_SMD_Pin1Left.step",
+             offset=(3.81, 0, 0), rot=(0, 0, 90))
     fp.write()
 
 def aa_holder():
@@ -211,7 +247,7 @@ def smtso():
     fp.circle(0, 0, 3.3, "F.SilkS", w=0.15)
     fp.circle(0, 0, 2.8, "F.Fab", w=0.1)
     fp.circle(0, 0, 3.5, "F.CrtYd", w=0.05)
-    fp.model("SMTSO_M3_H1.5mm.wrl")                                        # EasyEDA (C2915632), same origin
+    fp.model("SMTSO_M3_H1.5mm.wrl")                                        # from Sinhoo's drawing (gen_models.py)
     fp.write()
 
 def neopixel_3w():
@@ -240,6 +276,6 @@ def jumper_wide():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for f in (xiao, rfm69, miniboost, aa_holder, skar16, msk12, smtso, jumper_wide, neopixel_3w):
+    for f in (xiao, xiao_qtpy, rfm69, miniboost, aa_holder, skar16, msk12, smtso, jumper_wide, neopixel_3w):
         f()
     print(sorted(os.listdir(OUT)))

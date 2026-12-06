@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the carrier PCB schematic (KiCad 9) from the netlist below.
+"""Generate the carrier PCB schematic (KiCad 10) from the netlist below.
 
 Spec: docs/hardware.md, "Carrier PCB: Xiao RP2040 + breakouts". Every part is placed on its own
 and wired with net labels at its pin ends, so the netlist here is the single source of truth:
@@ -8,13 +8,13 @@ edit PARTS, rerun, then ERC:
   python3 hardware/carrier/gen_schematic.py
   "$KICAD_CLI" sch erc hardware/carrier/puck-carrier.kicad_sch
 
-Standard symbols are copied from the KiCad 9 install; the custom ones (Xiao, RFM69 breakout,
+Standard symbols are copied from the KiCad install; the custom ones (Xiao, RFM69 breakout,
 MiniBoost, hex rotary switch) are defined here and also written to puck-carrier.kicad_sym.
 """
 import os, re, uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-KICAD_SYM = "/Volumes/EXPRESS_2TB_HD/apps/KiCad 9/KiCad.app/Contents/SharedSupport/symbols"
+from kicad_env import KICAD_SYM
 PROJECT = "puck-carrier"
 SCH_UUID = "6f1c2c1e-3a0b-4f5e-9d61-0c8a4d2b7a01"     # fixed, so instance paths stay stable
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Simple VRML models for the parts with no published CAD: Adafruit RFM69HCW breakout #3070 and the 3W NeoPixel
-#4544 board. Outlines and heights are right; detail is not. Writes 3d/*.wrl (VRML 1 unit = 2.54 mm, as KiCad reads it).
+"""Simple VRML models for parts with no usable CAD: Adafruit RFM69HCW breakout #3070, the 3W NeoPixel
+#4544 board and the Sinhoo SMTSO3015CTJ standoff (EasyEDA's is the wrong height). Outlines and heights are right; detail is not. Writes 3d/*.wrl (VRML 1 unit = 2.54 mm, as KiCad reads it).
 
 Model frame (KiCad): x right, y up (= -footprint y), z up from the top of the carrier board. mm below.
 """
@@ -52,6 +52,12 @@ def rfm69():
         parts.append(cyl(2.54 * i, 0, z0 + t, z0 + t + 0.05, 0.85, "gold"))
     write("Adafruit_RFM69HCW_3070.wrl", parts)
 
+def smtso():
+    # Sinhoo SMTSO3015CTJ drawing: flange dia 5.56 x 1.50 above the board, shank dia 4.09 x 1.53 pressed into the
+    # 4.2 mm hole, M3x0.5 thread through. (EasyEDA's model for C2915632 stands ~4 mm tall: wrong part height.)
+    write("SMTSO_M3_H1.5mm.wrl", [cyl(0, 0, 0, 1.50, 2.78, "alu", n=32), cyl(0, 0, -1.53, 0, 2.045, "alu", n=32),
+                                  cyl(0, 0, 1.50, 1.51, 1.25, "chip", n=24)])
+
 def neopixel_3w():
     # Footprint origin = LED board center. 35 x 25 aluminium board on 1.5 mm standoffs; 3W RGB LED in the middle.
     z0, t = 1.5, 1.6
@@ -65,5 +71,5 @@ def neopixel_3w():
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    rfm69(); neopixel_3w()
+    rfm69(); neopixel_3w(); smtso()
     print("wrote", OUT)
