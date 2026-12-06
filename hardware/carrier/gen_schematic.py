@@ -220,6 +220,10 @@ PARTS = [
     # --- 3W LED wire pads
     ("J2", ("Connector_Generic", "Conn_01x03"), "3W LED in", FP_WIRE3, "",
      {"1": "5V_LED", "2": "LED_DI", "3": "GND"}, (124.46, 185.42)),
+    # bench power instead of the AA cells (3-5 V, never both at once): into PACK+, so it goes through the power
+    # switch and the reverse-polarity FETs like the pack does
+    ("J3", ("Connector_Generic", "Conn_01x02"), "BENCH 3-5V", "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", "",
+     {"1": "PACK+", "2": "GND"}, (167.64, 185.42)),
     # --- Xiao
     ("M1", ("puck-carrier", "XIAO_RP2040"), "XIAO RP2040", "puck-carrier:XIAO-RP2040-SMD", "",
      {"1": "VBAT_SENSE", "2": "ZONE_1", "3": "RF_IRQ", "4": "RF_CS", "5": "SDA", "6": "SCL",
@@ -238,7 +242,7 @@ PARTS = [
       "4": "RF_IRQ", "5": "RF_SCK", "6": "RF_MISO", "7": "RF_MOSI", "8": "RF_CS",
       "12": None, "13": None, "14": None}, (292.1, 60.96)),
     # --- test points
-    ("TP3", ("Connector", "TestPoint"), "PACK", FP_TP_SMD, "", {"1": "PACK+"}, (269.24, 121.92)),
+    # (no PACK test point: J3 pin 1 is PACK+)
     ("TP4", ("Connector", "TestPoint"), "5V", FP_TP_SMD, "", {"1": "5V_LED"}, (284.48, 121.92)),
     ("TP5", ("Connector", "TestPoint"), "VSYS", FP_TP_SMD, "", {"1": "VSYS"}, (299.72, 121.92)),
     ("TP6", ("Connector", "TestPoint"), "DATA", FP_TP_SMD, "", {"1": "LED_DI"}, (314.96, 121.92)),

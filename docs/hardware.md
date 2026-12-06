@@ -384,7 +384,7 @@ Left end: +5V, DI, GND. Right end: +5V, DO, GND. The board ships with JST-SM lea
 | --- | --- | --- |
 | TP_VIN+ / TP_VIN− (2.54 mm holes either side of JP1) | VBAT_SW / VBOOST_IN | **Cut JP1** and wire an INA260's Vin+/Vin− here: battery-side current, as on the bench (2026-12-05). Re-bridge JP1 with solder to undo |
 | TP_SDA, TP_SCL, TP_3V3, TP_GND | | INA260 I2C. **Cut JP2/JP3** so the rotary switch doesn't load SDA/SCL; zone then comes from the firmware (`ZONE=`) |
-| TP_PACK | PACK+ | pack voltage before the switch |
+| J3 (2-pin 0.1" header, top, by BT3's + end) | PACK+ / GND | **Bench power instead of the AA cells**, 3–5 V (the MiniBoost takes up to 5.5 V): goes through the power switch and the reverse-polarity FETs like the pack. Never with cells fitted at the same time (it would back-feed them). Pin 1 (+) doubles as the PACK test point |
 | TP_5V | 5V_LED | boost output |
 | TP_VSYS | VSYS | Xiao/radio supply after D1 |
 | TP_DATA | LED data after U1/R3 | scope the WS2811 signal |

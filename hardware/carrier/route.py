@@ -37,6 +37,9 @@ def stitch(board, step=4.0, r_max=41.0, margin=0.9):
                 fills[layer] = z.GetFilledPolysList(layer)
     keepouts = [z for z in board.Zones() if z.GetIsRuleArea() and (z.GetDoNotAllowVias() or (getattr(z, "GetDoNotAllowZoneFills", None) or z.GetDoNotAllowCopperPour)())]
     ox, oy = MM(100), MM(100)
+    holes = [(t.GetPosition().x, t.GetPosition().y, MM(1.2)) for t in board.GetTracks() if t.GetClass() == "PCB_VIA"]
+    holes += [(p.GetPosition().x, p.GetPosition().y, p.GetDrillSize().x // 2 + MM(1.0))
+              for fp in board.GetFootprints() for p in fp.Pads() if p.HasHole()]
     n = 0
     k = int(r_max // step)
     for i in range(-k, k + 1):
@@ -50,6 +53,8 @@ def stitch(board, step=4.0, r_max=41.0, margin=0.9):
             if not all(fills[l].Contains(pt) for l in fills for pt in ring):
                 continue
             if any(z.Outline().Contains(P) for z in keepouts):
+                continue
+            if any((h[0] - P.x) ** 2 + (h[1] - P.y) ** 2 < h[2] ** 2 for h in holes):   # clear of vias and drilled pads
                 continue
             add_via(board, gnd, P.x, P.y)
             n += 1

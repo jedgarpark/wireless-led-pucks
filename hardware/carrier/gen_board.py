@@ -72,7 +72,8 @@ PLACE = {
     # INA cut jumper and the INA260 hookup points (VIN+/VIN-, SDA/SCL, 3V3/GND)
     "Q1": (-26.5, -24.5, 0, "F"), "Q2": (-21.5, -24.5, 0, "F"), "R4": (-25.5, -28.0, 0, "F"),
     "R1": (-15.5, -24.0, 0, "F"), "R2": (-15.5, -26.0, 0, "F"), "C3": (-15.5, -28.0, 0, "F"),
-    "JP1": (-21.0, -28.0, 0, "F"), "TP3": (-30.0, -29.0, 0, "F"),
+    "JP1": (-21.0, -28.0, 0, "F"),
+    "J3": (-31.5, -27.6, 0, "F"),      # bench power header (PACK+, GND; pin 1 is also the PACK test point), past BT3's end
     # INA260 hookup row, 2.54 mm pitch, in INA260 order: VIN+ VIN- GND 3V3 SDA SCL (labels vertical above)
     "TP1": (-24.0, -31.5, 0, "F"), "TP2": (-21.46, -31.5, 0, "F"), "TP10": (-18.92, -31.5, 0, "F"),
     "TP9": (-16.38, -31.5, 0, "F"), "TP7": (-13.84, -31.5, 0, "F"), "TP8": (-11.3, -31.5, 0, "F"),
@@ -202,15 +203,15 @@ def write_netclasses():
 # Silkscreen
 
 BRAND = ("JEP Productions", "NeoPuck v0.1 2026")
-NO_LABEL = ("M", "H", "BT", "LED", "JP")    # modules carry their own pin labels; holes, holders need none; jumpers have notes
-SOLID_GND = ("TP10", "M2")                   # GND pins that get solid pour connections
+NO_LABEL = ("M", "H", "BT", "LED", "JP", "SW")   # modules carry pin labels; holes, holders need none; jumpers, switches have notes
+SOLID_GND = ("TP10", "M2", "J3")                 # GND pins that get solid pour connections
 INA_ROW = ("TP1", "TP2", "TP10", "TP9", "TP7", "TP8")
 LABELS = [  # (text, x, y, side, size): board-level notes
     ("5V", 32.5, -7.9, "F", 0.8), ("DI", 37.1, -7.9, "F", 0.8), ("GND", 41.7, -7.9, "F", 0.8),   # J2 wire pads
     ("LED IN", 37.1, -10.0, "F", 0.8),
     ("ZONE", 13.6, -36.6, "B", 1.0), ("0-F = 1-16", 13.6, -34.8, "B", 0.8),   # beside the dial, outside the QT Py pads
     ("SCL", -3.0, -39.5, "B", 0.8), ("SDA", 3.0, -39.5, "B", 0.8),           # cut jumpers JP3 / JP2 (zone bits)           # rotary switch reads 0-15; zones are 1-16
-    ("PWR", -33.0, -24.0, "B", 1.0),
+    ("+", -29.4, -27.6, "F", 1.0), ("-", -29.4, -25.06, "F", 1.0), ("3-5V", -31.5, -23.1, "F", 0.8),  # J3 bench power
     ("MiniBoost", 24.5, -23.5, "F", 1.0), ("RFM69", 0.0, 22.0, "F", 1.2),    # inside the module outlines
     ("ANT: 78 mm wire", 7.0, 41.6, "F", 0.8),                 # 1/4 wave at 915 MHz, soldered to the breakout
     ("INA260: cut JP1", -15.5, -37.0, "F", 0.8),               # beside the INA test-point row
@@ -371,6 +372,8 @@ def main():
         fp = load(fpid)
         fp.SetReference(ref)
         fp.SetValue(value)
+        if ref.startswith(("TP", "JP", "J")) or (ref.startswith("H") and not lcsc):
+            fp.SetExcludedFromBOM(True)               # as the schematic symbol (gen_schematic.py, in_bom)
         if lcsc:                                      # part number for the JLCPCB BOM: a hidden field
             fp.SetField("LCSC", lcsc)
             f = next(x for x in fp.GetFields() if x.GetName() == "LCSC")
