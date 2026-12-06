@@ -1,0 +1,823 @@
+{
+  "version": 1,
+  "meta": {
+    "app": "adafruit-circuit-designer",
+    "appVersion": "0.1.0",
+    "createdAt": "2026-12-06T04:42:00.525Z",
+    "modifiedAt": "2026-12-06T18:01:32.411Z",
+    "title": "puck4",
+    "embedId": "z61ftmhpfd",
+    "embedRevision": 2
+  },
+  "parts": [
+    {
+      "id": "nzvYdeUcU-",
+      "moduleId": "studio-adafruit-qt-py",
+      "x": 29500,
+      "y": 8200,
+      "rotation": 270
+    },
+    {
+      "id": "0ScY2dr1qu",
+      "moduleId": "studio-rfm69hcw-breakout-900mhz-rev-b",
+      "x": 30363,
+      "y": 6999,
+      "rotation": 0,
+      "options": {
+        "JP3": "under",
+        "JP1": "under",
+        "JP2": "under"
+      }
+    },
+    {
+      "id": "hgjRHPBI9-",
+      "moduleId": "acd-breadboard-239",
+      "x": 29403,
+      "y": 7499,
+      "rotation": 0
+    },
+    {
+      "id": "oaaVNMINXW",
+      "moduleId": "studio-adafruit-neorgb-stemma-rev-a",
+      "x": 31800,
+      "y": 6500,
+      "rotation": 270
+    },
+    {
+      "id": "Kem4w2z-KG",
+      "moduleId": "studio-pixie",
+      "x": 33100,
+      "y": 6100,
+      "rotation": 0
+    },
+    {
+      "id": "omo4oQW9aN",
+      "moduleId": "bsiepert_93c8a3578767cc1673cd67f831684143_1",
+      "x": 33053,
+      "y": 7249,
+      "rotation": 0,
+      "options": {
+        "JP2": "under"
+      }
+    },
+    {
+      "id": "5UudPDfiG5",
+      "moduleId": "studio-adafruit-qwiic-stemma-qt-breakout",
+      "x": 32349,
+      "y": 8416,
+      "rotation": 0
+    },
+    {
+      "id": "jFzf5OxXta",
+      "moduleId": "adafruit_6fd3a25c161056fa3e222ea77205e2bc_1",
+      "x": 34578,
+      "y": 8149,
+      "rotation": 0
+    },
+    {
+      "id": "YvA2LFRTyA",
+      "moduleId": "acd-holder-3287",
+      "x": 36300,
+      "y": 4600,
+      "rotation": 270,
+      "tethers": {
+        "0": {
+          "x": 35503,
+          "y": 8262,
+          "angle": 180,
+          "bends": [],
+          "mated": {
+            "partId": "hzB32RblbI",
+            "groupIndex": 0
+          }
+        }
+      }
+    },
+    {
+      "id": "hzB32RblbI",
+      "moduleId": "studio-jst2-switch",
+      "x": 35303,
+      "y": 7954,
+      "rotation": 0
+    },
+    {
+      "id": "ISNCOwq8we",
+      "moduleId": "acd-semi-1n4001",
+      "x": 29433,
+      "y": 7762,
+      "rotation": 0,
+      "angleDeg": 120
+    },
+    {
+      "id": "UUL9lbE1Q3",
+      "moduleId": "acd-capacitor-electrolytic-1000uf-6p3v",
+      "x": 34700,
+      "y": 6900,
+      "rotation": 0,
+      "flip": false
+    },
+    {
+      "id": "q7tWMfeHXx",
+      "moduleId": "acd-resistor-10000-5",
+      "x": 30133,
+      "y": 8989,
+      "rotation": 0
+    }
+  ],
+  "wires": [
+    {
+      "id": "MAJAYitMY7",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptp0"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "pbp0"
+      },
+      "color": "red",
+      "bends": [
+        {
+          "x": 29303,
+          "y": 7649
+        },
+        {
+          "x": 29303,
+          "y": 9549
+        }
+      ]
+    },
+    {
+      "id": "Awho1Pwqof",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptn0"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "pbn0"
+      },
+      "color": "black",
+      "bends": [
+        {
+          "x": 29150,
+          "y": 7749
+        },
+        {
+          "x": 29150,
+          "y": 9449
+        }
+      ]
+    },
+    {
+      "id": "9YUOzRnE2G",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t11e"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "pbn7"
+      },
+      "color": "black",
+      "bends": [
+        {
+          "x": 30700,
+          "y": 9200
+        }
+      ]
+    },
+    {
+      "id": "-si84bfX3-",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t4c"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t16e"
+      },
+      "color": "blue",
+      "bends": [
+        {
+          "x": 29975,
+          "y": 8150
+        },
+        {
+          "x": 30600,
+          "y": 8325
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "geQ3h-89AB",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t5c"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t15d"
+      },
+      "color": "green",
+      "bends": [
+        {
+          "x": 30600,
+          "y": 8249
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "LH7xurWuzf",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t6c"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t14c"
+      },
+      "color": "yellow",
+      "bends": [
+        {
+          "x": 30600,
+          "y": 8200
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "DiYglw56t-",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t17c"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t4i"
+      },
+      "color": "purple",
+      "bends": [
+        {
+          "x": 30875,
+          "y": 8875
+        },
+        {
+          "x": 30800,
+          "y": 9275
+        },
+        {
+          "x": 30425,
+          "y": 9375
+        },
+        {
+          "x": 30075,
+          "y": 9250
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "7I5nt5oYt0",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t3j"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t13e"
+      },
+      "color": "orange",
+      "bends": [
+        {
+          "x": 30025,
+          "y": 9350
+        },
+        {
+          "x": 30753,
+          "y": 9125
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "O6s2H0bkVv",
+      "from": {
+        "kind": "pin",
+        "partId": "0ScY2dr1qu",
+        "connectorId": "connector13"
+      },
+      "to": {
+        "kind": "free",
+        "x": 31235,
+        "y": 6196
+      },
+      "color": "orange",
+      "bends": [
+        {
+          "x": 31203,
+          "y": 6925
+        },
+        {
+          "x": 31125,
+          "y": 6850
+        },
+        {
+          "x": 31225,
+          "y": 6775
+        },
+        {
+          "x": 31125,
+          "y": 6725
+        },
+        {
+          "x": 31225,
+          "y": 6675
+        },
+        {
+          "x": 31125,
+          "y": 6625
+        },
+        {
+          "x": 31225,
+          "y": 6575
+        },
+        {
+          "x": 31125,
+          "y": 6525
+        },
+        {
+          "x": 31225,
+          "y": 6475
+        },
+        {
+          "x": 31125,
+          "y": 6425
+        },
+        {
+          "x": 31225,
+          "y": 6350
+        },
+        {
+          "x": 31125,
+          "y": 6300
+        },
+        {
+          "x": 31225,
+          "y": 6250
+        },
+        {
+          "x": 31125,
+          "y": 6200
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "TF7FAjTXxB",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t2a"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptn3"
+      },
+      "color": "black",
+      "bends": []
+    },
+    {
+      "id": "VfWvTjKOOt",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t10b"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t1b"
+      },
+      "color": "red",
+      "bends": [
+        {
+          "x": 29875,
+          "y": 8025
+        }
+      ]
+    },
+    {
+      "id": "0yB24Y3Qky",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t11j"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "oaaVNMINXW",
+        "connectorId": "connector72"
+      },
+      "color": "white",
+      "bends": [
+        {
+          "x": 31950,
+          "y": 9850
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "kdFFaqmcBr",
+      "from": {
+        "kind": "pin",
+        "partId": "oaaVNMINXW",
+        "connectorId": "connector73"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptp22"
+      },
+      "color": "red",
+      "bends": [],
+      "style": "auto-curve"
+    },
+    {
+      "id": "zgg10nIJX0",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptn23"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "oaaVNMINXW",
+        "connectorId": "connector74"
+      },
+      "color": "black",
+      "bends": [],
+      "style": "auto-curve"
+    },
+    {
+      "id": "03I_-_9kWL",
+      "from": {
+        "kind": "pin",
+        "partId": "Kem4w2z-KG",
+        "connectorId": "connector14"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "oaaVNMINXW",
+        "connectorId": "connector35"
+      },
+      "color": "yellow",
+      "bends": [
+        {
+          "x": 33450,
+          "y": 7100
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "vlmO9scST-",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t38e"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t32i"
+      },
+      "color": "black",
+      "bends": [
+        {
+          "x": 33175,
+          "y": 9225
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "ZtB6uzFNj4",
+      "from": {
+        "kind": "pin",
+        "partId": "Kem4w2z-KG",
+        "connectorId": "connector15"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptn39"
+      },
+      "color": "black",
+      "bends": [],
+      "style": "auto-curve"
+    },
+    {
+      "id": "L0wwbWHDJq",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t34i"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t40d"
+      },
+      "color": "blue",
+      "bends": [
+        {
+          "x": 33350,
+          "y": 8925
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "N1C7iMFjox",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t33i"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t39d"
+      },
+      "color": "yellow",
+      "bends": [
+        {
+          "x": 33250,
+          "y": 8800
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "2moYKE4p98",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t31i"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t37c"
+      },
+      "color": "red",
+      "bends": [
+        {
+          "x": 33050,
+          "y": 8850
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "0KgvzpXb_z",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t18c"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptn15"
+      },
+      "color": "black",
+      "bends": [
+        {
+          "x": 31475,
+          "y": 8100
+        }
+      ],
+      "style": "auto-curve"
+    },
+    {
+      "id": "djewzQFDPe",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t62j"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "pbn49"
+      },
+      "color": "black",
+      "bends": [],
+      "style": "auto-curve"
+    },
+    {
+      "id": "-sH8mcwlQZ",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t52j"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "omo4oQW9aN",
+        "connectorId": "connector51"
+      },
+      "color": "red",
+      "bends": [
+        {
+          "x": 34653,
+          "y": 9850
+        },
+        {
+          "x": 34350,
+          "y": 9850
+        },
+        {
+          "x": 34350,
+          "y": 7175
+        },
+        {
+          "x": 33603,
+          "y": 7175
+        }
+      ],
+      "style": "straight"
+    },
+    {
+      "id": "rg3VbM0PTy",
+      "from": {
+        "kind": "pin",
+        "partId": "omo4oQW9aN",
+        "connectorId": "connector50"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t60j"
+      },
+      "color": "red",
+      "bends": [
+        {
+          "x": 33403,
+          "y": 7125
+        },
+        {
+          "x": 34175,
+          "y": 7125
+        },
+        {
+          "x": 34175,
+          "y": 10125
+        },
+        {
+          "x": 35453,
+          "y": 10125
+        }
+      ],
+      "style": "straight"
+    },
+    {
+      "id": "WGWqVumufD",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t53j"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "pbn42"
+      },
+      "color": "black",
+      "bends": []
+    },
+    {
+      "id": "BAJpD7Ek9Z",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t54j"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "pbp43"
+      },
+      "color": "red",
+      "bends": []
+    },
+    {
+      "id": "dP4sJVs_RH",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "t1a"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "ISNCOwq8we",
+        "connectorId": "k"
+      },
+      "color": "red",
+      "bends": []
+    },
+    {
+      "id": "9TaSr0uj_m",
+      "from": {
+        "kind": "pin",
+        "partId": "UUL9lbE1Q3",
+        "connectorId": "neg"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptn44"
+      },
+      "color": "black",
+      "bends": []
+    },
+    {
+      "id": "Mab2nddIKw",
+      "from": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptp43"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "UUL9lbE1Q3",
+        "connectorId": "pos"
+      },
+      "color": "red",
+      "bends": []
+    },
+    {
+      "id": "dLt5CnKSHQ",
+      "from": {
+        "kind": "pin",
+        "partId": "Kem4w2z-KG",
+        "connectorId": "connector13"
+      },
+      "to": {
+        "kind": "pin",
+        "partId": "hgjRHPBI9-",
+        "connectorId": "ptp25"
+      },
+      "color": "red",
+      "bends": [
+        {
+          "x": 32875,
+          "y": 6900
+        }
+      ]
+    }
+  ],
+  "cables": [],
+  "textTags": [
+    {
+      "id": "4YFNXGDNmT",
+      "x": 29731,
+      "y": 7484,
+      "text": "5V",
+      "fontSize": 140,
+      "color": "red",
+      "font": "ocra"
+    },
+    {
+      "id": "ANS3GDa60t",
+      "x": 29772,
+      "y": 9695,
+      "text": "5V",
+      "fontSize": 140,
+      "color": "red",
+      "font": "ocra"
+    }
+  ]
+}
