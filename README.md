@@ -52,3 +52,7 @@ ZONE=10 tools/flash.sh qtpuck firmware/tests/zone_puck   # QT Py RP2040 puck, zo
 ## Radio
 
 RFM69 FSK at 915 MHz, 100 kbps, data whitening, no acks or mesh. Coverage comes from more wired bridges, not relaying. Why RFM69 instead of ESP-NOW or LoRa: see [`docs/plan.md`](docs/plan.md).
+
+## License
+
+MIT (see [`LICENSE`](LICENSE)), for the firmware, scripts, PCB design and docs. Third-party files keep their own terms: the vendor 3D models in `hardware/carrier/3d/` (Seeed XIAO RP2040, Adafruit MiniBoost, and the EasyEDA models for the AA holder and switches) and the libraries the firmware builds against.
