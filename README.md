@@ -52,7 +52,7 @@ ZONE=10 tools/flash.sh qtpuck firmware/tests/zone_puck   # QT Py RP2040 puck, zo
 
 ## Ordering carrier test boards
 
-The carrier PCB (NeoPuck v0.1, 89 mm round, 2 layers) takes a QT Py RP2040 or XIAO RP2040, an Adafruit RFM69HCW breakout (#3070, 915 MHz), an Adafruit MiniBoost 5V (#4654), the 3W NeoPixel (#4544) and three AA holders. JLCPCB assembles every SMD part (all on the top); the modules, and the AA holders unless JLC solders them, are fitted by hand.
+The carrier PCB (NeoPuck v0.1, 97 mm round, 2 layers) takes a QT Py RP2040 or XIAO RP2040, an Adafruit RFM69HCW breakout (#3070, 915 MHz), an Adafruit MiniBoost 5V (#4654), the 3W NeoPixel (#4544) and three AA holders. JLCPCB assembles every SMD part (all on the top); the modules, and the AA holders unless JLC solders them, are fitted by hand.
 
 The fab files aren't committed. Generate them with KiCad 10 (path in `hardware/carrier/kicad_env.py`):
 

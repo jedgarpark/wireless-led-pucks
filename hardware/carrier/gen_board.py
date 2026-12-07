@@ -4,7 +4,9 @@
 Run with KiCad's bundled Python (it has pcbnew):  hardware/carrier/kpy gen_board.py   (KiCad path: kicad_env.py)
 
 Netlist comes from gen_schematic.PARTS (pin number = pad number for every part here).
-Coordinates: mm, board center = (0, 0), +y down, top view. Board 89 mm round.
+Coordinates: mm, board center = (0, 0), +y down, top view. Board 97 mm round: the 89 mm layout plus a 4 mm
+border for enclosure clearance (2026-12-06; only the edge-mounted power switch and the enclosure holes moved out with the edge),
+with a notch in front of the XIAO's USB-C.
 
 Layout (see docs/hardware.md, "Carrier PCB"):
 - Bottom: 3 x AA holders lying along x (rows y = -19 / 0 / +19). Their pins (x = +/-27.65) and
@@ -27,7 +29,7 @@ from gen_schematic import PARTS, sym_uuid  # noqa: E402
 
 from kicad_env import KICAD_CLI, KICAD_FP
 OX, OY = 100.0, 100.0            # board center on the KiCad page
-R_BOARD = 44.5             # 89 mm (3.5 in)
+R_BOARD = 48.5             # 97 mm: 89 mm layout + 4 mm border (parts placed for 44.5)
 
 def V(x, y):
     return pcbnew.VECTOR2I(pcbnew.FromMM(OX + x), pcbnew.FromMM(OY + y))
@@ -64,8 +66,7 @@ PLACE = {
     "M3": (28.0, -28.8, 180, "F"),
     "H4": (-LED_HX, LED_CY - LED_HY, 0, "F"), "H5": (LED_HX, LED_CY - LED_HY, 0, "F"),
     "H6": (-LED_HX, LED_CY + LED_HY, 0, "F"), "H7": (LED_HX, LED_CY + LED_HY, 0, "F"),
-    # enclosure: hole centers at r <= 39 (>= 4 mm of board outside the hole), roughly 90/130/140 deg apart
-    "H1": (34.0, -18.5, 0, "F"), "H2": (20.4, 31.5, 0, "F"), "H3": (-37.0, -5.0, 0, "F"),
+    # enclosure holes: set below (hole_at), on their original bearings, out near the edge
     # 3W LED wire pads (DI end) with feed-through strain relief, past the right end of the holders: pads in a row
     # along x, relief holes 12.6 mm away; the wire runs under the board outside the holders. (DO-end leads: clipped.)
     "J2": (32.5, -5.3, 0, "F"),
@@ -91,9 +92,23 @@ PLACE = {
     "U1": (24.0, -10.3, 0, "F"), "C2": (24.0, -7.3, 0, "F"), "R3": (29.6, -10.5, 90, "F"),
     "TP6": (24.0, -4.0, 0, "F"), "TP4": (29.0, -3.8, 0, "F"),
 }
+# Enclosure holes: centers at r = R_BOARD - 5.5 (M3, 3.2 mm: ~3.9 mm of board outside the hole), on the bearings
+# of the original 89 mm layout (roughly 90/130/140 deg apart). Moved out 4 mm with the border (2026-12-06).
+R_HOLE = R_BOARD - 5.5
+def hole_at(x, y):
+    a = math.atan2(y, x)
+    return (round(R_HOLE * math.cos(a), 3), round(R_HOLE * math.sin(a), 3), 0, "F")
+PLACE.update({"H1": hole_at(34.0, -18.5), "H2": hole_at(20.4, 31.5), "H3": hole_at(-37.0, -5.0)})
+
+# USB-C notch: the XIAO's USB-C (centered at x 0, module edge y -42.6) sits ~6 mm in from the 97 mm edge, so a
+# cable's plug body would hit the board; a notch in front of it lets the plug in. Inner corners: the mill's radius.
+NOTCH_W, NOTCH_Y = 16.0, -42.9          # 16 mm wide (room for chunky plug bodies), back to 0.3 mm short of the XIAO's edge
+NOTCH_X = NOTCH_W / 2
+NOTCH_EDGE_Y = -math.sqrt(R_BOARD ** 2 - NOTCH_X ** 2)
+
 # Slide switch: TOP, at the left edge past the end of the top holder, worked from the side; it sits by the BT3 + pin
 # (PACK+). (It was on the bottom, where the holder corners (r 40.6) limited it to about 200-212 deg.)
-SW1_R, SW1_DEG = 41.65, 205.0   # mounting tabs >= EDGE_CLEAR from the edge
+SW1_R, SW1_DEG = R_BOARD - 2.85, 205.0   # mounting tabs >= EDGE_CLEAR from the edge (actuator out past it)
 SW1_AT = (SW1_R * math.cos(math.radians(SW1_DEG)), SW1_R * math.sin(math.radians(SW1_DEG)))
 
 EDGE_CLEAR = 0.5           # copper to board edge (as set in the .kicad_pro)
@@ -428,9 +443,13 @@ def main():
     led.SetPosition(V(0, LED_CY))
     board.Add(led)
 
-    # outline
-    e = shape(board, pcbnew.SHAPE_T_CIRCLE, pcbnew.Edge_Cuts, 0.1)
-    e.SetCenter(V(0, 0)); e.SetEnd(V(R_BOARD, 0)); board.Add(e)
+    # outline: circle with the USB-C notch at the top (arc the long way round + three straight sides)
+    e = shape(board, pcbnew.SHAPE_T_ARC, pcbnew.Edge_Cuts, 0.1)
+    e.SetArcGeometry(V(NOTCH_X, NOTCH_EDGE_Y), V(0, R_BOARD), V(-NOTCH_X, NOTCH_EDGE_Y)); board.Add(e)
+    for (x1, y1), (x2, y2) in (((-NOTCH_X, NOTCH_EDGE_Y), (-NOTCH_X, NOTCH_Y)), ((-NOTCH_X, NOTCH_Y), (NOTCH_X, NOTCH_Y)),
+                               ((NOTCH_X, NOTCH_Y), (NOTCH_X, NOTCH_EDGE_Y))):
+        l = shape(board, pcbnew.SHAPE_T_SEGMENT, pcbnew.Edge_Cuts, 0.1)
+        l.SetStart(V(x1, y1)); l.SetEnd(V(x2, y2)); board.Add(l)
 
     # 3W LED outline (35 x 25, center 0,-3.5) on silk + fab, and an exposed-copper (no mask) pad for thermal tape
     r = shape(board, pcbnew.SHAPE_T_RECT, pcbnew.F_Fab, 0.1)
@@ -454,7 +473,7 @@ def main():
     add_zone(board, gnd, pcbnew.F_Cu, ring, 0, name="GND_top")
     add_zone(board, gnd, pcbnew.B_Cu, ring, 0, name="GND_bottom")
     # RFM69 antenna corner (bottom right of the breakout, ANT pad near -8.9, 31.5): no pour, both layers
-    add_zone(board, None, pcbnew.F_Cu, [(3.0, 25.0), (17.0, 25.0), (17.0, 45.0), (3.0, 45.0)], rule_area=True, name="ANT_keepout")
+    add_zone(board, None, pcbnew.F_Cu, [(3.0, 25.0), (17.0, 25.0), (17.0, R_BOARD + 1.0), (3.0, R_BOARD + 1.0)], rule_area=True, name="ANT_keepout")
 
     # pre-route: U1 pad 1 (OE, tied to GND) sits between its data pins, where the pour can't reach once routed:
     # a stub straight out past the pad row and a via to the bottom pour, locked so the router keeps it
@@ -491,6 +510,12 @@ def main():
     ol = z.Outline(); ol.NewHole()
     for x, y in circle_poly(R_BOARD - EDGE_CLEAR - 0.15):
         ol.Append(pcbnew.FromMM(OX + x), pcbnew.FromMM(OY + y), 0, 0)
+
+    # - around the USB-C notch, both layers: no tracks or vias near its edges (same reason)
+    c = EDGE_CLEAR + 0.15
+    add_zone(board, None, pcbnew.F_Cu, [(-NOTCH_X - c, -R_BOARD - 1.0), (NOTCH_X + c, -R_BOARD - 1.0),
+             (NOTCH_X + c, NOTCH_Y + c), (-NOTCH_X - c, NOTCH_Y + c)], rule_area=True, name="notch_keepout",
+             no_tracks=True, no_vias=True, no_pour=False)
 
     out = os.path.join(HERE, "puck-carrier.kicad_pcb")
     board.Save(out)
