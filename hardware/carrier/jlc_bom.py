@@ -6,11 +6,13 @@ Run by variant.py on fab/<variant>/puck-carrier-<variant>.kicad_pcb (KiCad's Pyt
 JLC places: every top-side footprint with an LCSC field that isn't excluded from the BOM / DNP, plus the SMD pin
 headers under the two hand-fitted modules (J4, J5 under M2 RFM69; J6 under M3 MiniBoost). Those headers are pads of
 the module footprints, not footprints of their own, so their BOM/CPL lines are made here from the pad positions.
-Bottom-side parts (SW1, SW2, the AA holders) are hand-soldered: listed in the hand-fit file with LCSC numbers so
-they can be ordered loose. Keeps the order one-sided. For comparison quotes, -2side files add the bottom SMD switches
-and -2side-tht files also the through-hole AA holders.
+Every SMD part is on the top (SW1 and SW2 moved there 2026-12-06), so the order is one-sided. The only bottom-side
+parts are the three through-hole AA holders: hand-soldered by default (hand-fit file, LCSC numbers to order loose),
+or soldered by JLC in the -tht BOM/CPL set (a through-hole charge, not a second SMT side). -other-parts.csv: the rest to buy (Adafruit modules, screws,
+antenna wire, cells) for BOARDS boards, as a Digi-Key BOM Manager upload.
 
-CPL coordinates: mm, X = page x, Y = -page y (the Gerbers' frame), rotation = KiCad's (CCW). JLC shows every part
+CPL coordinates: mm, X = page x, Y = -page y (the Gerbers' frame). Rotation: KiCad's (CCW) on top; on the bottom JLC
+wants 180 - KiCad's angle (the angle before the footprint was flipped), found from SW1/SW2 in JLC's preview. JLC shows every part
 in its placement preview before production: check the polarity marks listed in HAND_CHECK there.
 """
 import csv, math, os, sys
@@ -25,7 +27,7 @@ HEADERS = [  # (designator, module ref, pad numbers in pin order, part, LCSC)
     ("J6", "M3", ["1", "2", "3", "4"], "X6511WVS-04H-C60D48R2", "C2883761"),               # MiniBoost Vin GND 5V En
 ]
 HAND = {  # hand-fitted parts and what to order
-    "M1": "QT Py RP2040 (Adafruit #4900) on 0.1\" headers, or XIAO RP2040 soldered flat (LCSC C22184628)",
+    "M1": "Seeed XIAO RP2040 (102010428, LCSC C22184628), soldered flat by hand",
     "M2": "Adafruit RFM69HCW breakout #3070 (915 MHz), soldered onto J4/J5",
     "M3": "Adafruit MiniBoost 5V #4654, soldered onto J6",
     "LED1": "Adafruit 3W NeoPixel #4544: wires to J2, M3x4 screws into H4-H7",
@@ -34,12 +36,30 @@ HAND = {  # hand-fitted parts and what to order
 }
 BOARDS = int(os.environ.get("BOARDS", "5"))       # boards in the order: loose-part quantities (BOARDS=10 ./kpy ...)
 LOOSE_EXTRA = {  # loose parts that aren't footprints with an LCSC field: per board, description
-    "C22184628": (1, "Seeed XIAO RP2040 102010428, M1: OPTIONAL, only if fitting XIAOs instead of QT Pys"),
+    "C22184628": (1, "Seeed XIAO RP2040 102010428, M1 (hand-soldered flat)"),
 }
-# Rotation added to KiCad's angle where JLC's library model has another zero angle. Found in JLC's placement preview
-# (2026-12-06 order): the SOT-23 / SOT-23-5 parts came out 180 deg off; on the bottom (two-sided sets), SW2 180 deg
-# and SW1 +50 deg (JLC's viewer shows bottom-side rotation mirrored: a turn that looks clockwise there is +).
-ROT_FIX = {"U1": 180, "Q1": 180, "Q2": 180, "SW1": 50, "SW2": 180}
+# Rotation added where JLC's library model has another zero angle. Found in JLC's placement preview (2026-12-06):
+# the SOT-23 / SOT-23-5 parts came out 180 deg off.
+ROT_FIX = {"U1": 180, "Q1": 180, "Q2": 180}
+# Parts from neither JLC nor LCSC, as a Digi-Key BOM Manager upload (myLists → BOM Manager → upload; it matches on the
+# Digi-Key or manufacturer part number). Adafruit's Digi-Key numbers don't follow its product ids (#3070 is
+# 1528-1665-ND), so a number that BOM Manager rejects still
+# matches on manufacturer + part number. The generic lines
+# have no part number: pick one in BOM Manager or buy them anywhere.
+ADA = "Adafruit Industries LLC"
+OTHER = [  # (per board, description, manufacturer, manufacturer part number, Digi-Key part number, reference, note)
+    (1, "RFM69HCW radio breakout, 915 MHz", ADA, "3070", "1528-1665-ND", "M2", "Soldered onto the J4/J5 SMD headers JLC places"),
+    (1, "MiniBoost 5V @ 1A (TPS61023)", ADA, "4654", "1528-4654-ND", "M3", "Soldered onto the J6 SMD header JLC places"),
+    (1, "3W NeoPixel RGB LED on aluminum board", ADA, "4544", "1528-4544-ND", "LED1",
+     "Wired to J2 (5V, DI, GND) with its own leads; DO-end leads clipped"),
+    (3, "AA holder, 1 cell, PC pins", "Keystone Electronics", "2460", "36-2460-ND", "BT1-BT3",
+     "Hand-soldered on the bottom (its pins use the inner ends of the holder slots). SKIP if JLC solders the "
+     "MYOUNG holders (-tht BOM/CPL)"),
+    (4, "Screw, M3 x 4 mm", "", "", "", "H4-H7", "LED board into the SMT standoffs"),
+    (1, "Antenna wire, solid core ~22 AWG, 78 mm", "", "", "", "M2 ANT", "Quarter-wave for 915 MHz; cut from any spool"),
+    (2, "Header pin, 0.1 in, male (1x2)", "", "", "", "J3", "Optional: bench power 3-5 V"),
+    (3, "AA cell, NiMH (alkaline also works)", "", "", "", "BT1-BT3", "Optional: batteries"),
+]
 HAND_CHECK = "C1 (+ pad), D1 (cathode band), U1 / Q1 / Q2 (pin 1), J6 (pin 1 = Vin; stagger must match the footprint)"
 
 
@@ -102,7 +122,8 @@ def main(pcb):
             continue                                   # test points, jumpers, plain holes: copper only
         pos = fp.GetPosition()
         line = dict(des=ref, val=fp.GetValue(), fp=fp.GetFPID().GetLibItemName().wx_str(), lcsc=lcsc,
-                    x=mm(pos.x), y=-mm(pos.y), rot=round((fp.GetOrientationDegrees() + ROT_FIX.get(ref, 0)) % 360, 2),
+                    x=mm(pos.x), y=-mm(pos.y), rot=round(((180 - fp.GetOrientationDegrees() if side == "Bottom" else
+                                                           fp.GetOrientationDegrees()) + ROT_FIX.get(ref, 0)) % 360, 2),
                     side=side, tht=bool(fp.GetAttributes() & pcbnew.FP_THROUGH_HOLE))
         if fp.IsExcludedFromBOM() or fp.IsDNP() or side == "Bottom":
             hand.append((ref, fp.GetValue(), fp.GetFPID().GetLibItemName().wx_str(), lcsc))
@@ -112,12 +133,10 @@ def main(pcb):
         place.append(line)
     place += [header_line(board, *h) for h in HEADERS]
 
+    if any(not p["tht"] for p in bottom):
+        raise SystemExit(f"bottom SMD parts would make it a two-sided assembly: {[p['des'] for p in bottom if not p['tht']]}")
     write_jlc(out, base, "", place)
-    # Comparison quotes: JLC also places the bottom SMD parts (SW1, SW2), and optionally fits the through-hole AA
-    # holders. Bottom-side rotations are KiCad's as seen from the top: check them in JLC's preview like the top ones.
-    smd_b = [p for p in bottom if not p["tht"]]
-    write_jlc(out, base, "-2side", place + smd_b)
-    write_jlc(out, base, "-2side-tht", place + bottom)
+    write_jlc(out, base, "-tht", place + bottom)        # option: JLC also solders the through-hole AA holders
     with open(os.path.join(out, f"{base}-hand-fit.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Value", "Part / note", "LCSC (order loose)"])
@@ -126,7 +145,7 @@ def main(pcb):
     # Loose parts to order from LCSC (same part numbers as JLC), for BOARDS boards: upload to LCSC's BOM tool.
     loose = {}
     for ref, val, note, lcsc in hand:
-        if lcsc:
+        if lcsc and not ref.startswith("BT"):     # AA holders: JLC (-tht set) or Keystone 2460 from Digi-Key
             q, desc, refs = loose.get(lcsc, (0, f"{val} ({note})", []))
             loose[lcsc] = (q + 1, desc, refs + [ref])
     for lcsc, (per, desc) in LOOSE_EXTRA.items():
@@ -136,6 +155,13 @@ def main(pcb):
         w.writerow(["LCSC Part Number", "Quantity", "Per board", "Designator", "Description"])
         for lcsc, (per, desc, refs) in loose.items():
             w.writerow([lcsc, per * BOARDS, per, ",".join(refs), desc])
+    # Everything else to buy (Digi-Key BOM Manager format), for BOARDS boards
+    with open(os.path.join(out, f"{base}-other-parts.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["Digi-Key Part Number", "Manufacturer", "Manufacturer Part Number", "Quantity",
+                    "Customer Reference", "Description", "Note"])
+        for per, desc, mfr, mpn, dk, ref, note in OTHER:
+            w.writerow([dk, mfr, mpn, per * BOARDS, ref, desc, f"{per} per board. {note}"])
     print(f"hand-fit (one-sided order) {len(hand)}: "
           f"{', '.join(r[0] for r in hand)}")
     print(f"  check polarity in JLC's placement preview: {HAND_CHECK}")

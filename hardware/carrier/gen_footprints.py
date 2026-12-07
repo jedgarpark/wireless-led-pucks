@@ -48,6 +48,10 @@ class FP:
     def tht(self, num, x, y, size, drill, shape="circle"):
         self.items.append(f'(pad "{num}" thru_hole {shape} (at {n(x)} {n(y)}) (size {n(size)} {n(size)}) (drill {n(drill)}) (layers "*.Cu" "*.Mask") {u()})')
 
+    def slot(self, num, x, y, w, h, dw, dh, shape="oval"):
+        """Plated slot: pad w x h, oval drill dw x dh, centred at (x, y)."""
+        self.items.append(f'(pad "{num}" thru_hole {shape} (at {n(x)} {n(y)}) (size {n(w)} {n(h)}) (drill oval {n(dw)} {n(dh)}) (layers "*.Cu" "*.Mask") {u()})')
+
     def npth(self, x, y, d):
         self.items.append(f'(pad "" np_thru_hole circle (at {n(x)} {n(y)}) (size {n(d)} {n(d)}) (drill {n(d)}) (layers "*.Cu" "*.Mask") {u()})')
 
@@ -193,15 +197,20 @@ def miniboost():
 def aa_holder():
     # EasyEDA BAT-TH_BH-AA-A5BJ012 (C5290180): pins at x = +/-27.65 (1.5 mm), screw holes +/-20.5 (3.3 mm),
     # peg (-27.65, -7.10) 2.0 mm. Origin: between the pins. Mounted on the bottom (flip at layout).
-    fp = FP("BH-AA-A5BJ012", "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole. "
-            "Pad 1 = + (the peg end), from LCSC photos/drawing; confirm on a sample", "through_hole", ref_at=(0, -10), val_at=(0, 10))
-    fp.tht("1", -27.65, 0, 3.0, 1.5, "rect")       # + (peg end; from LCSC photos/drawing)
-    fp.tht("2", 27.65, 0, 3.0, 1.5)                # -
+    # Also takes a Keystone 2460 (Digi-Key 36-2460-ND; 57 x 16.9 x 13.9 mm): same centreline and polarity (+ at -x),
+    # pins (0.79 mm) at x = +/-26.0 (KiCad's BatteryHolder_Keystone_2460_1xAA). So each pin pad is a plated slot
+    # from 26.0 to 27.65; the 2460's own floor holes are optional (not drilled: it is held by its soldered pins).
+    fp = FP("BH-AA-A5BJ012", "MYOUNG BH-AA-A5BJ012 single-AA holder (60 x 16.6 x 15.1 mm), through-hole; also fits a "
+            "Keystone 2460 (pins in the same slots). Pad 1 = + (the peg end)", "through_hole", ref_at=(0, -10), val_at=(0, 10))
+    PIN_IN, PIN_OUT, DRILL = 26.0, 27.65, 1.5      # Keystone 2460 / MYOUNG pin x; slot width
+    cx, ln = (PIN_IN + PIN_OUT) / 2, PIN_OUT - PIN_IN + DRILL
+    fp.slot("1", -cx, 0, ln + 1.5, 3.0, ln, DRILL, "rect")   # + (peg end; from LCSC photos/drawing)
+    fp.slot("2", cx, 0, ln + 1.5, 3.0, ln, DRILL)            # -
     fp.npth(-20.5, 0, 3.3); fp.npth(20.5, 0, 3.3)
     fp.npth(-27.65, -7.10, 2.0)
     fp.rect(-30, -8.3, 30, 8.3, "F.Fab", w=0.1)
     fp.rect(-30.15, -8.45, 30.15, 8.45, "F.SilkS")
-    fp.text("+", -24.5, 0, "F.SilkS", 1.5); fp.text("-", 24.5, 0, "F.SilkS", 1.5)
+    fp.text("+", -23.3, 0, "F.SilkS", 1.5); fp.text("-", 23.3, 0, "F.SilkS", 1.5)
     fp.text("AA", 0, 0, size=1.2)
     courtyard(fp, -30.5, -8.8, 30.5, 8.8)
     fp.model("BH-AA-A5BJ012.wrl")                                       # EasyEDA (C5290180), same origin

@@ -12,8 +12,9 @@ Layout (see docs/hardware.md, "Carrier PCB"):
   raised modules; small parts go around them.
 - Top, central band: XIAO at the top edge (USB-C at the edge), 3W LED (35 x 25) in the middle on
   4 SMT standoffs, RFM69 breakout at the bottom (signal header in the gap between two holders), antenna toward the edge.
-- Bottom, besides the holders: slide switch at the left edge (worked from the side), zone switch and its
-  SDA/SCL cut jumpers in the strip above the top holder (reached with the battery cover open).
+- Top, so JLCPCB places them in a one-sided assembly: slide switch at the left edge (worked from the side), zone
+  switch at the lower left near the edge, between two holder pin rows (set from the top with a small screwdriver).
+- Bottom, besides the holders: only the SDA/SCL cut jumpers (copper, nothing to place).
 - MiniBoost upper right, header just above the top holder; power FETs, battery sense and INA260 points upper left; LED wire pads
   with strain relief at the right edge (the wires run under the board past the holder ends).
 """
@@ -77,10 +78,11 @@ PLACE = {
     # INA260 hookup row, 2.54 mm pitch, in INA260 order: VIN+ VIN- GND 3V3 SDA SCL (labels vertical above)
     "TP1": (-24.0, -31.5, 0, "F"), "TP2": (-21.46, -31.5, 0, "F"), "TP10": (-18.92, -31.5, 0, "F"),
     "TP9": (-16.38, -31.5, 0, "F"), "TP7": (-13.84, -31.5, 0, "F"), "TP8": (-11.3, -31.5, 0, "F"),
-    # BOTTOM, in the strip above the top holder (reachable with the battery cover open): zone switch, and
-    # the SDA/SCL cut jumpers beside it
-    # the jumpers sit above the switch, between the two columns kept clear for the QT Py header holes (variant.py)
-    "SW2": (0.0, -32.0, 0, "B"),
+    # Zone switch on TOP (JLC places it with the rest), lower left near the edge (~8 o'clock), between the BT2 and
+    # BT1 pin rows (their slots reach y +/-1.5 and 17.5..20.5): courtyard x -38.55..-27.45, y 7.85..16.15, r <= 41.8
+    "SW2": (-33.0, 12.0, 0, "F"),
+    # BOTTOM, under the XIAO between the two columns kept clear for the QT Py header holes (variant.py): the
+    # SDA/SCL cut jumpers (zone bits 4 and 8), copper only
     "JP2": (3.0, -37.45, 0, "B"), "JP3": (-3.0, -37.45, 0, "B"),
     # above the MiniBoost: diode to VSYS, VSYS cap
     "D1": (15.0, -36.5, 0, "F"), "C4": (11.5, -40.0, 0, "F"), "TP5": (20.5, -35.5, 0, "F"),
@@ -89,8 +91,8 @@ PLACE = {
     "U1": (24.0, -10.3, 0, "F"), "C2": (24.0, -7.3, 0, "F"), "R3": (29.6, -10.5, 90, "F"),
     "TP6": (24.0, -4.0, 0, "F"), "TP4": (29.0, -3.8, 0, "F"),
 }
-# Slide switch: BOTTOM, at the left edge past the end of the top holder, worked from the side. Holder corners
-# (r 40.6) limit it to about 200-212 deg; it sits by the BT3 + pin (PACK+).
+# Slide switch: TOP, at the left edge past the end of the top holder, worked from the side; it sits by the BT3 + pin
+# (PACK+). (It was on the bottom, where the holder corners (r 40.6) limited it to about 200-212 deg.)
 SW1_R, SW1_DEG = 41.65, 205.0   # mounting tabs >= EDGE_CLEAR from the edge
 SW1_AT = (SW1_R * math.cos(math.radians(SW1_DEG)), SW1_R * math.sin(math.radians(SW1_DEG)))
 
@@ -214,7 +216,7 @@ INA_ROW = ("TP1", "TP2", "TP10", "TP9", "TP7", "TP8")
 LABELS = [  # (text, x, y, side, size): board-level notes
     ("5V", 32.5, -7.9, "F", 0.8), ("DI", 37.1, -7.9, "F", 0.8), ("GND", 41.7, -7.9, "F", 0.8),   # J2 wire pads
     ("LED IN", 37.1, -10.0, "F", 0.8),
-    ("ZONE", 13.6, -36.6, "B", 1.0), ("0-F = 1-16", 13.6, -34.8, "B", 0.8),   # beside the dial, outside the QT Py pads
+    ("ZONE", -33.0, 4.4, "F", 1.0), ("0-F = 1-16", -33.0, 6.2, "F", 0.8),      # above the dial (top)
     ("SCL", -3.0, -39.5, "B", 0.8), ("SDA", 3.0, -39.5, "B", 0.8),           # cut jumpers JP3 / JP2 (zone bits)           # rotary switch reads 0-15; zones are 1-16
     ("+", -29.4, -27.6, "F", 1.0), ("-", -29.4, -25.06, "F", 1.0), ("3-5V", -31.5, -23.1, "F", 0.8),  # J3 bench power
     ("MiniBoost", 24.5, -23.5, "F", 1.0), ("RFM69", 0.0, 22.0, "F", 1.2),    # inside the module outlines
@@ -264,9 +266,9 @@ def silkscreen(board):
         for pad in board.FindFootprintByReference(ref).Pads():
             if pad.GetNumber() in ("1", "2"):
                 x = pcbnew.ToMM(pad.GetPosition().x) - OX; y = pcbnew.ToMM(pad.GetPosition().y) - OY
-                text(board, "+" if pad.GetNumber() == "1" else "-", x - math.copysign(2.45, x), y, "F", 1.4)
+                text(board, "+" if pad.GetNumber() == "1" else "-", x - math.copysign(3.3, x), y, "F", 1.4)   # inboard of the slot
 
-    # Power switch ON arrow (bottom), inboard of SW1, parallel to the edge. The slider joins pin 2 (common) to the
+    # Power switch ON arrow (top), inboard of SW1, parallel to the edge. The slider joins pin 2 (common) to the
     # pin on its own side, so ON (gate to GND, pin 1) is the actuator pushed toward pin 1.
     sw = board.FindFootprintByReference("SW1")
     pp = {p.GetNumber(): p.GetPosition() for p in sw.Pads() if p.GetNumber()}
@@ -274,11 +276,11 @@ def silkscreen(board):
     n = math.hypot(dx, dy); dx, dy = dx / n, dy / n
     cx, cy = SW1_AT[0] + 4.6 * math.cos(math.radians(SW1_DEG + 180)), SW1_AT[1] + 4.6 * math.sin(math.radians(SW1_DEG + 180))
     x0, y0, x1, y1 = cx - 1.8 * dx, cy - 1.8 * dy, cx + 1.8 * dx, cy + 1.8 * dy
-    seg(x0, y0, x1, y1, pcbnew.B_SilkS)
+    seg(x0, y0, x1, y1, pcbnew.F_SilkS)
     for a in (150, -150):
         c, s_ = math.cos(math.radians(a)), math.sin(math.radians(a))
-        seg(x1, y1, x1 + 1.0 * (dx * c - dy * s_), y1 + 1.0 * (dx * s_ + dy * c), pcbnew.B_SilkS)
-    text(board, "ON", x1 + 1.6 * dx + 0.9 * dy, y1 + 1.6 * dy - 0.9 * dx, "B", 1.0)
+        seg(x1, y1, x1 + 1.0 * (dx * c - dy * s_), y1 + 1.0 * (dx * s_ + dy * c), pcbnew.F_SilkS)
+    text(board, "ON", x1 + 1.6 * dx - 0.9 * dy, y1 + 1.6 * dy + 0.9 * dx, "F", 1.0)
 
     bx0, by0, bx1, by1 = NUMBER_BOX
     for a, b, c, d in ((bx0, by0, bx1, by0), (bx1, by0, bx1, by1), (bx1, by1, bx0, by1), (bx0, by1, bx0, by0)):
@@ -402,9 +404,7 @@ def main():
             fp.SetOrientationDegrees(180 if plus == "right" else 0)   # flipped: rotation 0 puts pad 1 at -x
         elif ref == "SW1":
             x, y = SW1_AT
-            # bottom side: aim at the mirrored point, then flip, so the actuator points out at (x, y)
-            fp.SetPosition(V(x, y)); fp.SetOrientationDegrees(edge_angle(-x, y))
-            fp.Flip(V(x, y), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+            fp.SetPosition(V(x, y)); fp.SetOrientationDegrees(edge_angle(x, y))   # top: actuator out at (x, y)
         else:
             if ref not in PLACE:
                 raise SystemExit(f"no placement for {ref}")
