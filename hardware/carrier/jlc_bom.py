@@ -27,7 +27,7 @@ HEADERS = [  # (designator, module ref, pad numbers in pin order, part, LCSC)
     ("J6", "M3", ["1", "2", "3", "4"], "X6511WVS-04H-C60D48R2", "C2883761"),               # MiniBoost Vin GND 5V En
 ]
 HAND = {  # hand-fitted parts and what to order
-    "M1": "Seeed XIAO RP2040 (102010428, LCSC C22184628), soldered flat by hand",
+    "M1": "Seeed XIAO RP2040 (102010428, Digi-Key 1597-102010428-ND), soldered flat by hand",
     "M2": "Adafruit RFM69HCW breakout #3070 (915 MHz), soldered onto J4/J5",
     "M3": "Adafruit MiniBoost 5V #4654, soldered onto J6",
     "LED1": "Adafruit 3W NeoPixel #4544: wires to J2, M3x4 screws into H4-H7",
@@ -36,7 +36,7 @@ HAND = {  # hand-fitted parts and what to order
 }
 BOARDS = int(os.environ.get("BOARDS", "5"))       # boards in the order: loose-part quantities (BOARDS=10 ./kpy ...)
 LOOSE_EXTRA = {  # loose parts that aren't footprints with an LCSC field: per board, description
-    "C22184628": (1, "Seeed XIAO RP2040 102010428, M1 (hand-soldered flat)"),
+    # (none: the XIAO comes from Digi-Key, in OTHER; its LCSC number is C22184628 if ever wanted)
 }
 # Rotation added where JLC's library model has another zero angle. Found in JLC's placement preview (2026-12-06):
 # the SOT-23 / SOT-23-5 parts came out 180 deg off.
@@ -48,6 +48,8 @@ ROT_FIX = {"U1": 180, "Q1": 180, "Q2": 180}
 # have no part number: pick one in BOM Manager or buy them anywhere.
 ADA = "Adafruit Industries LLC"
 OTHER = [  # (per board, description, manufacturer, manufacturer part number, Digi-Key part number, reference, note)
+    (1, "XIAO RP2040", "Seeed Technology Co., Ltd", "102010428", "1597-102010428-ND", "M1",
+     "Soldered flat on its pads by hand (castellated edge)"),
     (1, "RFM69HCW radio breakout, 915 MHz", ADA, "3070", "1528-1665-ND", "M2", "Soldered onto the J4/J5 SMD headers JLC places"),
     (1, "MiniBoost 5V @ 1A (TPS61023)", ADA, "4654", "1528-4654-ND", "M3", "Soldered onto the J6 SMD header JLC places"),
     (1, "3W NeoPixel RGB LED on aluminum board", ADA, "4544", "1528-4544-ND", "LED1",
@@ -150,11 +152,16 @@ def main(pcb):
             loose[lcsc] = (q + 1, desc, refs + [ref])
     for lcsc, (per, desc) in LOOSE_EXTRA.items():
         loose.setdefault(lcsc, (per, desc, []))
-    with open(os.path.join(out, f"{base}-lcsc-loose.csv"), "w", newline="") as f:
-        w = csv.writer(f)
-        w.writerow(["LCSC Part Number", "Quantity", "Per board", "Designator", "Description"])
-        for lcsc, (per, desc, refs) in loose.items():
-            w.writerow([lcsc, per * BOARDS, per, ",".join(refs), desc])
+    lpath = os.path.join(out, f"{base}-lcsc-loose.csv")
+    if not loose:                                  # nothing to buy from LCSC: no file
+        if os.path.exists(lpath):
+            os.remove(lpath)
+    else:
+        with open(lpath, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["LCSC Part Number", "Quantity", "Per board", "Designator", "Description"])
+            for lcsc, (per, desc, refs) in loose.items():
+                w.writerow([lcsc, per * BOARDS, per, ",".join(refs), desc])
     # Everything else to buy (Digi-Key BOM Manager format), for BOARDS boards
     with open(os.path.join(out, f"{base}-other-parts.csv"), "w", newline="") as f:
         w = csv.writer(f)

@@ -62,13 +62,14 @@ class FP:
     def raw(self, s):
         self.items.append(s)
 
-    def model(self, path, offset=(0, 0, 0), rot=(0, 0, 0)):
-        """3D model: path under ${KIPRJMOD}/3d or KiCad's library; offset mm, model frame (y up)."""
+    def model(self, path, offset=(0, 0, 0), rot=(0, 0, 0), hide=False):
+        """3D model: path under ${KIPRJMOD}/3d or KiCad's library; offset mm, model frame (y up). hide: listed but not
+        shown (an alternative part; tick it in the footprint's 3D settings to swap)."""
         if not path.startswith("${"):
             path = "${KIPRJMOD}/3d/" + path
         self.models = getattr(self, "models", []) + [
-            f'(model "{path}" (offset (xyz {n(offset[0])} {n(offset[1])} {n(offset[2])})) (scale (xyz 1 1 1)) '
-            f'(rotate (xyz {n(rot[0])} {n(rot[1])} {n(rot[2])})))']
+            f'(model "{path}"{" (hide yes)" if hide else ""} (offset (xyz {n(offset[0])} {n(offset[1])} {n(offset[2])})) '
+            f'(scale (xyz 1 1 1)) (rotate (xyz {n(rot[0])} {n(rot[1])} {n(rot[2])})))']
 
     def write(self):
         eff = '(effects (font (size 1 1) (thickness 0.15)))'
@@ -213,7 +214,11 @@ def aa_holder():
     fp.text("+", -23.3, 0, "F.SilkS", 1.5); fp.text("-", 23.3, 0, "F.SilkS", 1.5)
     fp.text("AA", 0, 0, size=1.2)
     courtyard(fp, -30.5, -8.8, 30.5, 8.8)
-    fp.model("BH-AA-A5BJ012.wrl")                                       # EasyEDA (C5290180), same origin
+    # the holder fitted: Keystone's own STEP for the 2460 (from keyelco.com; inches, y up, pins at x -23.074 / 28.930,
+    # z 0.746, feet at y -10.65): turned y -> z, pins centred on the footprint origin, feet on the board. Its pins are
+    # 12.7 mm long: trim them flush on the top (BT3's comes up under the MiniBoost) before fitting the modules.
+    fp.model("Keystone_2460.step", offset=(-2.928, 0.746, 10.65), rot=(-90, 0, 0))
+    fp.model("BH-AA-A5BJ012.wrl", hide=True)                            # alternative: MYOUNG (C5290180), EasyEDA
     fp.write()
 
 def skar16():

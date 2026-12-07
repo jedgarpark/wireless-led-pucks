@@ -70,8 +70,7 @@ Everything lands in `hardware/carrier/fab/qtpy/`:
 | `puck-carrier-qtpy-jlc-bom.csv` | PCB Assembly, BOM: every SMD part, all on the top |
 | `puck-carrier-qtpy-jlc-cpl.csv` | PCB Assembly, placement (CPL) |
 | `puck-carrier-qtpy-jlc-{bom,cpl}-tht.csv` | Option: as above, plus JLC solders the three through-hole AA holders on the bottom |
-| `puck-carrier-qtpy-lcsc-loose.csv` | LCSC BOM upload: the XIAO RP2040s |
-| `puck-carrier-qtpy-other-parts.csv` | Everything else to buy, as a Digi-Key BOM Manager upload: Adafruit modules (RFM69, MiniBoost, 3W LED), Keystone 2460 AA holders to hand-solder (skip with the `-tht` set), plus M3 screws, antenna wire and cells (no part numbers) |
+| `puck-carrier-qtpy-other-parts.csv` | Everything else to buy, as a Digi-Key BOM Manager upload: XIAO RP2040, Adafruit modules (RFM69, MiniBoost, 3W LED), Keystone 2460 AA holders to hand-solder (skip with the `-tht` set), plus M3 screws, antenna wire and cells (no part numbers) |
 | `puck-carrier-qtpy-hand-fit.csv` | Everything you solder yourself, including the Adafruit modules |
 
 - **Variants:** `qtpy` adds plated holes inside the XIAO pads, so one board takes a QT Py on headers or a XIAO soldered flat. Hand-solder the XIAO on this variant; JLC's reflow and the holes don't mix. `xiao` is the plain castellated footprint.
@@ -87,4 +86,4 @@ RFM69 FSK at 915 MHz, 100 kbps, data whitening, no acks or mesh. Coverage comes 
 
 ## License
 
-MIT (see [`LICENSE`](LICENSE)), for the firmware, scripts, PCB design and docs. Third-party files keep their own terms: the vendor 3D models in `hardware/carrier/3d/` (Seeed XIAO RP2040, Adafruit MiniBoost, and the EasyEDA models for the AA holder and switches) and the libraries the firmware builds against.
+MIT (see [`LICENSE`](LICENSE)), for the firmware, scripts, PCB design and docs. Third-party files keep their own terms: the vendor 3D models in `hardware/carrier/3d/` (Seeed XIAO RP2040, Adafruit MiniBoost, Keystone's model of its 2460 AA holder, and the EasyEDA models for the MYOUNG AA holder and switches) and the libraries the firmware builds against.
