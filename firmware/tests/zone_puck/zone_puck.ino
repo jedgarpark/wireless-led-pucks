@@ -9,6 +9,8 @@
 //                Phase comes from the bridge's strobe clock in every packet and is carried
 //                forward on the puck's clock between packets, so all pucks (any bank) flash together.
 //   Failsafe     no packet for 2 s -> hold, then fade to dark over 1 s.
+//   Radio        no reset line (RST tied to GND): started with retries after its power-on reset, then
+//                re-initialised if it stops answering over SPI or after 10 s without packets.
 //   Power cap    applied last: estimated drive cost of R+G+B is held to POWER_BUDGET, scaling all
 //                three together (hue kept) only when a color exceeds it. Cost per channel follows
 //                the measured power curve, so any color at the cap draws about the same power:
@@ -32,6 +34,12 @@
 #include <stdarg.h>
 #include <PuckProtocol.h>
 #include <Adafruit_NeoPixel.h>
+#if defined(ARDUINO_ARCH_RP2040) && !defined(USE_TINYUSB)
+#include <tusb.h>
+static bool usbHost() { return tud_mounted(); }   // enumerated by a computer, not just USB power
+#else
+static bool usbHost() { return true; }            // can't tell here: wait for the monitor as before
+#endif
 
 // Optional INA260 on the LED's 5 V feed (3W LED test puck, docs/hardware.md): logs current and
 // trips the show LED off (latched until reset) if it exceeds INA_TRIP_MA. If the INA260 doesn't
@@ -170,6 +178,9 @@ constexpr uint16_t CAP_SLACK = 0;
 constexpr uint32_t GOOD_FPS = 18;
 constexpr uint32_t OUTAGE_MS = 500;      // a gap longer than this counts as a dropout
 constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, accept any sequence number
+constexpr uint32_t RADIO_REINIT_MS = 10000;   // no packets this long: re-initialise the radio (no reset line)
+constexpr int8_t   TX_POWER_DBM = 13;
+uint32_t radioReinits = 0, lastReinitMs = 0;
 constexpr int8_t   SEQ_SLACK = 4;        // packets of timing slack when telling a bridge silence from radio loss
 
 #if defined(ADAFRUIT_QTPY_M0)
@@ -275,7 +286,9 @@ void setup() {
 
 
   Serial.begin(115200);
-  while (!Serial && millis() < 3000) {}
+  // Wait (up to 3 s) for a serial monitor only when a computer is attached: on battery, boot straight on.
+  // (USB enumerates within a few hundred ms, hence the 0.8 s grace before deciding there's no computer.)
+  while (!Serial && millis() < 3000 && (millis() < 800 || usbHost())) {}
 #ifdef STATUS_ON_PIXEL
   pinMode(STATUS_PIXEL_POWER, OUTPUT);
   digitalWrite(STATUS_PIXEL_POWER, HIGH);
@@ -300,7 +313,7 @@ void setup() {
   logf("[puck] INA260: %s (id 0x%04X), trip at %d mA, power budget %u\n",
        inaOk ? "OK" : "NOT FOUND - show LED stays dark", (uint16_t)id, INA_TRIP_MA, POWER_BUDGET);
 #endif
-  int16_t s = puck::beginRadio(radio, 13);
+  int16_t s = puck::startRadio(radio, TX_POWER_DBM);   // waits out power-on reset, retries
   if (ZONE_CODE != 0xFF)
     logf("[puck] zone switch code %X (A1=%u RX=%u SDA=%u SCL=%u grounded) -> zone %u\n", ZONE_CODE,
          ZONE_CODE & 1, (ZONE_CODE >> 1) & 1, (ZONE_CODE >> 2) & 1, (ZONE_CODE >> 3) & 1, ZONE);
@@ -309,9 +322,12 @@ void setup() {
   logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
                 ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
                 s == RADIOLIB_ERR_NONE ? "OK" : "FAIL", s);
-  while (s != RADIOLIB_ERR_NONE) {   // radio not found: fast blink (QT Py: magenta)
-    setStatus((millis() / 100) % 2, 255, 0, 255);
-    delay(10);
+  // Still failing: keep retrying every 0.5 s with a fast blink (QT Py: magenta) rather than hang. A radio that
+  // never answers (no reset line) needs a power cycle.
+  while (s != RADIOLIB_ERR_NONE) {
+    uint32_t t0 = millis();
+    while (millis() - t0 < 500) { setStatus((millis() / 100) % 2, 255, 0, 255); delay(10); }
+    if ((s = puck::beginRadio(radio, TX_POWER_DBM)) == RADIOLIB_ERR_NONE) logf("[puck] radio init OK on a later retry\n");
   }
 
   radio.setIrqAction(onRx);
@@ -500,6 +516,17 @@ void updateStatusLed(uint32_t now) {
   else                          setStatus((now % 200) < 100, 255, 120, 0);     // 5 Hz = losing packets
 }
 
+// Re-initialise the radio (settings, receive mode). Used when it stops answering or goes quiet: without a reset
+// line this is the only recovery short of a power cycle. Costs a few ms; nothing is lost if nothing is arriving.
+void reinitRadio(const char* why, uint32_t now) {
+  int16_t s = puck::beginRadio(radio, TX_POWER_DBM);
+  if (s == RADIOLIB_ERR_NONE) { radio.setIrqAction(onRx); radio.startReceive(); }
+  radioReinits++;
+  lastReinitMs = now;
+  logf("[puck] radio re-init (%s): %s (%d), %lu since boot\n", why, s == RADIOLIB_ERR_NONE ? "OK" : "FAIL", s,
+       radioReinits);
+}
+
 void loop() {
   if (rxFlag) { rxFlag = false; handlePacket(); }
 
@@ -541,6 +568,11 @@ void loop() {
   static uint32_t lastReport = 0;
   if (now - lastReport >= 1000) {
     lastReport = now;
+    // Radio health, once a second: re-init if it stops answering, or after RADIO_REINIT_MS without packets
+    // (a radio stuck in a bad state looks the same as a bridge that's off), then every RADIO_REINIT_MS.
+    uint32_t quietMs = now - (haveFrame ? lastFrameMs : 0);
+    if (!puck::radioAlive(radio)) reinitRadio("not answering", now);
+    else if (quietMs >= RADIO_REINIT_MS && now - lastReinitMs >= RADIO_REINIT_MS) reinitRadio("no packets", now);
     lastFps = winGood;
     if (haveFrame && winGood < GOOD_FPS) degradedSecs++;
     if (winGood) {
@@ -552,9 +584,9 @@ void loop() {
       logf("[puck] NO FRAMES for bank %u | total good=%lu lost=%lu crc=%lu bad=%lu other-bank=%lu\n",
                     MY_BANK, totGood, totLost, totCrc, totBad, totOther);
     }
-    logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu, bridge silent %lu times totaling %lu ms\n",
+    logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu, bridge silent %lu times totaling %lu ms, radio re-inits %lu\n",
                   now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs,
-                  silences, silentMs);
+                  silences, silentMs, radioReinits);
 #ifdef PUCK_INA260
     logf("[puck]   INA260: %s now %.0f mA max %.0f mA at %.3f V (%.0f mW) | drawn %.1f mAh %.1f mWh%s%s\n",
          inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMa * inaV, inaMah, inaMwh,

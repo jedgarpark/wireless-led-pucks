@@ -228,3 +228,25 @@ Run: `HOLD=255,255,255 CUTOFF=2700 ZONE=2 SHIM=1 RGB=1 BUDGET=450 INA=800 tools/
 ### 2026-12-06: MiniBoost En pull-up check (breadboard 3W puck)
 
 The breadboard puck leaves the MiniBoost **En** pin open; the carrier PCB ties it to Vin. Measured En to GND with the pack switched on: **3.7 V**, the pack voltage. This confirms the breakout's on-board 100k pull-up to Vin: the boost is always on when powered, so the breadboard needs no change. The PCB's En–Vin tie is just insurance against a floating pin.
+
+### 2026-12-06: cold boots on battery, USB unplugged (radio RST tied to GND)
+
+The breadboard 3W puck (radio RST tied to GND, as on the carrier PCB) had only ever booted with USB attached. Switched on from the 3×AA pack with USB unplugged, many times: **it connected to the bridge every time** (no radio init failures). This confirms the RST-to-GND design for a cold start from the pack.
+
+- Caveat: `zone_puck` waited up to 3 s for USB serial before starting the radio, which gave the radio plenty of time after power-up. Re-checked below with firmware that drops that wait.
+
+### 2026-12-06: hardened radio start and recovery (breadboard 3W puck)
+
+Because the radio has no reset line, `zone_puck` now:
+
+- waits for the radio's power-on reset (about 15 ms);
+- retries init with backoff (`puck::startRadio`), then every 0.5 s rather than hanging;
+- skips the 3 s USB-serial wait when no computer is attached;
+- re-initialises the radio once a second if it stops answering over SPI (`puck::radioAlive`), or after 10 s without packets.
+
+Run: `ZONE_SW=1 CUTOFF=2700 SHIM=1 RGB=1 BUDGET=450 INA=800 tools/flash.sh qtpuck firmware/tests/zone_puck`.
+
+- **Battery cold boots, USB unplugged** (no serial wait now): pass, every time.
+- **Fast off-on flicks of the power switch:** pass, connects every time.
+- **Recovery:** with the bridge unplugged for more than 10 s, then plugged back in, the puck re-initialised the radio and picked the bridge back up. **Pass.**
+- Not yet tried: a nearly drained pack.

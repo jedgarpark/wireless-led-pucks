@@ -156,4 +156,26 @@ inline int16_t beginRadio(RF69& radio, int8_t txPowerDbm) {
   return RADIOLIB_ERR_NONE;
 }
 
+// Radio start for boards whose RFM69 has no reset line (pucks: RST tied to GND). The radio relies on its own
+// power-on reset, so wait it out after power-up, then retry with backoff instead of failing on the first try
+// (a slow battery/boost ramp or switch bounce can leave it not ready yet). ~0.6 s worst case.
+constexpr uint32_t RADIO_POR_MS = 15;    // SX1231: ~10 ms from power-on reset to ready
+inline int16_t startRadio(RF69& radio, int8_t txPowerDbm, uint8_t tries = 6) {
+  while (millis() < RADIO_POR_MS) {}
+  int16_t s = RADIOLIB_ERR_UNKNOWN;
+  uint32_t wait = 20;
+  for (uint8_t i = 0; i < tries; i++) {
+    if ((s = beginRadio(radio, txPowerDbm)) == RADIOLIB_ERR_NONE) return s;
+    delay(wait);
+    wait *= 2;                           // 20, 40, 80, 160, 320 ms
+  }
+  return s;
+}
+
+// Is the radio still answering over SPI? A hung or browned-out chip reads back 0x00 / 0xFF instead of its
+// version register (0x24).
+inline bool radioAlive(RF69& radio) {
+  return radio.getChipVersion() == RADIOLIB_RF69_CHIP_VERSION;
+}
+
 }  // namespace puck
