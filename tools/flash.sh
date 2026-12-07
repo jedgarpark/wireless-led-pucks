@@ -32,6 +32,7 @@ read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${NODITHER:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_NO_DITHER=1"   # turn off temporal dithering (on by default): NODITHER=1
 [[ -n "${INA:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_INA260=1 -DINA_TRIP_MA=$INA"   # INA260 on the LED feed, trip (mA): INA=150
 [[ -n "${CUTOFF:-}" ]] && FLAGS="${FLAGS:-} -DINA_CUTOFF_MV=$CUTOFF"   # with INA on the battery side: LED off below this pack voltage (mV): CUTOFF=2700
+[[ -n "${BATT:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_BATT_SENSE=1"   # pack divider on A0 (carrier PCB) for the sag limit, when there is no INA260: BATT=1
 if [[ -n "${HOLD:-}" ]]; then   # rundown test: hold this color at full dimmer, ignore DMX: HOLD=255,0,0
   IFS=, read -r HR HG HB <<<"$HOLD"
   FLAGS="${FLAGS:-} -DPUCK_HOLD_R=$HR -DPUCK_HOLD_G=$HG -DPUCK_HOLD_B=$HB"

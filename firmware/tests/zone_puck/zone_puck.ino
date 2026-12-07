@@ -11,10 +11,18 @@
 //   Failsafe     no packet for 2 s -> hold, then fade to dark over 1 s.
 //   Radio        no reset line (RST tied to GND): started with retries after its power-on reset, then
 //                re-initialised if it stops answering over SPI or after 10 s without packets.
-//   Power cap    applied last: estimated drive cost of R+G+B is held to POWER_BUDGET, scaling all
-//                three together (hue kept) only when a color exceeds it. Cost per channel follows
+//   Power cap    estimated drive cost of R+G+B at full dimmer is held to POWER_BUDGET (or the sag
+//                ceiling, if lower) by scaling all three together (hue kept), before the dimmer curve:
+//                100% = the most the limit allows, and the curve keeps its shape over the whole fader. Cost per channel follows
 //                the measured power curve, so any color at the cap draws about the same power:
 //                one channel at 255, or white at ~101 each.
+//   Sag limit    with a pack voltage reading (INA260 build, or BATT=1: A0 divider), a learned power
+//                ceiling holds the show LED down whenever the pack sags under load more than SAG_FRAC
+//                below its resting voltage, or below SAG_FLOOR_V. Keeps the boost out of its stall (seen 2026-12-06:
+//                5 V rail collapsed to the pack voltage and stayed there, QT Py browned out) and dims
+//                near the end of the pack instead of cutting out.
+//   Watchdog     RP2040: a hung loop resets the board after WDT_MS; boot writes the LED dark first,
+//                which unloads the boost so it can restart.
 //
 // Boards:
 //   Feather RP2040 RFM: show light = on-board NeoPixel, status = red D13 LED
@@ -58,7 +66,7 @@ static bool usbHost() { return true; }            // can't tell here: wait for t
 #endif
 constexpr uint8_t INA_ADDR = 0x40;
 bool inaOk = false, inaTripped = false;
-float inaMa = 0, inaV = 0, inaMaxMa = 0, inaTripMa = 0;
+float inaMa = 0, inaV = 0, inaMaxMa = 0, inaTripMa = 0, inaMinV = 99;   // inaMaxMa / inaMinV: per 1 s report (sag)
 double inaMah = 0, inaMwh = 0;      // drawn since boot
 uint32_t inaLastUs = 0;
 bool inaCutoff = false;             // pack fell below INA_CUTOFF_MV (rundown test)
@@ -74,6 +82,7 @@ bool inaPoll() {                    // current LSB 1.25 mA, bus voltage LSB 1.25
   if (!inaRead(0x01, c) || !inaRead(0x02, vb)) { inaOk = false; return false; }
   inaMa = c * 1.25f; inaV = (uint16_t)vb * 0.00125f;
   if (fabsf(inaMa) > fabsf(inaMaxMa)) inaMaxMa = inaMa;
+  if (inaV > 1.0f && inaV < inaMinV) inaMinV = inaV;   // > 1 V: ignore the pack switched off
   uint32_t us = micros();
   if (inaLastUs) { double h = (us - inaLastUs) / 3.6e9; inaMah += fabsf(inaMa) * h; inaMwh += fabsf(inaMa) * inaV * h; }
   inaLastUs = us;
@@ -158,6 +167,45 @@ inline float capScale(float r, float g, float b, float budget) {
   }
   return s < 1.0f ? s : 1.0f;
 }
+
+// ---- Sag limit (see header) ----
+// Pack voltage source: the INA260 (battery side) if built in, else BATT=1 (-DPUCK_BATT_SENSE): the pack
+// divider on A0 (carrier PCB: 1M/1M, ratio 2). Without either, the limit is off.
+#if defined(PUCK_INA260) || defined(PUCK_BATT_SENSE)
+  #define PUCK_SAG_LIMIT 1
+#endif
+#ifndef SAG_FRAC
+#define SAG_FRAC 0.15f        // allowed drop under load, fraction of the resting voltage. Breadboard, ~3 ohm path:
+#endif                        // 2026-12-06 the boost stalled at ~17% (3.80 -> 3.17 V; 9% was fine); 2026-12-05
+                              // fresh cells ran at ~24% (4.2 -> 3.2 V). Retune on the carrier PCB (lower R).
+#ifndef SAG_FLOOR_V
+#define SAG_FLOOR_V 3.0f      // never load the pack below this (1.0 V/cell, NiMH or alkaline)
+#endif
+constexpr float BATT_DIVIDER = 2.0f;
+// The limit is a learned power ceiling (same units as POWER_BUDGET), not a percentage, so it's remembered between
+// cues: the first bright cue after boot overshoots for ~0.1 s while it learns, later ones start at the ceiling
+// (a percentage reset to 100% whenever the LED went dim, so every jump to full flashed bright, then dropped).
+float sagBudget = POWER_BUDGET, sagMinBudget = POWER_BUDGET;   // ceiling now; lowest this 1 s report
+float restV = 0, packV = 0;                  // resting estimate (LED near dark), latest reading
+// Called every 10 ms with a fresh pack reading and the LED's current drive cost.
+void sagUpdate(float v, float cost) {
+  packV = v;
+  if (v < 1.0f) return;                                   // pack switched off (USB powering the board)
+  if (restV < 1.0f || v > restV) restV = v;               // first reading, or the pack recovered
+  else if (cost < 20.0f) restV += (v - restV) * 0.05f;    // LED near dark: follow the pack down as it drains
+  float vmin = max(SAG_FLOOR_V, restV * (1.0f - SAG_FRAC));
+  // Over the floor: cut below what's drawn now. The pack voltage takes a while to respond (cells, 1000 uF), so a
+  // shallow dip gets one cut per 100 ms (else it keeps cutting until the voltage catches up: 2026-12-06, a 1 mV dip
+  // cut the ceiling 35%); a deep one (> 0.15 V under, e.g. a jump to full) is cut every 10 ms.
+  static uint32_t lastCut = 0;
+  uint32_t t = millis();
+  if (v < vmin && (v < vmin - 0.15f || t - lastCut >= 100)) { sagBudget = min(sagBudget, cost) * 0.95f; lastCut = t; }
+  else if (v < vmin) {}                                   // shallow dip, waiting for the last cut to take effect
+  else if (v > vmin + 0.10f && cost >= 0.9f * sagBudget) sagBudget += 0.2f;   // pushing it with headroom: +20/s
+  else sagBudget += 0.01f;                                // otherwise drift up very slowly (+1/s)
+  sagBudget = constrain(sagBudget, 20.0f, (float)POWER_BUDGET);
+  if (sagBudget < sagMinBudget) sagMinBudget = sagBudget;
+}
 constexpr float    DIMMER_GAMMA = 2.2f;
 constexpr float    STROBE_FLASH_S = 0.030f;
 constexpr uint32_t HOLD_MS = 2000, FADE_MS = 1000;
@@ -180,6 +228,7 @@ constexpr uint32_t OUTAGE_MS = 500;      // a gap longer than this counts as a d
 constexpr uint32_t RESYNC_MS = 1000;     // after this long without packets, accept any sequence number
 constexpr uint32_t RADIO_REINIT_MS = 10000;   // no packets this long: re-initialise the radio (no reset line)
 constexpr int8_t   TX_POWER_DBM = 13;
+constexpr uint32_t WDT_MS = 4000;   // watchdog: loop() normally runs every ~1 ms; RP2040 max 8.3 s
 uint32_t radioReinits = 0, lastReinitMs = 0;
 constexpr int8_t   SEQ_SLACK = 4;        // packets of timing slack when telling a bridge silence from radio loss
 
@@ -332,6 +381,13 @@ void setup() {
 
   radio.setIrqAction(onRx);
   radio.startReceive();
+#ifdef ARDUINO_ARCH_RP2040
+  if (watchdog_caused_reboot()) logf("[puck] RESET BY WATCHDOG: the loop hung (brownout?); LED was blanked at boot\n");
+  rp2040.wdt_begin(WDT_MS);   // fed at the top of loop()
+#endif
+#if defined(PUCK_BATT_SENSE) && !defined(PUCK_INA260)
+  analogReadResolution(12);   // sagUpdate scales by 4095
+#endif
 }
 
 // ---- Boot zone code (see header) ----
@@ -471,12 +527,21 @@ void render(uint32_t nowMs, uint32_t nowUs) {
   if (age > HOLD_MS) fail = age >= HOLD_MS + FADE_MS ? 0.0f : 1.0f - (float)(age - HOLD_MS) / FADE_MS;
 
   float dim = powf(smoothed(0, nowMs) / 255.0f, DIMMER_GAMMA);
-  float k = dim * gate * fail;
-  float r = smoothed(1, nowMs) * k, g = smoothed(2, nowMs) * k, b = smoothed(3, nowMs) * k;
-#ifdef PUCK_HOLD_R
-  r = HOLD_RGB[0]; g = HOLD_RGB[1]; b = HOLD_RGB[2];
+  // Power limit = the cap, or the learned sag ceiling when lower. It SCALES the color at full dimmer down to fit,
+  // then the dimmer curve applies, so 100% is the brightest allowed and the curve keeps its shape over the whole
+  // fader. (It used to clip after the curve: a color over the limit topped out partway up and the rest of the
+  // fader did nothing; 2026-12-06, 100% looked ~10% brighter than 75%.) Hue kept either way.
+  float limit = POWER_BUDGET;
+#ifdef PUCK_SAG_LIMIT
+  if (sagBudget < limit) limit = sagBudget;
 #endif
-  if (capCost(r, g, b) > POWER_BUDGET) { float s = capScale(r, g, b, POWER_BUDGET); r *= s; g *= s; b *= s; }   // power cap, hue kept
+  float cr = smoothed(1, nowMs), cg = smoothed(2, nowMs), cb = smoothed(3, nowMs);
+#ifdef PUCK_HOLD_R
+  cr = HOLD_RGB[0]; cg = HOLD_RGB[1]; cb = HOLD_RGB[2]; dim = gate = fail = 1.0f;   // rundown: full, steady
+#endif
+  if (capCost(cr, cg, cb) > limit) { float s = capScale(cr, cg, cb, limit); cr *= s; cg *= s; cb *= s; }
+  float k = dim * gate * fail;
+  float r = cr * k, g = cg * k, b = cb * k;
   outR = (uint8_t)(r + 0.5f);
   outG = (uint8_t)(g + 0.5f);
   outB = (uint8_t)(b + 0.5f);
@@ -528,6 +593,9 @@ void reinitRadio(const char* why, uint32_t now) {
 }
 
 void loop() {
+#ifdef ARDUINO_ARCH_RP2040
+  rp2040.wdt_reset();
+#endif
   if (rxFlag) { rxFlag = false; handlePacket(); }
 
   static uint32_t lastRenderUs = micros();
@@ -540,6 +608,15 @@ void loop() {
   uint32_t now = millis();
   updateStatusLed(now);
 
+#if defined(PUCK_BATT_SENSE) && !defined(PUCK_INA260)
+  static uint32_t lastBatt = 0;
+  if (now - lastBatt >= 10) {
+    lastBatt = now;
+    uint32_t sum = 0;
+    for (int i = 0; i < 4; i++) sum += analogRead(A0);
+    sagUpdate(sum / 4.0f / 4095.0f * 3.3f * BATT_DIVIDER, capCost(r0, g0, b0));
+  }
+#endif
 #ifdef PUCK_INA260
   static uint32_t lastIna = 0;
   if (inaOk && now - lastIna >= 10) {
@@ -550,6 +627,7 @@ void loop() {
       logf("[puck] INA260 TRIP: %.0f mA > %d mA, show LED off until reset\n", inaMa, INA_TRIP_MA);
     }
     if (!inaOk) { writeShow(0, 0, 0); logf("[puck] INA260 stopped answering: show LED off\n"); }
+    else sagUpdate(inaV, capCost(r0, g0, b0));
 #ifdef INA_CUTOFF_MV
     static uint32_t lowSince = 0;
     if (inaOk && !inaCutoff) {
@@ -588,10 +666,15 @@ void loop() {
                   now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs,
                   silences, silentMs, radioReinits);
 #ifdef PUCK_INA260
-    logf("[puck]   INA260: %s now %.0f mA max %.0f mA at %.3f V (%.0f mW) | drawn %.1f mAh %.1f mWh%s%s\n",
-         inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMa * inaV, inaMah, inaMwh,
+    logf("[puck]   INA260: %s now %.0f mA max %.0f mA at %.3f V, min %.3f V (%.0f mW) | drawn %.1f mAh %.1f mWh%s%s\n",
+         inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMinV < 99 ? inaMinV : 0.0f, inaMa * inaV, inaMah, inaMwh,
          inaTripped ? " TRIPPED" : "", inaCutoff ? " CUTOFF" : "");
-    inaMaxMa = 0;
+    inaMaxMa = 0; inaMinV = 99;
+#endif
+#ifdef PUCK_SAG_LIMIT
+    logf("[puck]   sag limit: pack %.3f V, rest %.3f V, floor %.3f V | ceiling %.0f (min %.0f) of budget %u\n", packV, restV,
+         max(SAG_FLOOR_V, restV * (1.0f - SAG_FRAC)), sagBudget, sagMinBudget, POWER_BUDGET);
+    sagMinBudget = sagBudget;
 #endif
     winGood = winLost = 0; rssiSum = 0;
   }

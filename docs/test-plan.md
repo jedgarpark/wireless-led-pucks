@@ -30,6 +30,14 @@ Do these in order; each step isolates one new piece.
 ## 5. Battery power path
 - Swap the bench supply for 3×AA NiMH → MiniBoost → LED + Feather.
 - **Pass:** ≥3 h at the ~1 W cap with brightest planned cues; no brownout resets as cells drain. Repeat with alkaline.
+- **On the carrier PCB: tune the power limit (decide there, not on the breadboard):**
+  1. With the dimmer at full, measure the voltage drop at each stage: across the three cells (holder end tabs), at the sense point (A0 divider / INA260), and at the MiniBoost Vin. This shows how much is cells and how much is wiring.
+  2. Find the stall point: raise brightness until the 5 V rail collapses, and note the pack voltage there, with NiMH and with alkaline.
+  3. Choose the sag limit from that: a fixed voltage floor (3.3 V on the breadboard), a percentage below resting voltage (15% now; too strict for fresh NiMH, whose resting 1.40–1.45 V/cell drops to ~1.2 V under any load), or both. Or none, if the board never stalls at the chosen cap.
+  4. Re-check the A0 divider's 100 nF (~50 ms lag) against how fast the limit has to react; 10 nF may be needed.
+  5. Raise the power cap as far as heat and runtime allow.
+  - **Pass: 100% is as bright as the puck can safely go, and brightness looks even from 0 to 100%.** Check by eye in 10% steps and with a light meter (or a phone light sensor). Then confirm or adjust the dimmer curve (gamma 2.2 now) to look even with the limit in place.
+- **Reversed cells (to do):** fit one cell backward, then the whole pack backward, and check that nothing heats or draws current and that the puck works once the cells are turned round. Do this on the **carrier PCB**, whose back-to-back P-MOSFETs are designed to block a reversed pack. The breadboard has no reverse protection, so skip it there unless protection is added (the MiniBoost would likely be damaged).
 
 ## 6. Range and real-world RF
 - Several pucks, bridge antenna mounted high. Walk the stage; sew one puck into a worn costume.
@@ -250,3 +258,41 @@ Run: `ZONE_SW=1 CUTOFF=2700 SHIM=1 RGB=1 BUDGET=450 INA=800 tools/flash.sh qtpuc
 - **Fast off-on flicks of the power switch:** pass, connects every time.
 - **Recovery:** with the bridge unplugged for more than 10 s, then plugged back in, the puck re-initialised the radio and picked the bridge back up. **Pass.**
 - Not yet tried: a nearly drained pack.
+
+### 2026-12-06: freeze at full dimmer on battery = boost stall (breadboard 3W puck)
+
+On battery only (USB unplugged), the 3W puck froze when the dimmer went to full: the LED stayed lit and the puck stopped responding until power-cycled. Cells: Energizer MAX alkaline, part-used (1.27 V each, pack 3.80 V at rest). Build: BUDGET 450, `zone_puck` with the INA260 on the battery side.
+
+Re-run on USB (USB keeps the QT Py powered, so it can't freeze), zone at full white, dimmer stepped up. The log now records the lowest pack voltage each second. 5 V rail measured with a multimeter at the MiniBoost output:
+
+| Dimmer | LED out (per channel) | Pack current | Pack voltage | 5 V rail |
+| --- | --- | --- | --- | --- |
+| 0 | 0 | 2 mA | 3.80 V | 5.0 V |
+| 25% | 12 | 10 mA | 3.78 V | 5.0 V |
+| 50% | 56 | 120 mA | 3.45 V | 4.9 V |
+| 75% | 135 | 214 mA | 3.17 V | **3.0 V** |
+| 100% | 165 | 225 mA | 3.10 V | **2.9 V** |
+
+- **The pack wasn't empty** (3.80 V at rest, never near the 2.7 V cutoff). The path from the cells is weak: ~3 Ω (part-used cells + holder, switch and breadboard jumpers), so a 3.8 V pack can deliver at most ~1.2 W, less than full brightness at BUDGET 450 needs (~1.5 W+).
+- **The boost stalls:** at 75% its output fell to about the pack voltage (3.0 V) and it stopped boosting. The pack current passes straight through to the LED: only ~0.7 W at full, where fresher cells gave ~1.6 W for the same white on 2026-12-05. It stays stalled while the LED keeps drawing, and only recovered when the dimmer went to 0.
+- **On battery alone that is the freeze:** the QT Py runs from that rail through the Schottky (~2.6 V) and browns out; the 3W LED holds its last color, so the load never goes away until a power cycle.
+- **Fixes:**
+  1. Carrier PCB: short copper from the cells to the boost instead of jumpers (expected well under 1 Ω). Re-test this on the first board.
+  2. Firmware **sag limit** (added to `zone_puck`): the LED is scaled down when the pack sags more than 15% below its resting voltage or below 3.0 V, so the boost never gets to the stall. It needs only the pack voltage: INA260 builds use it automatically; on the carrier, build with `BATT=1` (A0 divider). Logged once a second (`sag limit: ...`). 15% is set from these two runs on the breadboard; retune on the carrier.
+  3. Firmware **watchdog** (RP2040): a hung loop resets the board after 4 s; boot blanks the LED first, which unloads the boost so it can restart. Logs `RESET BY WATCHDOG` at boot.
+- **Carrier note:** the A0 divider is 1M/1M with 100 nF, a ~50 ms time constant. That may be too slow for the sag limit to catch a fast step; 10 nF (~5 ms) would be better. Check when tuning.
+- **Re-test with the sag limit, fresh Eneloop NiMH** (1.4 V each, 4.28 V at rest), same dimmer steps on USB, zone color deep blue (0,81,255):
+
+| Dimmer | Pack | Sag limit | 5 V rail |
+| --- | --- | --- | --- |
+| 0 | 4.28 V | 100% | 5.0 V |
+| 25% | | | 4.9 V |
+| 75% | 115 mA at 3.97 V | 100% (above the 3.64 V floor) | 4.8 V |
+| 100% | 160–245 mA at 3.63–3.85 V | engaged: 66–93% | **4.6 V** |
+
+  **Pass: no stall** (was 2.9 V at full on the part-used alkalines with no limit). At full the pack gave 0.6–0.9 W and the limit held it at the floor. Open: the limit's scale swung between ~66% and ~93% at full, which may be hunting (visible pulsing) or the fader moving; and the battery-only repeat at full (freeze or not).
+- **Follow-ups the same evening:**
+  - Jumps to full flashed bright, then dropped, as the limit cut in: the limit was a percentage that went back to 100% whenever the LED went dim. It's now a learned power ceiling, remembered between cues, cut once per 100 ms on shallow dips (a 1 mV dip had cut it 35%) and every 10 ms on deep ones. At full it then held steady (ceiling ~161–169, ~4% nudges every few seconds).
+  - Battery only (USB unplugged) at full: **no freeze.**
+  - On fresh NiMH the pack reached the floor at only ~130 mA (3.60 V). The resting reading (4.22 V) is the cells' fresh-charge voltage, which drops to ~1.2 V/cell under any load, so the 15% floor was too strict for NiMH. Decide on the carrier (test 5).
+  - 100% looked only ~10% brighter than 75%: the cap and sag limit clipped **after** the dimmer curve, so a color over the limit hit it partway up the fader. Now the color at full dimmer is scaled to the limit **before** the curve: 100% = the brightest allowed, and the curve keeps its shape (`docs/protocol.md` updated). Not yet checked by eye.
