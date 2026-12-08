@@ -277,7 +277,7 @@ The first build uses the Adafruit Feather RP2040 RFM69 (915 MHz) for both the br
 | SMA to uFL adapter cable (#851) | Panel-mount **SMA** (not RP-SMA) end on the enclosure wall |
 | Antenna: Right-angle Mini GSM/Cellular Quad-Band, 2 dBi, SMA plug | Covers 915 MHz; compact, permanent pick. Great Scott Gadgets ANT700 is the adjustable option for testing |
 | DMX input: M5Stack Unit DMX | Isolated (5 kVrms), Grove UART to the Feather; XLR-3 female only, so use an XLR-5 male to XLR-3 male cable from the SHoW Baby. SparkFun ESP32 DMX to LED Shield is the Feather-footprint fallback; M5Stack DMX Base is out of stock |
-| DMX source | SHoW Baby (or Multiverse Receiver Card) set as receiver; on the bench, an ENTTEC DMX USB Pro (70304, ordered) driven by QLC+ on the Mac, connected via a straight-through XLR5 male to XLR3 male cable into the Unit DMX (120 Ω termination on). The Pro's male XLR5 input can later capture the SHoW Baby's output |
+| DMX source | SHoW Baby (or Multiverse Receiver Card) set as receiver; on the bench, an ENTTEC DMX USB Pro (70304, ordered) driven by ENTTEC EMU on the Mac (QLC+ also works), connected via a straight-through XLR5 male to XLR3 male cable into the Unit DMX (120 Ω termination on). The Pro's male XLR5 input can later capture the SHoW Baby's output |
 
 Antenna notes: don't use the 900 MHz Antenna Kit (#3340, RP-SMA, discontinued) or the ANT500 (too long for 915 MHz). Strain-relieve the uFL cable, leave it connected, and mount the antenna on a metal lid or plate for a ground plane.
 
@@ -292,9 +292,9 @@ Antenna notes: don't use the 900 MHz Antenna Kit (#3340, RP-SMA, discontinued) o
 
 **A. DMX into the bridge**
 
-1. QLC+ on the Mac → ENTTEC DMX USB Pro (enable its output on Universe 1 in Inputs/Outputs; no drivers needed on macOS, don't install FTDI VCP drivers).
+1. ENTTEC EMU on the Mac → ENTTEC DMX USB Pro, with the 8-channel GDTF fixture patched 16 times from address 1. (QLC+ also works: enable the ENTTEC's output on Universe 1 in Inputs/Outputs. No drivers needed on macOS; don't install FTDI VCP drivers.)
 2. ENTTEC output (female XLR5) → straight-through XLR5 male to XLR3 male cable → Unit DMX (female XLR3), termination switch on → Grove UART → Feather RP2040 RFM69.
-3. Pass: the Feather prints channels 1–3 and 49–51 over serial and they track QLC+ Simple Desk sliders.
+3. Pass: the Feather prints channels 1–3 and 49–51 over serial and they track the console (EMU).
 
 **B. One 3W NeoPixel on a Feather RP2040 RFM69**
 

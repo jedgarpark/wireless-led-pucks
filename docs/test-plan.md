@@ -3,8 +3,8 @@
 Do these in order; each step isolates one new piece.
 
 ## 1. DMX into the bridge
-- Setup: QLC+ → ENTTEC DMX USB Pro → XLR5M/XLR3M cable → Unit DMX (termination on) → Grove UART → Feather RP2040 RFM69.
-- In QLC+: a custom 8-channel fixture (Dimmer, R, G, B, Strobe, 3 reserved; see `protocol.md`) patched 16 times from address 1, or Simple Desk sliders on ch 1–128.
+- Setup: ENTTEC EMU (or QLC+) → ENTTEC DMX USB Pro → XLR5M/XLR3M cable → Unit DMX (termination on) → Grove UART → Feather RP2040 RFM69.
+- In EMU: the 8-channel GDTF fixture (`fixtures/`; Dimmer, R, G, B, Strobe, 3 reserved; see `protocol.md`) patched 16 times from address 1. In QLC+: the same fixture, or Simple Desk sliders on ch 1–128.
 - **Pass:** Feather prints zone 1 (ch 1–5) and zone 16 (ch 121–125) over serial; values track the sliders; no dropped or corrupt frames over several minutes.
 - Firmware: `tools/flash.sh bridge firmware/tests/dmx_bridge`. The log prints DMX fps, slot count, break / framing-error / overrun counts and zones 1 and 16 twice a second. Status NeoPixel: blue = no DMX yet, green = DMX OK, yellow = lost (still sending the last look for 3 s), red = lost (not sending; pucks fade out on their own). Wiring: `hardware.md`, "DMX input".
 
@@ -18,7 +18,7 @@ Do these in order; each step isolates one new piece.
 ## 3. Radio link, bridge → one puck
 - Bridge packs the two 52-byte bank frames (`protocol.md`), each at 20 Hz.
 - Puck uses a hard-coded zone first.
-- **Pass:** puck color follows the QLC+ sliders for its zone; dimmer (with curve) and strobe work; failsafe fades to dark ~2 s after the bridge is unplugged.
+- **Pass:** puck color follows the console (EMU) for its zone; dimmer (with curve) and strobe work; failsafe fades to dark ~2 s after the bridge is unplugged.
 - Passed with real DMX (long run and failsafe), 2026-12-04; see Results.
 - Same `dmx_bridge` sketch: it broadcasts what it receives, so tests 1 and 3 run together with `zone_puck` on the pucks.
 - Log sequence gaps → missed-frame rate.

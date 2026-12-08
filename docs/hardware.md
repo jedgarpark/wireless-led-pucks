@@ -4,7 +4,8 @@ Prices and part numbers were checked during planning (Nov–Dec 2026); verify st
 
 ## Bench DMX source
 
-- QLC+ 5.3.1 (arm64) on macOS. No USB-DMX drivers needed; **don't install FTDI VCP drivers** (they interfere with QLC+). In Inputs/Outputs, enable the ENTTEC's output on Universe 1.
+- **ENTTEC EMU** on macOS is the bench console in use, with the 8-channel GDTF fixture from `fixtures/` patched 16 times from address 1.
+- QLC+ 5.3.1 (arm64) also works (tried first). No USB-DMX drivers needed; **don't install FTDI VCP drivers** (they interfere with QLC+). In Inputs/Outputs, enable the ENTTEC's output on Universe 1.
 - ENTTEC DMX USB Pro (70304): female XLR5 out, male XLR5 in, 1500 V isolation, RDM. Its input can later capture the SHoW Baby's output.
 - Cable to the Unit DMX: **XLR5 male → XLR3 male, straight-through** (1-1, 2-2, 3-3; not phase-reversed). ENTTEC's own 70029 adapter (5M → 3F) does not fit the Unit DMX on its own.
 

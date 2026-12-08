@@ -17,7 +17,7 @@ Lighting console ──► SHoW Baby (wireless DMX, City Theatrical) set as rece
             PUCKS: Feather RP2040 RFM69 + 3W NeoPixel + 3×AA NiMH
 ```
 
-- On the bench, QLC+ on a Mac → ENTTEC DMX USB Pro stands in for the console + SHoW Baby.
+- On the bench, ENTTEC EMU on a Mac → ENTTEC DMX USB Pro stands in for the console + SHoW Baby (QLC+ also works).
 - Every puck runs the same firmware. Its zone (1–16) comes from a 16-position rotary switch.
 - The radio carries **cues, not animation frames**: effects (flash/strobe/fade) run on the puck.
 
