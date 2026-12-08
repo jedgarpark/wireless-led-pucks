@@ -219,6 +219,11 @@ def write_netclasses():
     # MiniBoost header over the bottom holders), which KiCad 10 flags by default. Off, as in KiCad 9.
     sev = d.setdefault("board", {}).setdefault("design_settings", {}).setdefault("rule_severities", {})
     sev.update(pth_inside_courtyard="ignore", npth_inside_courtyard="ignore")
+    # KiCad 10 lists the root schematic(s) here and fills an empty list in on open, re-saving the file.
+    # Write the entry it would write, so opening the project leaves the file unchanged.
+    d.setdefault("schematic", {})["top_level_sheets"] = [
+        {"filename": "puck-carrier.kicad_sch", "name": "puck-carrier",
+         "uuid": "00000000-0000-0000-0000-000000000000"}]
     json.dump(d, open(path, "w"), indent=2)
 
 # ---------------------------------------------------------------------------------------------
