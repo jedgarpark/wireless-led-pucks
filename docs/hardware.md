@@ -21,6 +21,13 @@ Prices and part numbers were checked during planning (Nov–Dec 2026); verify st
 
 Mount the antenna high, on a metal lid/plate for a ground plane.
 
+**Future option: screen and buttons on the bridge** (noted 2026-12-07, nothing built). Add a small OLED, e.g. an Adafruit FeatherWing OLED (it has 3 buttons of its own), plus menu buttons. Uses:
+- Show status: DMX present, start address, the levels each zone is receiving, packet rate.
+- **Battery check before a show:** ping every puck, then list them lowest battery first, flag the ones to swap, and show how many pucks answered out of how many are expected. The battery level comes from the puck → bridge telemetry (`protocol.md`).
+- Send commands to the pucks: put one puck (or a zone) into a standalone mode (see "standalone modes" under the carrier PCB), blink a puck to identify it, read its battery level, arm OTA updates.
+- **Talking to one exact puck** needs a per-puck address. Each RP2040's flash chip has a unique 64-bit ID that could serve, so the pucks need no setup. Pucks report it in telemetry. The bridge lists the pucks it has heard from (ID, zone, battery, RSSI) and sends commands addressed to an ID, or to "all in zone N". "Which puck is that?" can be answered either way round: pick an ID on the screen and that puck blinks, or press a puck's button and it shows up on the screen. Frame details belong in `protocol.md` once designed.
+- Before choosing parts: check that the wing's button and I2C pins don't clash with the DMX UART or the Feather's radio pins.
+
 ### DMX input: Unit DMX → Feather RP2040 RFM69
 
 | Unit DMX Grove wire | Feather pin | Notes |
@@ -369,6 +376,11 @@ USB (Xiao) ──► Xiao 5V pad (Xiao's own diode: USB can't back-feed 5V_LED; 
 - Which code bit (1/2/4/8) lands on which pin is set at layout for the easiest routing; firmware maps it. Bits read low when closed (common to GND), so the code is inverted in firmware.
 - **Bottom pads** (SWDIO, SWCLK, RUN, GND, VIN, GND in Seeed's footprint): not used. Remove them from the footprint and keep vias and exposed copper out from under that area.
 - Status light: the Xiao's on-board NeoPixel (GPIO12, power GPIO11), as on the breadboard.
+
+**Future option: standalone (non-DMX) modes and a user button** (noted 2026-12-07, nothing built). Modes chosen on the puck itself, for use without a console or bridge: fixed colours (red, orange, …), rainbow fade, breathe, blink. They run on the puck like the DMX effects and stay under the same power cap and sag limit.
+- **Selecting a mode:** a button next to SW2. For example, a short press steps through the modes, a long press returns to DMX, and the choice is saved in flash so it survives power-off. A button also helps OTA arming (see the OTA section below) and pre-show checks (e.g. show the battery level).
+- **No free pin today:** all 11 Xiao pads are used. Options: (a) read the Xiao's own BOOT button in firmware (`BOOTSEL` in the Philhower core); this needs no pin, but the button is on the module and may be hard to reach in an enclosure. (b) Free a pin by polling the RFM69's IRQ flags over SPI instead of wiring G0 (RF_IRQ), then use D2 for the button. (c) Use a bigger module with more pins.
+- **Tie-in:** what a puck does when powered on with no bridge (on the list for 2026-12-07). A standalone mode could be what it falls back to.
 
 ### RFM69 breakout (#3070)
 

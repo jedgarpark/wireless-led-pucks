@@ -76,6 +76,8 @@ Fixed-length packet, no library header. Must stay ≤ 64 bytes.
 
 Proposed: magic, version, zone, battery mV (2 bytes), chemistry flag, RSSI of last frame, firmware version. Send after a random backoff (0–500 ms) to avoid collisions across 200 pucks.
 
+Future (noted 2026-12-07): add the puck's unique ID (the RP2040 flash's 64-bit ID) to telemetry, plus bridge → puck commands addressed to one ID or to a zone (identify/blink, set standalone mode, report battery). This would be used by the planned bridge screen and menu (`hardware.md`, Bridge). Not designed yet.
+
 ## Firmware updates over the air (planned)
 
 Planned feature, not built yet. Pucks must be updatable over the RFM69 link, so 200 units don't each need USB or the pogo jig after the first flash.
