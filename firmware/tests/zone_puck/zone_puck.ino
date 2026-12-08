@@ -32,7 +32,7 @@
 // Status (for untethered tests):
 //   Show light   dark at power-on, then the zone code, played once: short red blinks (150 ms on /
 //                450 ms off), count = zone (1-16)
-//                then dim red breathing until the first packet for our bank
+//                then dark until the first packet for our bank (no glow on stage before the show)
 //   Status       1 Hz blip = good link (>= 18 of 20 packets/s for our bank)   [QT Py: green]
 //                fast blink = losing packets                                   [QT Py: amber]
 //                solid = no signal                                             [QT Py: red]
@@ -424,7 +424,7 @@ void showBoot(float level) {
 }
 
 // True while the boot indication owns the show light: the zone code (once, from the first call),
-// then breathing until the first packet arrives.
+// then dark until the first packet arrives.
 bool renderBoot(uint32_t nowMs) {
   static uint32_t startMs = 0;
   if (!startMs) startMs = nowMs | 1;
@@ -439,8 +439,7 @@ bool renderBoot(uint32_t nowMs) {
   return false;                                            // rundown test: no wait for the radio
 #endif
   if (haveFrame) return false;
-  float ph = (t % 3000) / 3000.0f;                        // 3 s breathing, 3%..25% of blink level
-  showBoot(0.03f + 0.22f * (0.5f - 0.5f * cosf(ph * 2 * PI)));
+  showBoot(0.0f);                                          // dark: pucks may be on before the bridge
   return true;
 }
 
@@ -509,7 +508,7 @@ void handlePacket() {
 }
 
 void render(uint32_t nowMs, uint32_t nowUs) {
-  if (renderBoot(nowMs)) return;   // zone code, then breathing until the first packet
+  if (renderBoot(nowMs)) return;   // zone code, then dark until the first packet
 
   // Strobe gate
   float gate = 1.0f;

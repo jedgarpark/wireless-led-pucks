@@ -496,6 +496,16 @@ Over-the-air firmware updates are a planned feature (see `protocol.md`). Design 
 
 Costume pucks: keep skin-contact surfaces below ~40–43 °C over 3 h; LED faces outward.
 
+### Planned: doze while no bridge is heard (noted 2026-12-08, not implemented)
+
+When there's no bridge, a puck currently waits dark with the radio listening all the time and the RP2040 at full speed. Pucks switched on long before a show, or left on by mistake, drain while waiting. Plan, cheapest first:
+
+1. **Underclock and sleep between packets** (already in the firmware plan): RP2040 at ~48 MHz, sleeping until the RFM69 raises G0 (RF_IRQ) for a packet. No added delay, so it saves power during the show too.
+2. **Switch the radio on and off after a few minutes with no bridge:** sleep the radio ~1 s, then listen ~60 ms (the bridge sends a packet every 25 ms, so one listen catches it). Radio draw drops to ~5%. Cost: up to ~1 s to wake when the bridge comes up, which is fine before a show. Any packet returns the puck to full listening at once.
+3. **RFM69 Listen Mode:** the radio does step 2 by itself and wakes the RP2040 only when it hears a packet, so the processor can sleep too. Saves the most; fiddliest to get working.
+
+**Measure first** (QT Py puck, INA260 log): pack current while waiting with no bridge, and while dark with the bridge on. The boost, LED driver and Xiao regulator draw doesn't go away with any of the steps above. If it is most of the total, doze saves less than it looks like, and the answer for long waits is the power switch. Compare with the 3×AA capacity to see how long a waiting puck lasts, then decide which step is worth it.
+
 ## RF notes
 
 - If the production's Multiverse/SHoW Baby gear is on 900 MHz (e.g. 5907 card) rather than 2.4 GHz, the 915 MHz pucks share its band — coordinate with the RF coordinator / City Theatrical.
