@@ -26,7 +26,8 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 - **Battery check before a show:** ping every puck, then list them lowest battery first, flag the ones to swap, and show how many pucks answered out of how many are expected. The battery level comes from the puck → bridge telemetry (`protocol.md`).
 - Send commands to the pucks: put one puck (or a zone) into a standalone mode (see "standalone modes" under the carrier PCB), blink a puck to identify it, read its battery level, arm OTA updates.
 - **Talking to one exact puck** needs a per-puck address. Each RP2040's flash chip has a unique 64-bit ID that could serve, so the pucks need no setup. Pucks report it in telemetry. The bridge lists the pucks it has heard from (ID, zone, battery, RSSI) and sends commands addressed to an ID, or to "all in zone N". "Which puck is that?" can be answered either way round: pick an ID on the screen and that puck blinks, or press a puck's button and it shows up on the screen. Frame details belong in `protocol.md` once designed.
-- Before choosing parts: check that the wing's button and I2C pins don't clash with the DMX UART or the Feather's radio pins.
+- **Alternative: a touchscreen TFT FeatherWing** instead of the OLED + buttons. Touch makes a menu easier to use. It's especially useful for sending colours to pucks when not using DMX: a colour picker or swatches, then send the colour to one puck, a zone, or all of them, with no console needed. Costs: a TFT wing uses SPI and may share the bus with the radio (check the Feather pinout; it needs its own chip-select pins either way); it draws more power and is bigger than an OLED.
+- Before choosing parts: check that the wing's button and I2C pins (or SPI chip-select pins for a TFT) don't clash with the DMX UART or the Feather's radio pins.
 
 ### DMX input: Unit DMX → Feather RP2040 RFM69
 
