@@ -444,8 +444,8 @@ bool renderBoot(uint32_t nowMs) {
 }
 
 void handlePacket() {
+  float rssi = radio.getRSSI();   // read while still in RX (readData switches the radio to standby). Reads 0 dBm when very close to the bridge (receiver overload)
   int16_t s = radio.readData(frame, puck::FRAME_LEN);
-  float rssi = radio.getRSSI();
   radio.startReceive();
 
   if (s == RADIOLIB_ERR_CRC_MISMATCH) { totCrc++; return; }
