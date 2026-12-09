@@ -331,5 +331,6 @@ Bridge Feather plugged into the TFT FeatherWing V2 (HX8357D), Unit DMX on jumper
 - The **capacitive** wing (#5872, FT5336) gave phantom touches: many reports along one edge, up to 5 "fingers", with nobody touching, with loose bench wires near the glass. It worked otherwise (one held press read steady and mapped correctly with the fm-1_flasher calibration). Switched to the resistive wing.
 - The #5872 first showed a plain white screen: its TCS/DC jumpers had been cut and rewired for another project. Re-bridged, it worked.
 - Not explained: during 2 of the 4 blocking redraws the logged DMX rate read 26–28 fps for one 0.5 s interval, with no framing or overrun errors. Not seen with sliced drawing.
-- Not done yet: touch calibration beyond Adafruit's example numbers (good enough for 60 px tiles), the backlight on a pin, a real menu.
+- **Touch calibration** (`firmware/tests/tft_touch_cal`): 9 crosshairs held ~0.7 s each, middle half of the samples averaged, affine least-squares fit. Result: x = 0.1296·ry − 31.4, y = 337.1 − 0.0899·rx (cross terms ~0, so no skew), **mean error 3.2 px, worst 5.0 px**. Adafruit's example numbers were up to ~30 px off at the right edge. The constants are in `tft_bridge` (`TSC_CAL`); rerun the sketch for another panel.
+- Not done yet: the backlight on a pin, a real menu.
 

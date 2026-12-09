@@ -226,12 +226,12 @@ void handleTouch(int16_t x, int16_t y) {
 
 // Touch -> screen. TOUCH_RAW_LOG=1 logs every sample while a finger is down (calibration).
 #ifndef TOUCH_RAW_LOG
-#define TOUCH_RAW_LOG 1
+#define TOUCH_RAW_LOG 0
 #endif
 // Raw -> landscape screen (rotation 1). Capacitive: the fm-1_flasher calibration (9 targets, ~15 px).
-// Resistive: Adafruit's touchpaint_featherwing numbers for the TSC2007 (portrait), turned to landscape;
-// check with TOUCH_RAW_LOG and adjust.
-constexpr int16_t TSC_MINX = 300, TSC_MAXX = 3800, TSC_MINY = 185, TSC_MAXY = 3700;
+// Resistive: affine fit from tests/tft_touch_cal (9 targets, 2026-12-08: mean 3.2 px, worst 5.0 px):
+// x = a*rx + b*ry + c, y = d*rx + e*ry + f. Rerun tft_touch_cal for another panel.
+constexpr float TSC_CAL[6] = {0.002183f, 0.129605f, -31.36f, -0.089903f, 0.000033f, 337.09f};
 constexpr uint16_t TSC_MIN_Z = 100;              // pressure below this = not a touch
 // FT5336 read directly (its Arduino library and the TSC2007's both define TS_Point, so they can't share a
 // sketch): registers 0x02 = number of touches, 0x03..0x06 = point 1 X/Y (12 bits each).
@@ -257,10 +257,8 @@ void mapTouch(int16_t rx, int16_t ry, int16_t& x, int16_t& y) {
     x = 1.077f * ry - 17.7f;
     y = 321.2f - 1.087f * rx;
   } else {
-    int16_t px = map(rx, TSC_MINX, TSC_MAXX, 0, H);   // portrait x (0..319)
-    int16_t py = map(ry, TSC_MINY, TSC_MAXY, 0, W);   // portrait y (0..479)
-    x = py;
-    y = H - 1 - px;
+    x = lroundf(TSC_CAL[0] * rx + TSC_CAL[1] * ry + TSC_CAL[2]);
+    y = lroundf(TSC_CAL[3] * rx + TSC_CAL[4] * ry + TSC_CAL[5]);
   }
   x = constrain(x, 0, W - 1); y = constrain(y, 0, H - 1);
 }
