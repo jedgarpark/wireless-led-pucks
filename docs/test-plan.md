@@ -313,3 +313,23 @@ Setup: QT Py 3W puck on fresh Eneloops, `BATT=1` plus the usual flags (`ZONE_SW=
 - **At rest A0 is accurate:** ~0.5% high (+20 mV at 4.16 V), stable. Near 0 V it reads +50 mV high (ADC offset). ADC noise is about ±1 count (per-second minimum ~40 mV below the reading).
 - **Under load A0 reads low, by an amount that doesn't scale with current:** −175 mV at 34 mA, the same as at 205 mA, and flipping between two values at 75%. Likely cause: a breadboard ground offset. The LED's PWM pulses its full channel current at any dimmer level, and the return current shifts the QT Py's GND relative to the divider's ground point. The ADC reads A0 against the QT Py's GND, and C3 can't filter that out. Not confirmed: moving R2/C3's ground to the QT Py's GND pad wasn't practical on the crowded breadboard.
 - **For the carrier:** R1/R2/C3 sit ~7 mm left of the module (x −15.5, y −24 to −28), and both layers are solid GND pour. Half an amp across a few mΩ of pour is a few mV, so the offset should be small there. Repeat this comparison on the first carrier with an INA260 fitted (cut JP1); pass = A0 within ±30 mV of the INA260 at every dimmer level. Until then, A0 alone shouldn't drive the sag limit on the breadboard: it would see false sag up to ~170 mV.
+
+### 2026-12-08: bridge with a 3.5" TFT FeatherWing (display sharing SPI with the radio)
+
+Bridge Feather plugged into the TFT FeatherWing V2 (HX8357D), Unit DMX on jumper wires, ENTTEC EMU sending at 40 fps. Firmware `firmware/tests/tft_bridge` (= `dmx_bridge` + screen): a status line, 16 zone tiles (colour and dimmer), two buttons. Drawing is done in steps of ≤ 10 ms, only when the next radio send is more than 10 ms away. Pass: no late sends while the screen updates; DMX input error-free.
+
+| Case | Result |
+|---|---|
+| Tiles redrawing with DMX changes | 0 late sends (> 3 ms) in ~5,000 |
+| Full redraw, sliced (20 bands + tiles), 4× | 0 late sends; longest draw step 6.3 ms |
+| Full redraw, blocking, 4× | 229 ms each; sending stopped ~210 ms (~8 sends, ~4 per bank) |
+| DMX input throughout | fe=0, oe=0 |
+| Touch, resistive V2 (TSC2007) | 4 of 4 targets hit (corner tiles, a button), no phantom touches |
+
+- **Passed with sliced drawing.** A blocking redraw would freeze the pucks' look for ~0.2 s (they hold the last frame; failsafe starts at 2 s), so the bridge firmware draws in slices.
+- First draw-step timing showed text was the slow part: GFX text with a background colour drawn straight to the TFT took 14 ms for one status line. Drawing it into an off-screen canvas and sending that in one transfer cut it to ~6 ms. Two buttons drawn together took 19.5 ms, so they're drawn as separate steps.
+- The **capacitive** wing (#5872, FT5336) gave phantom touches: many reports along one edge, up to 5 "fingers", with nobody touching, with loose bench wires near the glass. It worked otherwise (one held press read steady and mapped correctly with the fm-1_flasher calibration). Switched to the resistive wing.
+- The #5872 first showed a plain white screen: its TCS/DC jumpers had been cut and rewired for another project. Re-bridged, it worked.
+- Not explained: during 2 of the 4 blocking redraws the logged DMX rate read 26–28 fps for one 0.5 s interval, with no framing or overrun errors. Not seen with sliced drawing.
+- Not done yet: touch calibration beyond Adafruit's example numbers (good enough for 60 px tiles), the backlight on a pin, a real menu.
+
