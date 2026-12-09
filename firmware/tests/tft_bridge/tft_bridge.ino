@@ -14,10 +14,9 @@
 // GUARD_MS away. So drawing never starts a long bus transaction right before a send.
 //
 // Screen (landscape 480x320): status line at the top, 16 zone tiles (colour = R,G,B x dimmer, then
-// zone number and dimmer), two buttons at the bottom:
-//   SLICED  = full redraw done in slices (should not make sends late)
-//   BLOCK   = full redraw done in one go (expected to make sends late: shows the problem)
-// Tap a tile: it's outlined and logged (checks the touch mapping). A dot is drawn where you touch.
+// zone number and dimmer), and a blank bar at the bottom kept free for buttons and text (UI not decided yet).
+// Tap a tile: it's outlined and logged. (The REDRAW SLICED / BLOCK test buttons were removed after the
+// 2026-12-08 test: a blocking full redraw stops sending ~210 ms; requestFullRedraw() is the sliced way.)
 //
 // Serial log twice a second: DMX fps/errors, sends, late sends (> LATE_MS after they were due),
 // worst lateness, longest single draw step, and draw steps per second.
@@ -108,15 +107,14 @@ enum TouchKind { TOUCH_NONE, TOUCH_CAP, TOUCH_RES } touchKind = TOUCH_NONE;
 constexpr uint8_t TSC_IRQ_PIN = 6;               // D6: low while pressed (resistive V2)
 
 constexpr int16_t W = 480, H = 320;
-constexpr int16_t STATUS_H = 30, BTN_H = 44;
-constexpr int16_t TILE_W = W / 8, TILE_H = (H - STATUS_H - BTN_H) / 2;   // 60 x 123
+constexpr int16_t STATUS_H = 30, BAR_H = 44;      // BAR_H: bottom bar, reserved for buttons/text
+constexpr int16_t TILE_W = W / 8, TILE_H = (H - STATUS_H - BAR_H) / 2;   // 60 x 123
 constexpr int16_t SWATCH_H = TILE_H - 40;
 
 struct Tile { uint16_t color; uint8_t dim; bool dirty; uint32_t drawnMs; };
 Tile tiles[16];
 int8_t selected = -1;
 bool statusDirty = true;
-uint8_t buttonsDirty = 3;                         // bit 0 = left button, bit 1 = right
 constexpr int8_t BANDS = 20;                      // sliced full redraw: 480x16 bands, ~5 ms each
 int8_t sliceClear = -1;                           // next band to clear, -1 = none
 uint32_t drawSteps = 0, maxDrawUs = 0;            // since the last log line
@@ -165,16 +163,9 @@ void drawStatus() {
   tft.drawRGBBitmap(4, 7, statusCanvas.getBuffer(), STATUS_W, 16);
 }
 
-void drawButton(uint8_t b) {             // one button per step (~8 ms each)
-  int16_t y = H - BTN_H, x = b ? W / 2 + 2 : 0;
-  tft.fillRect(x, y, W / 2 - 2, BTN_H, b ? 0x8000 : 0x0320);
-  tft.setTextColor(HX8357_WHITE);
-  tft.setTextSize(2);
-  tft.setCursor(x + 30, y + 14);
-  tft.print(b ? "REDRAW BLOCK" : "REDRAW SLICED");
-}
-
-void markAllDirty() { for (auto& t : tiles) t.dirty = true; statusDirty = true; buttonsDirty = 3; }
+void markAllDirty() { for (auto& t : tiles) t.dirty = true; statusDirty = true; }
+// Full-screen redraw (e.g. a page change later), cleared one band per draw step so no send is delayed.
+void requestFullRedraw() { sliceClear = 0; }
 
 // Draw at most one item. Returns true if it drew something.
 bool drawStep() {
@@ -184,7 +175,6 @@ bool drawStep() {
     return true;
   }
   if (statusDirty) { drawStatus(); statusDirty = false; return true; }
-  if (buttonsDirty) { uint8_t b = (buttonsDirty & 1) ? 0 : 1; drawButton(b); buttonsDirty &= ~(1 << b); return true; }
   static uint8_t next = 0;                        // round robin so every tile gets a turn
   uint32_t now = millis();
   for (uint8_t k = 0; k < 16; k++) {
@@ -198,20 +188,8 @@ bool drawStep() {
   return false;
 }
 
-void blockingRedraw() {                           // the wrong way, for comparison
-  tft.fillScreen(HX8357_BLACK);
-  drawStatus(); drawButton(0); drawButton(1);
-  for (uint8_t i = 0; i < 16; i++) { drawTile(i); tiles[i].dirty = false; tiles[i].drawnMs = millis(); }
-}
-
 void handleTouch(int16_t x, int16_t y) {
-  tft.fillCircle(x, y, 3, HX8357_WHITE);          // shows where the touch landed
-  if (y >= H - BTN_H) {
-    if (x < W / 2) { Serial.println("[touch] REDRAW SLICED"); sliceClear = 0; }
-    else           { Serial.println("[touch] REDRAW BLOCK");  uint32_t t0 = millis(); blockingRedraw();
-                     Serial.printf("[touch] blocking redraw took %lu ms\n", millis() - t0); }
-    return;
-  }
+  if (y >= H - BAR_H) return;                     // bottom bar: nothing there yet
   if (y >= STATUS_H) {
     uint8_t i = (y - STATUS_H) / TILE_H * 8 + x / TILE_W;
     if (i < 16) {
