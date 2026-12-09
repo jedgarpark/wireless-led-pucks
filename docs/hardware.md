@@ -22,13 +22,24 @@ Prices and part numbers were checked during planning (Nov–Dec 2026); verify st
 
 Mount the antenna high, on a metal lid/plate for a ground plane.
 
-**Future option: screen and buttons on the bridge** (noted 2026-12-07, nothing built). Add a small OLED, e.g. an Adafruit FeatherWing OLED (it has 3 buttons of its own), plus menu buttons. Uses:
+**Future option: screen and buttons on the bridge** (noted 2026-12-07, nothing built). Add a small screen and buttons (two options below). Uses:
 - Show status: DMX present, start address, the levels each zone is receiving, packet rate.
 - **Battery check before a show:** ping every puck, then list them lowest battery first, flag the ones to swap, and show how many pucks answered out of how many are expected. The battery level comes from the puck → bridge telemetry (`protocol.md`).
 - Send commands to the pucks: put one puck (or a zone) into a standalone mode (see "standalone modes" under the carrier PCB), blink a puck to identify it, read its battery level, arm OTA updates.
 - **Talking to one exact puck** needs a per-puck address. Each RP2040's flash chip has a unique 64-bit ID that could serve, so the pucks need no setup. Pucks report it in telemetry. The bridge lists the pucks it has heard from (ID, zone, battery, RSSI) and sends commands addressed to an ID, or to "all in zone N". "Which puck is that?" can be answered either way round: pick an ID on the screen and that puck blinks, or press a puck's button and it shows up on the screen. Frame details belong in `protocol.md` once designed.
-- **Alternative: a touchscreen TFT FeatherWing** instead of the OLED + buttons. Touch makes a menu easier to use. It's especially useful for sending colours to pucks when not using DMX: a colour picker or swatches, then send the colour to one puck, a zone, or all of them, with no console needed. Costs: a TFT wing uses SPI and may share the bus with the radio (check the Feather pinout; it needs its own chip-select pins either way); it draws more power and is bigger than an OLED.
-- Before choosing parts: check that the wing's button and I2C pins (or SPI chip-select pins for a TFT) don't clash with the DMX UART or the Feather's radio pins.
+- **Two display options, pins checked 2026-12-08** against the core's `adafruit_feather_rfm` variant. Neither one clashes with the bridge's pins:
+  - Bridge pins in use: DMX on RX (GPIO1), with TX (GPIO0) held as a pulled-up input. Radio CS/RST/DIO0 on GPIO16/17/21 (on-board). NeoPixel on GPIO4, BOOT button on GPIO7.
+  - **(a) I2C OLED: Adafruit FeatherWing OLED 128×64, with 3 buttons.** Display on I2C (SDA/SCL = GPIO2/3); buttons on D9, D6, D5 (GPIO9/6/5).
+    - Simplest, and no risk to sending. The OLED has its own bus, so it can run on the RP2040's second core with no locking.
+    - A full frame is 1 KB: ~25 ms at 400 kHz, ~10 ms at 1 MHz.
+    - Enough for status, menus and the battery list (~8 rows a page, scrolled with the buttons).
+  - **(b) Touch TFT: Adafruit 3.5" 480×320 Capacitive Touch TFT FeatherWing (#5872; HX8357D display, FT5336 touch).** On hand.
+    - Touch makes menus easier, and it allows colour picking: choose a colour or swatch and send it to one puck, a zone or all of them, with no console. Bigger (89 × 66 mm) and draws more (backlight); fine on USB.
+    - Pins: display CS D9 (GPIO9), DC D10 (GPIO10), SD CS D5 (GPIO5, unused without a card), touch IRQ D6 (GPIO6, optional), touch on I2C at 0x38 (GPIO2/3, the STEMMA QT port shares that bus). LITE (backlight) isn't connected; wire it to a free pin (e.g. D11/D12) for dimming.
+    - **The display shares the SPI bus (SCK/MO/MI = GPIO14/15/8) with the RFM69.** A full-screen redraw is ~300 KB, about 100 ms of bus time, against a radio send every ~25 ms. A send only needs the bus for ~0.1 ms (FIFO load and a few registers), so the bus is idle ~99% of the time.
+    - **Draw in time slices:** send, then redraw changed regions (a button, a list row, a swatch) for up to ~20 ms, then yield to the next send. Keep the radio and display on one core, or behind a lock. Full redraws (menu changes) are also sliced, or accepted as a brief gap.
+  - **Recommendation:** use (b) if touch colour picking is a real goal; use (a) if the screen is mainly for menus, status and the battery check. Either way, **the radio send is the bridge's clock, and display code must never block it.**
+  - Stacking: the Feather sits on the Grove shield, so a wing needs stacking headers or a Feather Doubler/Tripler, with the Grove cable still reachable.
 
 ### DMX input: Unit DMX → Feather RP2040 RFM69
 
