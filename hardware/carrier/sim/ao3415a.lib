@@ -1,0 +1,4 @@
+* AO3415A, P-channel 20 V, SOT-23 (Alpha & Omega). Hand-fit VDMOS, not a vendor model.
+* Fitted to the AOS datasheet: Vgs(th) typ -0.57 V; Rds(on) max 53 mOhm at Vgs = -2.5 V
+* (model: 65 / 50 / 37 mOhm at Vgs = -1.8 / -2.5 / -4.5 V, near the max limits: conservative). Body diode: drain is the anode (PMOS).
+.model AO3415A VDMOS(pchan Vto=-0.57 Kp=20 Rd=0.012 Rs=0.012 lambda=0.02 Is=1e-12 N=1.1 Rb=0.03 Cgdmax=300p Cgdmin=60p Cgs=600p Cjo=150p)

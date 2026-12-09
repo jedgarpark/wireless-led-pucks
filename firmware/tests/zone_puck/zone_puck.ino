@@ -181,7 +181,14 @@ inline float capScale(float r, float g, float b, float budget) {
 #ifndef SAG_FLOOR_V
 #define SAG_FLOOR_V 3.0f      // never load the pack below this (1.0 V/cell, NiMH or alkaline)
 #endif
-constexpr float BATT_DIVIDER = 2.0f;
+#ifndef BATT_DIVIDER
+#define BATT_DIVIDER 2.0f     // A0 divider ratio (carrier and breadboard: 1M/1M)
+#endif
+#ifdef PUCK_BATT_SENSE
+// A0 pack reading (average of 4 ADC reads every 10 ms). With the INA260 also built in, the INA260 drives the sag limit
+// and A0 is only logged next to it, to check the divider + ADC against a reference.
+float a0V = 0, a0MinV = 99;
+#endif
 // The limit is a learned power ceiling (same units as POWER_BUDGET), not a percentage, so it's remembered between
 // cues: the first bright cue after boot overshoots for ~0.1 s while it learns, later ones start at the ceiling
 // (a percentage reset to 100% whenever the LED went dim, so every jump to full flashed bright, then dropped).
@@ -385,8 +392,8 @@ void setup() {
   if (watchdog_caused_reboot()) logf("[puck] RESET BY WATCHDOG: the loop hung (brownout?); LED was blanked at boot\n");
   rp2040.wdt_begin(WDT_MS);   // fed at the top of loop()
 #endif
-#if defined(PUCK_BATT_SENSE) && !defined(PUCK_INA260)
-  analogReadResolution(12);   // sagUpdate scales by 4095
+#ifdef PUCK_BATT_SENSE
+  analogReadResolution(12);   // A0 reading scales by 4095
 #endif
 }
 
@@ -607,13 +614,17 @@ void loop() {
   uint32_t now = millis();
   updateStatusLed(now);
 
-#if defined(PUCK_BATT_SENSE) && !defined(PUCK_INA260)
+#ifdef PUCK_BATT_SENSE
   static uint32_t lastBatt = 0;
   if (now - lastBatt >= 10) {
     lastBatt = now;
     uint32_t sum = 0;
     for (int i = 0; i < 4; i++) sum += analogRead(A0);
-    sagUpdate(sum / 4.0f / 4095.0f * 3.3f * BATT_DIVIDER, capCost(r0, g0, b0));
+    a0V = sum / 4.0f / 4095.0f * 3.3f * BATT_DIVIDER;
+    if (a0V > 1.0f && a0V < a0MinV) a0MinV = a0V;   // > 1 V: ignore the pack switched off
+  #ifndef PUCK_INA260
+    sagUpdate(a0V, capCost(r0, g0, b0));
+  #endif
   }
 #endif
 #ifdef PUCK_INA260
@@ -669,6 +680,15 @@ void loop() {
          inaOk ? "" : "NOT OK,", inaMa, inaMaxMa, inaV, inaMinV < 99 ? inaMinV : 0.0f, inaMa * inaV, inaMah, inaMwh,
          inaTripped ? " TRIPPED" : "", inaCutoff ? " CUTOFF" : "");
     inaMaxMa = 0; inaMinV = 99;
+#endif
+#ifdef PUCK_BATT_SENSE
+  #ifdef PUCK_INA260
+    logf("[puck]   A0 battery: now %.3f V, min %.3f V | INA260 %.3f V | A0 - INA %+.0f mV\n",
+         a0V, a0MinV < 99 ? a0MinV : 0.0f, inaV, (a0V - inaV) * 1000.0f);
+  #else
+    logf("[puck]   A0 battery: now %.3f V, min %.3f V\n", a0V, a0MinV < 99 ? a0MinV : 0.0f);
+  #endif
+    a0MinV = 99;
 #endif
 #ifdef PUCK_SAG_LIMIT
     logf("[puck]   sag limit: pack %.3f V, rest %.3f V, floor %.3f V | ceiling %.0f (min %.0f) of budget %u\n", packV, restV,

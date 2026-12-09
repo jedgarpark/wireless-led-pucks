@@ -1,0 +1,77 @@
+* NeoPuck carrier power path, as subcircuits (ngspice). Nets follow gen_schematic.py.
+* Hand-built behavioural models, not vendor models: see README.md for what each one assumes.
+
+.include ao3415a.lib
+
+* ---------------------------------------------------------------------------------------------
+* 3xAA pack: three cells (open-circuit voltage vcell, internal resistance rcell each) plus
+* rpath = holders, contacts, straps and traces, all lumped. pol = +1 normal, -1 reversed pack.
+* rpath may be a time-varying expression via the rp node: V(rp) = resistance in ohms.
+.subckt PACK packp gnd rp params: vcell=1.25 rcell=0.05 pol=1
+Vcells c gnd {pol*3*vcell}
+Rcells c m {3*rcell}
+* behavioural series resistor: I = V / V(rp)
+Bpath m packp I = V(m,packp) / max(V(rp), 1m)
+.ends
+
+* ---------------------------------------------------------------------------------------------
+* Power switch: Q1/Q2 AO3415A back to back (common source SW_S, common gate SW_G),
+* R4 1M gate pull-up to SW_S, SW1 pulls SW_G to GND when on (son = 1 on, 0 off).
+.subckt PSWITCH packp vbat_sw gnd params: son=1
+M1 packp sw_g sw_s AO3415A
+M2 vbat_sw sw_g sw_s AO3415A
+R4 sw_s sw_g 1Meg
+Rsw1 sw_g gnd {son > 0.5 ? 0.1 : 1e12}
+.ends
+
+* ---------------------------------------------------------------------------------------------
+* Battery sense: R1/R2 1M/1M, C3 100 nF on A0.
+.subckt VSENSE vbat_sw a0 gnd
+R1 vbat_sw a0 1Meg
+R2 a0 gnd 1Meg
+C3 a0 gnd 100n
+.ends
+
+* ---------------------------------------------------------------------------------------------
+* MiniBoost 5V (#4654, TPS61023), averaged energy-balance model:
+*  - current-mode control: input (inductor) current ic set by a PI loop on Vout, clamped to
+*    0..ilim (TPS61023 valley limit 3.7 A typ, 2.7 A min; average = valley + ~half ripple)
+*  - output current = (Vin*ic - ic^2*rloss - pq) / Vout  (rloss: inductor DCR + switches)
+*  - synchronous rectifier pass-through: Vout follows Vin when Vin > Vout (boost not switching)
+*  - UVLO: starts above 1.8 V, stops below 0.45 V (hysteresis switch)
+*  - on-board caps: cin at Vin, cout at Vout (assumed values, see README)
+.subckt MINIBOOST vin vout gnd params: vref=5.2 ilim=4.0 rloss=0.08 pq=0.005 kp=5 ki=3500
+Cin vin gnd 10u
+Cout vout gnd 22u
+* UVLO enable: en = 1 V when on
+Ven1 one gnd 1
+Suvlo one en vin gnd UVLOSW
+Ren en gnd 1Meg
+.model UVLOSW SW(vt=1.125 vh=0.675 ron=1 roff=1e9)
+* PI loop: integrator state on node int (volts = amps), anti-windup at 0 and ilim
+Cint int gnd 1
+Bint gnd int I = ( (V(int) >= {ilim} && V(vref1,vout) > 0) || (V(int) <= 0 && V(vref1,vout) < 0) ) ? 0 : {ki}*V(vref1,vout)
+Vref vref1 gnd {vref}
+Bic ic gnd V = V(en) * min(max({kp}*V(vref1,vout) + V(int), 0), {ilim})
+* input current drawn from vin, power delivered to vout
+Bin vin gnd I = V(ic) * (V(vin) > 0.05 ? 1 : 0)
+Bout gnd vout I = max(V(vin)*V(ic) - V(ic)*V(ic)*{rloss} - {pq}*V(en), 0) / max(V(vout), 0.5)
+* pass-through (synchronous rectifier body/on path), ~80 mOhm, one way
+Bpass vin vout I = max(V(vin,vout), 0) / 0.08
+.ends
+
+* ---------------------------------------------------------------------------------------------
+* 5V_LED loads: C1 1000 uF (ESR ~0.15 ohm, assumed), the 3W LED (WS2811 constant-current
+* outputs: current iled while the rail has headroom, falling off below ~3 V as the green and
+* blue LEDs run out of voltage), D1 SS14 to VSYS, C4 10 uF, and the module side (Xiao or QT Py
+* + RFM69, ilogic, via their 3.3 V regulator; still drawing until ~2 V).
+.subckt LOADS v5 vsys gnd il params: ilogic=0.045
+C1 v5 c1e 1000u
+Rc1 c1e gnd 0.15
+* LED current = V(il) amps (a control node, so a dimmer step can be a source waveform)
+Bled v5 gnd I = V(il) * 0.5 * (1 + tanh((V(v5) - 3.0) / 0.25))
+D1 v5 vsys SS14
+.model SS14 D(Is=5u N=1.05 Rs=0.08 Cjo=100p BV=40)
+C4 vsys gnd 10u
+Blogic vsys gnd I = {ilogic} * 0.5 * (1 + tanh((V(vsys) - 2.0) / 0.2))
+.ends

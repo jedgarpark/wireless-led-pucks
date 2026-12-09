@@ -153,12 +153,12 @@ The biggest risks are radio range in a dense crowd and brownouts on depleted cel
 
 **Open questions**
 
-- [ ] Form factor: decided — pucks sewn into costumes, attached to props, or held as spheres (see the sub-GHz puck design).
-- [ ] Zones: decided — 16 zones × RGB on DMX ch 1–48, plus master/effect/speed on 49–51, set per puck by a 16-position rotary switch.
-- [ ] DMX input: decided — hardwired DMX512 from a SHoW Baby set as receiver, into an M5Stack Unit DMX; no sACN/Art-Net needed.
-- [ ] Batteries: decided — 3×AA NiMH, with alkaline as a supported fallback.
+- [x] Form factor: decided — pucks sewn into costumes, attached to props, or held as spheres (see the sub-GHz puck design).
+- [x] Zones: decided — 16 zones × RGB on DMX ch 1–48, plus master/effect/speed on 49–51, set per puck by a 16-position rotary switch.
+- [x] DMX input: decided — hardwired DMX512 from a SHoW Baby set as receiver, into an M5Stack Unit DMX; no sACN/Art-Net needed.
+- [x] Batteries: decided — 3×AA NiMH, with alkaline as a supported fallback.
 - [ ] Venue size and line of sight, to set the range test target.
-- [ ] Addressing: zones only for now (rotary switch); per-unit addressing not planned.
+- [ ] Addressing: zones for the show (rotary switch). Per-puck IDs (the RP2040 flash's unique ID) planned for the bridge menu: identify a puck, read its battery, set a standalone mode. Needs the puck → bridge reply channel; not designed yet.
 
 ## Alternative design: sub-GHz RFM69 puck
 

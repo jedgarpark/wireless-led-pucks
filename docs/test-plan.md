@@ -30,7 +30,7 @@ Do these in order; each step isolates one new piece.
 ## 5. Battery power path
 - Swap the bench supply for 3×AA NiMH → MiniBoost → LED + Feather.
 - **Pass:** ≥3 h at the ~1 W cap with brightest planned cues; no brownout resets as cells drain. Repeat with alkaline.
-- **On the carrier PCB: tune the power limit (decide there, not on the breadboard):**
+- **On the carrier PCB: tune the power limit (decide there, not on the breadboard):** the simulation (`hardware/carrier/sim/README.md`) predicts no stall with NiMH at cap 450 down to the cutoff, with the stall only on half-used or low alkaline. Check that prediction here, and measure the real path resistance (step 1) to replace its 0.15 Ω estimate.
   1. With the dimmer at full, measure the voltage drop at each stage: across the three cells (holder end tabs), at the sense point (A0 divider / INA260), and at the MiniBoost Vin. This shows how much is cells and how much is wiring.
   2. Find the stall point: raise brightness until the 5 V rail collapses, and note the pack voltage there, with NiMH and with alkaline.
   3. Choose the sag limit from that: a fixed voltage floor (3.3 V on the breadboard), a percentage below resting voltage (15% now; too strict for fresh NiMH, whose resting 1.40–1.45 V/cell drops to ~1.2 V under any load), or both. Or none, if the board never stalls at the chosen cap.
@@ -296,3 +296,20 @@ Re-run on USB (USB keeps the QT Py powered, so it can't freeze), zone at full wh
   - Battery only (USB unplugged) at full: **no freeze.**
   - On fresh NiMH the pack reached the floor at only ~130 mA (3.60 V). The resting reading (4.22 V) is the cells' fresh-charge voltage, which drops to ~1.2 V/cell under any load, so the 15% floor was too strict for NiMH. Decide on the carrier (test 5).
   - 100% looked only ~10% brighter than 75%: the cap and sag limit clipped **after** the dimmer curve, so a color over the limit hit it partway up the fader. Now the color at full dimmer is scaled to the limit **before** the curve: 100% = the brightest allowed, and the curve keeps its shape (`docs/protocol.md` updated). Not yet checked by eye.
+
+### 2026-12-08: A0 battery reading vs INA260 (breadboard 3W puck)
+
+Setup: QT Py 3W puck on fresh Eneloops, `BATT=1` plus the usual flags (`ZONE_SW=1 CUTOFF=2700 SHIM=1 RGB=1 BUDGET=450 INA=800`). Divider 1.2M/1.2M with 100 nF on A0, top at the INA260's VIN− (the node it measures). With both built in, the INA260 drives the sag limit and A0 is only logged beside it (`A0 battery: … | A0 - INA … mV`, once a second; A0 = 4 ADC reads averaged every 10 ms).
+
+| Condition | Pack current | INA260 | A0 − INA (now) | A0 − INA (1 s min) |
+| --- | --- | --- | --- | --- |
+| Rest (two periods, ~60 s) | 1 mA | 4.16 V | +13 to +27 mV (typ +20) | −25 to +13 mV |
+| Dimmer 25% (blue) | 4 mA | 4.156 V | +20 mV | −60 mV |
+| 50% | 34 mA | 4.089 V | +35 mV | −175 mV |
+| 75% | 98 mA | 3.948 V | flips between +70 and −155 mV | −175 mV |
+| 100% (blue 255, PWM fully on) | 205 mA | 3.717 V | −140 mV, steady | −155 mV |
+| Pack switched off, QT Py on USB | 0 | 0.34 → 0.28 V (input caps bleeding down) | +50 mV | |
+
+- **At rest A0 is accurate:** ~0.5% high (+20 mV at 4.16 V), stable. Near 0 V it reads +50 mV high (ADC offset). ADC noise is about ±1 count (per-second minimum ~40 mV below the reading).
+- **Under load A0 reads low, by an amount that doesn't scale with current:** −175 mV at 34 mA, the same as at 205 mA, and flipping between two values at 75%. Likely cause: a breadboard ground offset. The LED's PWM pulses its full channel current at any dimmer level, and the return current shifts the QT Py's GND relative to the divider's ground point. The ADC reads A0 against the QT Py's GND, and C3 can't filter that out. Not confirmed: moving R2/C3's ground to the QT Py's GND pad wasn't practical on the crowded breadboard.
+- **For the carrier:** R1/R2/C3 sit ~7 mm left of the module (x −15.5, y −24 to −28), and both layers are solid GND pour. Half an amp across a few mΩ of pour is a few mV, so the offset should be small there. Repeat this comparison on the first carrier with an INA260 fitted (cut JP1); pass = A0 within ±30 mV of the INA260 at every dimmer level. Until then, A0 alone shouldn't drive the sag limit on the breadboard: it would see false sag up to ~170 mV.

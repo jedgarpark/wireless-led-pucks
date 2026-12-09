@@ -224,7 +224,11 @@ def write_netclasses():
     d.setdefault("schematic", {})["top_level_sheets"] = [
         {"filename": "puck-carrier.kicad_sch", "name": "puck-carrier",
          "uuid": "00000000-0000-0000-0000-000000000000"}]
-    json.dump(d, open(path, "w"), indent=2)
+    # The rest of the file is KiCad's own defaults (schematic, ERC, ...), committed as KiCad 10 saves
+    # them and kept as loaded; written the way KiCad writes it (trailing newline) so opening KiCad
+    # leaves the file unchanged.
+    with open(path, "w") as f:
+        f.write(json.dumps(d, indent=2) + "\n")
 
 # ---------------------------------------------------------------------------------------------
 # Silkscreen
