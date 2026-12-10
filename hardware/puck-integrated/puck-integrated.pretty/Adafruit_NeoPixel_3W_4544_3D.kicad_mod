@@ -1,0 +1,8 @@
+(footprint "Adafruit_NeoPixel_3W_4544_3D" (version 20241229) (generator "gen_footprints.py") (generator_version "9.0") (layer "F.Cu")
+(descr "3D view only: Adafruit 3W NeoPixel #4544 on its SMT standoffs")
+(property "Reference" "REF**" (at 0 -14 0) (layer "F.SilkS") (uuid "4d53de2a-68dd-4200-a9e0-22e8c4fe0e39") (effects (font (size 1 1) (thickness 0.15))))
+(property "Value" "Adafruit_NeoPixel_3W_4544_3D" (at 0 14 0) (layer "F.Fab") (uuid "e2bcfe42-b29b-4444-a2ae-f56f919ec0da") (effects (font (size 1 1) (thickness 0.15))))
+(property "Datasheet" "" (at 0 0 0) (layer "F.Fab") (hide yes) (uuid "85f1f94c-4cc1-4a31-9bda-6c9cbc7e6c14") (effects (font (size 1 1) (thickness 0.15))))
+(attr board_only exclude_from_pos_files exclude_from_bom)
+(model "${KIPRJMOD}/3d/Adafruit_NeoPixel_3W_4544.wrl" (offset (xyz 0 0 0)) (scale (xyz 1 1 1)) (rotate (xyz 0 0 0)))
+)

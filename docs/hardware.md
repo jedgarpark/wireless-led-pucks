@@ -34,13 +34,13 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
     - A full frame is 1 KB: ~25 ms at 400 kHz, ~10 ms at 1 MHz.
     - Enough for status, menus and the battery list (~8 rows a page, scrolled with the buttons).
   - **(b) Touch TFT: Adafruit 3.5" 480×320 TFT FeatherWing V2, HX8357D display.** **Built and tested 2026-12-08 with the resistive version** (#3651 rev 2, TSC2007 touch): `firmware/tests/tft_bridge`, results in `test-plan.md`.
-    - Touch makes menus easier, and it allows colour picking: choose a colour or swatch and send it to one puck, a zone or all of them, with no console. Bigger (89 × 66 mm) and draws more (backlight); fine on USB.
+    - Touch makes menus easier, and it allows color picking: choose a color or swatch and send it to one puck, a zone or all of them, with no console. Bigger (89 × 66 mm) and draws more (backlight); fine on USB.
     - Pins (both versions): display CS D9 (GPIO9), DC D10 (GPIO10), SD CS D5 (GPIO5, unused without a card), touch IRQ D6 (GPIO6), touch on I2C (GPIO2/3, the STEMMA QT port shares that bus). LITE (backlight) isn't connected; wire it to a free pin (e.g. D11/D12) for dimming.
     - **Resistive (TSC2007 at 0x48), chosen.** It ignores stray capacitance and works with gloves. The **capacitive** version (#5872, FT5336 at 0x38) reported phantom multi-finger touches along one edge with the bench's loose wires near the glass, enough to press buttons on its own. `tft_bridge` detects either one at boot. Calibrate with `firmware/tests/tft_touch_cal` (9 targets, prints constants for `tft_bridge`; 3.2 px mean error on the bench wing).
     - **A white screen with nothing drawn:** the wing's TCS/DC solder jumpers are cut (the #5872 on hand had been rewired for another project; re-bridged), or the panel missed its setup. The panel has its own reset supervisor, separate from the Feather's reset, so a power-on can reset it after the setup was sent: `tft_bridge` sends the setup twice.
     - **The display shares the SPI bus (SCK/MO/MI = GPIO14/15/8) with the RFM69.** A full-screen redraw **measured 229 ms** in one go (24 MHz SPI), against a radio send every 25 ms. A send itself needs the bus only for the FIFO load and a few registers (then ~5 ms on air).
-    - **Draw in time slices (tested):** each loop pass sends if a send is due; otherwise it does one draw step (a zone tile, the status line, one button, or one 480×16 band of a full redraw: ≤ 10 ms each) and only if the next send is more than 10 ms away. Measured: **0 late sends** in ~5,000, including sliced full redraws; a blocking full redraw stopped sending for ~210 ms (~8 sends). Text goes through an off-screen `GFXcanvas16` and one bulk transfer: GFX text with a background colour drawn straight to the TFT is pixel by pixel (14 ms for one status line).
-  - **Recommendation:** (b), the resistive TFT, is the working option, for touch menus and colour picking; (a) stays the simpler fallback if the screen only needs menus, status and the battery check. Either way, **the radio send is the bridge's clock, and display code must never block it.**
+    - **Draw in time slices (tested):** each loop pass sends if a send is due; otherwise it does one draw step (a zone tile, the status line, one button, or one 480×16 band of a full redraw: ≤ 10 ms each) and only if the next send is more than 10 ms away. Measured: **0 late sends** in ~5,000, including sliced full redraws; a blocking full redraw stopped sending for ~210 ms (~8 sends). Text goes through an off-screen `GFXcanvas16` and one bulk transfer: GFX text with a background color drawn straight to the TFT is pixel by pixel (14 ms for one status line).
+  - **Recommendation:** (b), the resistive TFT, is the working option, for touch menus and color picking; (a) stays the simpler fallback if the screen only needs menus, status and the battery check. Either way, **the radio send is the bridge's clock, and display code must never block it.**
   - Stacking: the Feather sits on the Grove shield, so a wing needs stacking headers or a Feather Doubler/Tripler, with the Grove cable still reachable.
 
 ### DMX input: Unit DMX → Feather RP2040 RFM69
@@ -58,6 +58,7 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 - **Grove Shield for Particle Mesh (Seeed, files in `reference/Grove Shield for Particle Mesh/`): works (2026-12-04).** Its UART port is labelled TX (yellow position) and RX (white position), and a continuity check seemed to confirm that, but on the bench the first re-pinned cable put DMX on the Feather's TX pin. **Go by the firmware, not the silkscreen:** `dmx_bridge` logs `lows rx=… tx=…` (how often each pin reads low). DMX data shows up as a large count on one pin; if it's `tx`, move the data wire to the other signal position at the shield end. Working state: `rx` large, `tx=0`.
   - Use only the unit's yellow (data) wire at the shield end; leave its white (TXD) wire out and insulated so the unit stays in receive. Black and red as normal.
   - Power on this port is 3V3 only (no VUSB on any Grove port, per the schematic). The Unit DMX ran fine on it on the bench (40 fps, no errors). If DMX is ever flaky, feed the unit's red wire from the Feather's USB pin.
+- **Also on 3V3 over plain jumpers (2026-12-08, the TFT test):** red wire to the Feather's 3V3, no adapter board, with the TFT FeatherWing on the same rail. Still 40 fps, no framing or overrun errors. Why it works: the red wire only feeds the unit's ME6206 3.3 V LDO, so on 3.3 V in it passes ~3.1–3.2 V through to the CA-IS3092W (near its ~3.0 V minimum, but receiving takes little; its isolated side is set to 3.3 V, SEL tied low). Fine for the bench. **For the show build, use the USB pin (5 V)** for margin, and to take the unit's isolated-supply current off the Feather's 3V3 regulator, which also feeds the radio (and the TFT).
 - **Grove Shield for Wio Lite (Seeed #103020252): doesn't work with the Feather.** Its UART port is crossed the same way (yellow → Feather TX, measured 2026-12-04), but the Feather RP2040 RFM69 didn't power up on it (no USB enumeration). It's made for Wio Lite boards; its header pinout evidently isn't a Feather match. Don't use it.
 - With either shield, `dmx_bridge` also pulls GPIO0 up (input, not output) in case a straight cable is used by mistake: the unit stays in receive and nothing is driven against its data output; there just won't be any DMX.
 - Termination switch on: the bridge is the end of the line.
@@ -393,7 +394,7 @@ USB (Xiao) ──► Xiao 5V pad (Xiao's own diode: USB can't back-feed 5V_LED; 
 - **Bottom pads** (SWDIO, SWCLK, RUN, GND, VIN, GND in Seeed's footprint): not used. Remove them from the footprint and keep vias and exposed copper out from under that area.
 - Status light: the Xiao's on-board NeoPixel (GPIO12, power GPIO11), as on the breadboard.
 
-**Future option: standalone (non-DMX) modes and a user button** (noted 2026-12-07, nothing built). Modes chosen on the puck itself, for use without a console or bridge: fixed colours (red, orange, …), rainbow fade, breathe, blink. They run on the puck like the DMX effects and stay under the same power cap and sag limit.
+**Future option: standalone (non-DMX) modes and a user button** (noted 2026-12-07, nothing built). Modes chosen on the puck itself, for use without a console or bridge: fixed colors (red, orange, …), rainbow fade, breathe, blink. They run on the puck like the DMX effects and stay under the same power cap and sag limit.
 - **Selecting a mode:** a button next to SW2. For example, a short press steps through the modes, a long press returns to DMX, and the choice is saved in flash so it survives power-off. A button also helps OTA arming (see the OTA section below) and pre-show checks (e.g. show the battery level).
 - **No free pin today:** all 11 Xiao pads are used. Options: (a) read the Xiao's own BOOT button in firmware (`BOOTSEL` in the Philhower core); this needs no pin, but the button is on the module and may be hard to reach in an enclosure. (b) Free a pin by polling the RFM69's IRQ flags over SPI instead of wiring G0 (RF_IRQ), then use D2 for the button. (c) Use a bigger module with more pins.
 - **Tie-in:** what a puck does when powered on with no bridge (on the list for 2026-12-07). A standalone mode could be what it falls back to.
@@ -412,7 +413,7 @@ Left end: +5V, DI, GND. Right end: +5V, DO, GND. The board ships with JST-SM lea
 - **Brownouts:** the boost also feeds the XIAO, so the firmware cap must cover the whole strip or a surge can reset the puck.
 - **Strip type:** 5 V only (12 V WS2811 strips won't run). RGBW (SK6812 RGBW) needs a 4-byte firmware change.
 - **Wiring:** keep the DIN-end lead under ~1 m; inject power at the far end of a long strip.
-- **Firmware needed:** a pixel-count build setting, GRB order (build without `RGB=1`), the power cap applied to the strip's total, and all pixels showing the zone colour at first (per-pixel effects later).
+- **Firmware needed:** a pixel-count build setting, GRB order (build without `RGB=1`), the power cap applied to the strip's total, and all pixels showing the zone color at first (per-pixel effects later).
 
 ### Test points and INA260 provision
 
@@ -446,7 +447,7 @@ LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = 
 | R3 | 330 Ω 0603 | C23138 | Basic | LED data series resistor |
 | C3 | 100 nF 0603 | C14663 | Basic | A0 filter |
 | C4 | 10 µF 0603 X5R 10 V | C19702 | Basic | Optional, VSYS bulk near the Xiao/radio |
-| BT1–BT3 | MYOUNG BH-AA-A5BJ012 single-AA holder, through-hole (hand-soldered, or soldered by JLC as through-hole) | C5290180 | | Screw/rivet holes; see below. Pin pads are plated slots (x 26.0–27.65) that also take a **Keystone 2460** (Digi-Key 36-2460-ND, 57 × 16.9 × 13.9 mm, pins 52.0 mm apart on the same centreline, + at the same end), held by its soldered pins. Its pins are 12.7 mm long: **solder the holders first and trim the pins flush on the top**, since BT3's − pin comes up under the MiniBoost. 3D: Keystone's own STEP is the footprint's visible model (MYOUNG's hidden) |
+| BT1–BT3 | MYOUNG BH-AA-A5BJ012 single-AA holder, through-hole (hand-soldered, or soldered by JLC as through-hole) | C5290180 | | Screw/rivet holes; see below. Pin pads are plated slots (x 26.0–27.65) that also take a **Keystone 2460** (Digi-Key 36-2460-ND, 57 × 16.9 × 13.9 mm, pins 52.0 mm apart on the same centerline, + at the same end), held by its soldered pins. Its pins are 12.7 mm long: **solder the holders first and trim the pins flush on the top**, since BT3's − pin comes up under the MiniBoost. 3D: Keystone's own STEP is the footprint's visible model (MYOUNG's hidden) |
 | M1 | Xiao RP2040, castellated, SMD-14P (Seeed 102010428) | C22184628 | Ext | In stock at JLCPCB 2026-12-06 (135, ~$7.35), orderable; the same LCSC number can be bought loose from LCSC. (An older listing, C9900177322, is discontinued: don't use it.) Test boards use the QT Py-hole variant with M1 hand-fitted (a QT Py on headers also fits). First run (2026-12-06): XIAOs soldered flat, bought from Digi-Key (1597-102010428-ND: $4.90 list, ~$9.24 with US tariffs, vs ~$7.40 loose from LCSC), so nothing is ordered from LCSC and no duty is billed on delivery. A `-lcsc-loose.csv` is written only if a part is ever moved back to LCSC. Seeed `XIAO-RP2040-SMD` footprint |
 | M2 | Adafruit RFM69HCW breakout #3070 (hand-soldered onto SMD headers) | — | | |
 | J4, J5, J6 | XKB X6511WVS SMD staggered headers, 2.5 mm body, 6 mm pins: 1×9 **X6511WVS-09H-C60D48R2** (J4, under M2), 1×5 **-05H-C60D48R2** (J5, M2 G1–G5), 1×4 **-04H-C60D48R2** (J6, under M3) | C2883766, C2883762, C2883761 | Ext | JLC-placed. Pads of the M2/M3 footprints, not footprints of their own: `jlc_bom.py` adds their BOM/CPL lines. **R2 type** = pin 1's tail on the side our footprints put pad 1 (datasheet, checked 2026-12-06); the 1×4 must be R2 or Vin/En swap (the R1 1×4, C2883801, is out of stock anyway). Stock 2026-12-06: 653 / 1743 / 4983 |
@@ -490,6 +491,102 @@ LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = 
 - [x] LED screws reachable with the battery holders fitted: SMT standoffs on top, M3×4 (2026-12-05).
 - [x] Battery holder polarity: + is the peg end (pad 1), from LCSC photos and drawing (2026-12-05); confirm on a sample.
 - [ ] Firmware for this board: rotary switch read (4 bits, inverted), battery sense on A0 (1M/1M divider), `SHIM=0`.
+
+### Idea: Raspberry Pi Pico in place of the Xiao, LED raised on standoffs (noted 2026-12-09, not designed)
+
+Same 97 mm round carrier. The Pico sits under the 3W LED, and the LED is raised on taller standoffs to clear it.
+
+- **Fits:** the Pico is 51 × 21 mm (Xiao 17.8 × 21). It solders flat on its castellated edges, and its parts stand ~1 mm tall, so 5–6 mm standoffs clear it with some air. Battery holders stay on the bottom as now. Not checked against the layout yet.
+- **Heat is the main risk.** Today the LED sits on a thermal pad over a stitched copper pour, which is its heatsink. On tall standoffs it has only its own 35 × 25 mm aluminum board in air: a rough estimate is a 50–60 °C rise at a steady 1 W, more in an enclosure or costume, and it heats the Pico below. Flashes and fades are fine; long full-white holds are the concern. Fixes: metal standoffs into a copper pour (a little), a small heatsink or spreader on the LED, a lower power cap, or an enclosure vent above it.
+- **Still needs the RFM69 breakout** (the Pico has no radio); only the Xiao/QT Py is swapped.
+- **Pins:** plenty. That ends the "no free pin" problem: RFM69 RST, a button and the rotary switch get their own pins.
+- **Power:** VSYS takes 1.8–5.5 V (MiniBoost 5 V or straight from the pack); the LED still needs the MiniBoost.
+- **Assembly:** JLC can't place a Pico, so it's hand soldered on every board. Its USB connector on the short end needs edge access (like the Xiao's notch).
+- **LED leads** come down from the raised LED to the pads; the strain-relief routing changes.
+- **A new carrier layout**, not a drop-in. The boards on order are the QT Py variant.
+
+## Integrated puck PCB: bare RP2040 + RFM69HCW module (design draft, 2026-12-09)
+
+A side exercise, **separate from the carrier** (`hardware/carrier/` is untouched; the carrier boards are what gets tested first). Files: `hardware/puck-integrated/`. Same scripted flow as the carrier: `gen_schematic.py` (netlist = source of truth, ERC clean) → `kpy gen_board.py` (placement) → `kpy route.py export/import` with Freerouting. `puck-integrated.pdf` = current schematic.
+
+**What changes vs. the carrier:** no XIAO / QT Py and no Adafruit breakouts. Everything is parts on the board except the radio, which stays a module (the bare HopeRF RFM69HCW, without Adafruit's breakout around it). It meets the "Real puck PCB: requirements for OTA updates" list below.
+
+**What stays the same:** 97 mm round, the same three AA holders on the bottom, 3W LED mount (SMT standoffs + exposed heat pad), slide switch and back-to-back P-FET power switch, zone switch, LED wire pads, 74AHCT1G125 + 330 Ω + 1000 µF, INA260 cut jumper and test row, enclosure holes. So it drops into the same enclosure.
+
+### Blocks
+
+| Block | Parts | Replaces |
+| --- | --- | --- |
+| MCU | RP2040 (QFN-56), 12 MHz crystal (20 pF load, 33 pF caps, 1k in XOUT), 1 µF on VREG_VIN / VREG_VOUT, 100 nF per IOVDD and DVDD pin; Raspberry Pi's minimal design | XIAO RP2040 |
+| Flash | W25Q64JVSSIQ, 8 MB SOIC-8 (same pinout as the W25Q32; far more stock at JLC). Room for the program, an OTA image in LittleFS and settings | XIAO's 2 MB |
+| Boot / reset | BOOT button (QSPI_SS to GND through 1k; also readable in firmware as BOOTSEL), RUN pad with 10k pull-up | XIAO buttons |
+| USB | USB-C (HRO TYPE-C-31-M-12) at the board edge, 5.1k CC pull-downs, 27 Ω series, USBLC6-2SC6 ESD. Flashing and serial; powers the logic only | XIAO's USB-C |
+| Boost | TPS61023 (the MiniBoost's chip), 1 µH 4×4 mm, 2 × 10 µF in, 2 × 22 µF out, FB 750k/100k = 5.06 V, EN tied to VIN | MiniBoost breakout |
+| Logic supply | VSYS = 5V_LED or USB VBUS through two SS14 Schottkys → ME6211 3.3 V LDO (500 mA) | XIAO regulator + D1 |
+| Radio | bare RFM69HCW-915 (16 × 16 mm, 2 × 8 castellated pads, 2 mm pitch), 3.3 V logic straight to the RP2040 (no level shifters), RESET on a GPIO (active high), antenna on a U.FL or a 78 mm wire pad (fit one) | Adafruit #3070 breakout |
+| User | MODE button (standalone modes / OTA arming), green status LED | (no free pins on the XIAO) |
+| Test / jig | SWDIO, SWCLK, RUN, TX, RX, GND pogo pads; INA260 row as the carrier; 5V, VSYS, DATA, 3V3 test points | |
+
+### RP2040 pin use (plenty spare)
+
+| GPIO | Net | | GPIO | Net |
+| --- | --- | --- | --- | --- |
+| 0 / 1 | UART TX / RX (pogo pads) | | 16 | RF_MISO (SPI0 RX) |
+| 2–5 | zone bits 1 / 2 / 4 / 8 (internal pull-ups) | | 17 | RF_CS |
+| 6 / 7 | SDA / SCL (INA260 test row; I2C1) | | 18 | RF_SCK |
+| 22 | LED data → 74AHCT1G125 (PIO) | | 19 | RF_MOSI (SPI0 TX) |
+| 23 | MODE button | | 20 | RF_RST |
+| 25 | status LED | | 21 | RF_IRQ (DIO0) |
+| 26 (ADC0) | battery sense (1M/1M after the switch) | | 8–15, 24, 27–29 | free |
+
+Firmware needs a board variant (pin map above, 8 MB flash, 12 MHz crystal: the Philhower core's generic RP2040 board with these settings, or a custom variant).
+
+### Layout (top view)
+
+- **Top band above the LED:** USB-C at the top edge (no notch needed: the receptacle sits on the edge), the RP2040 just below it, flash upper left, crystal under the QFN; power switch, battery sense, INA cut jumper and test row upper left (as the carrier); TPS61023 upper right where the MiniBoost was; LDO and the VSYS diodes between. 9 GND vias under the QFN's exposed pad.
+- **Below the LED:** the RFM69HCW module (centered), U.FL / wire pad toward the bottom edge (no pour around the wire pad), pogo row lower left.
+- **Sides:** as the carrier (zone switch lower left, LED pads and data buffer right, 1000 µF lower right).
+- Net classes: battery path 0.8 mm; boost loop and 5V_LED 0.45 mm (reaches the SOT-563 pins); VSYS / VBUS 0.4 mm; default 0.2 mm / 0.15 mm clearance (fits the 0.4 mm-pitch QFN, within JLC's standard 0.127 mm).
+
+### Parts and sourcing (checked 2026-12-09 against JLC's library via a mirror; confirm in JLC's BOM tool at order time)
+
+| Part | LCSC | Lib | Notes |
+| --- | --- | --- | --- |
+| RP2040 | C2040 | Ext | $0.76 @100, 71k in stock |
+| W25Q64JVSSIQ | C179171 | Ext | $2.42, 35k. W25Q32JVSSIQ (C179173 / C82344, ~$1.70) if 4 MB is enough |
+| 12 MHz X322512MSB4SI | C9002 | Basic | 20 pF load |
+| TPS61023DRLR | C919459 | Ext | $0.16 @150 |
+| 1 µH Changjiang FHD4020S-1R0MT | C602028 | Ext | 4 × 4 mm, 23 mΩ; **check Isat ≥ 3 A in the datasheet** |
+| ME6211C33M5G-N | C82942 | Ext | |
+| USB-C HRO TYPE-C-31-M-12 | C165948 | Ext | |
+| USBLC6-2SC6 | C7519 | Ext | low stock (2.6k): recheck |
+| TS-1187A tact switch ×2 | C318884 | Basic | |
+| U.FL Hirose U.FL-R-SMT-1 | C88374 | Ext | or BWIPX-1-001E (C496552) on the same footprint: check |
+| green LED 0603 KT-0603G | C12624 | Ext | the old Basic one (C72043) is out of stock |
+| 750k 1% / 100k / 27 Ω / 5.1k / 10k / 1k 0603 | C23240 / C25803 / C25190 / C23186 / C25804 / C21190 | Basic or Preferred | 732k (MiniBoost value) is out of stock: 750k gives 5.06 V |
+| 33 pF C0G 0603 | C1663 | | **not checked yet** |
+| 1 µF / 10 µF 0603, 22 µF 0805 | C15849 / C19702 / C45783 | Basic | |
+| **RFM69HCW-915 module** | (C5189430) | | **Out of stock at JLC** (2026-12-09). Hand-fit, or consign modules to JLC. A DreamLNK clone (DL-RFM69HC-915M, C2844478, 329 in stock) is the only stocked option; check its pinout before using it |
+
+Everything else is the carrier's (AO3415A, SS14, 74AHCT1G125, SKAR-16S, MSK12C02, 1000 µF, SMT standoffs, holders).
+
+### Status and open items
+
+- [x] Schematic generated, ERC clean (0 violations); netlist checked net by net.
+- [x] Footprints: KiCad library parts, plus a custom 16 × 16 mm RFM69HCW footprint (KiCad's `HOPERF_RFM69HW` is the older 20 × 16 mm RFM69HW). Land pattern after Adafruit's breakout (pads 2.0 mm pitch, centerd 8.1 mm off center, widened to 2.5 × 1.0 mm). **Check against a real module.**
+- [x] Placement: no courtyard overlaps except the 2.54 mm test-point row (as the carrier).
+- [x] Autorouted draft (Freerouting, kept as `puck-integrated.ses`): every signal routed; RF_ANT laid by `route.py` (Freerouting won't enter the antenna keepout). Locked pre-routes in `gen_board.py`: 9 GND vias under the QFN pad, and TESTEN (GND) run from the exposed pad out to a via, because tracks can box in the copper under the chip. `route.py import` now also checks that the GND pours are one connected piece and adds joining vias where it can.
+- [ ] **Hand cleanup in KiCad before any order** (DRC 2026-12-09: 1 unconnected, 2 track-width; the rest are silk warnings and the test-row courtyards):
+  - USB area: re-route D+/D− (Freerouting sent D+ through two vias), VBUS and CC2 by hand. The USB ESD (U6) and CC2 pull-down (R8) ground is boxed in by CC2 on the top and VBUS on the bottom: the one unconnected item. CC2 also has a 0.1 mm neck (min 0.15).
+  - Crystal: XOUT has a 0.12 mm neck at the QFN; keep the crystal loop short.
+  - Look over the QFN fan-out and decoupling (cap to pin distance) by eye; Freerouting doesn't know what a decoupling cap is for.
+  - A few labels hidden for lack of room (small passives); silk over the holder outlines (as the carrier).
+  - Freerouting results vary run to run: a run with more passes, or with keepouts under the QFN / USB area, routed worse (8–9 unrouted). Hand routing this small area beats more autorouter runs.
+- [ ] Inductor Isat, 33 pF part, U.FL alternative, RFM69HCW sourcing for 200.
+- [ ] Antenna: with the module at the bottom edge the wire leaves the board as now; a U.FL pigtail gives an enclosure-mounted antenna.
+- [ ] Firmware board variant (pins above).
+
+**Rough cost per puck at 200 (2026-12-09, parts at JLC/LCSC prices, before shipping and duty):** on-board parts ~$7 (RP2040 $0.76, 8 MB flash $2.42 (4 MB: ~$1.70), zone switch $1.70, USB-C, ESD, boost, LDO, crystal, buttons, passives, the carrier's FETs / buffer / switches / cap / standoffs), PCB + assembly ~$1–1.5 (more joints than the carrier), so **~$8.5 per board**, plus the RFM69HCW module (a few dollars bare vs. $9.95 for the breakout) and the 3W LED and holders as now. Against the carrier at 200 (~$7.75 board + RFM69 breakout + MiniBoost ≈ $21.65), roughly **$8–9 less per puck, ~$1,700 over 200**, and no hand-soldered modules except the radio.
 
 ## Real puck PCB: requirements for OTA updates
 
