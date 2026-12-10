@@ -264,16 +264,31 @@ uint8_t MY_BANK = 0;               // set in setup() once the zone is known
 #ifndef SHIM_PIXELS
 #define SHIM_PIXELS 0
 #endif
-constexpr uint16_t SHOW_IDX = SHIM_PIXELS;   // index of the real show LED on the strip
 
 // Show LED byte order: small NeoPixels are GRB; the 3W NeoPixel (#4544) is RGB (measured
-// 2026-12-05 with firmware/tests/color_order). Build: RGB=1 tools/flash.sh ... (-DSHOW_RGB=1).
-#ifdef SHOW_RGB
+// 2026-12-05 with firmware/tests/color_order). Build: RGB=1 tools/flash.sh ... (-DSHOW_RGB=1),
+// or any Adafruit order, RGBW included: ORDER=GRBW tools/flash.sh ... (-DSHOW_NEO=NEO_GRBW).
+// RGBW pixels get W = 0 (white is mixed from R+G+B, so the power cap still covers everything).
+#if defined(SHOW_NEO)
+constexpr neoPixelType SHOW_ORDER = SHOW_NEO;
+#elif defined(SHOW_RGB)
 constexpr neoPixelType SHOW_ORDER = NEO_RGB;
 #else
 constexpr neoPixelType SHOW_ORDER = NEO_GRB;
 #endif
-Adafruit_NeoPixel pixel(SHIM_PIXELS + 1, SHOW_PIXEL_PIN, SHOW_ORDER + NEO_KHZ800);
+// Show light = SHOW_PIXELS identical pixels after the shim(s) (PIXELS=7 tools/flash.sh ...: a 7-pixel Jewel as a
+// stand-in for a cluster of 5050s in place of the 3W LED), all set to the same color.
+#ifndef SHOW_PIXELS
+#define SHOW_PIXELS 1
+#endif
+// Byte offsets within one pixel, from Adafruit's neoPixelType encoding (W offset == R offset on 3-byte types).
+constexpr uint8_t OFF_R = (SHOW_ORDER >> 4) & 3, OFF_G = (SHOW_ORDER >> 2) & 3, OFF_B = SHOW_ORDER & 3,
+                  OFF_W = (SHOW_ORDER >> 6) & 3;
+constexpr uint8_t SHOW_BPP = (OFF_W != OFF_R) ? 4 : 3;
+// The shim is a 3-byte WS2811 and an RGBW show light is 4 bytes per pixel, so the strip is driven as raw bytes:
+// a 3-byte strip long enough for everything (trailing bytes past the last pixel go nowhere).
+constexpr uint16_t STRIP_BYTES = 3 * SHIM_PIXELS + SHOW_BPP * SHOW_PIXELS;
+Adafruit_NeoPixel pixel((STRIP_BYTES + 2) / 3, SHOW_PIXEL_PIN, NEO_RGB + NEO_KHZ800);
 #ifdef STATUS_ON_PIXEL
 Adafruit_NeoPixel statusPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 #endif
@@ -418,7 +433,12 @@ void writeShow(uint8_t r, uint8_t g, uint8_t b) {
   static uint32_t lastSend = 0;
   uint32_t t = millis();
   if (r == r0 && g == g0 && b == b0 && t - lastSend < 100) return;
-  pixel.setPixelColor(SHOW_IDX, pixel.Color(r, g, b));
+  uint8_t* buf = pixel.getPixels();
+  memset(buf, 0, pixel.numPixels() * 3);   // shims dark, W = 0
+  for (uint16_t i = 0; i < SHOW_PIXELS; i++) {
+    uint8_t* px = buf + 3 * SHIM_PIXELS + i * SHOW_BPP;
+    px[OFF_R] = r; px[OFF_G] = g; px[OFF_B] = b;
+  }
   pixel.show();
   r0 = r; g0 = g; b0 = b; lastSend = t;
 }

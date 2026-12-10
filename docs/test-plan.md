@@ -129,7 +129,7 @@ Issues found:
 - **Grove Shield for Wio Lite doesn't power the Feather** (made for Wio Lite boards). Not used.
 - **First Particle-shield cable put DMX on the Feather's TX pin**, despite the silkscreen and a continuity check. Found with a pin-level diagnostic now built into the `dmx_bridge` log (`lows rx=… tx=…`); moving the wire fixed it.
 - Unit DMX runs fine on the shield's 3.3 V Grove power, at least on the bench.
-- **Strobe wouldn't stop from ENTTEC EMU.** Logged channel 5 across several fixture-file versions: EMU's Strobe Mode button didn't change the channel (it locks the speed slider and blinks the preview); only the slider did. Once (cause unknown) the channel did return to 0 with the final file. Fixes: protocol strobe map changed to 0–9 open / 10–255 = 1–20 Hz (an open range, like manufacturer GDTFs), and the GDTF strobe channel rewritten in the industry pattern seen in ACME's LED-PAR100/200 GDTFs: Shutter1 logical channel, "Open" function 0–9 with an "Open" ChannelSet, "Strobe" function 10–255 = 1–20 Hz with slow/fast ChannelSets. EMU's own behaviour is still unclear; not chased further. Real consoles (QLC+, grandMA, Eos) use the Open preset/function.
+- **Strobe wouldn't stop from ENTTEC EMU.** Logged channel 5 across several fixture-file versions: EMU's Strobe Mode button didn't change the channel (it locks the speed slider and blinks the preview); only the slider did. Once (cause unknown) the channel did return to 0 with the final file. Fixes: protocol strobe map changed to 0–9 open / 10–255 = 1–20 Hz (an open range, like manufacturer GDTFs), and the GDTF strobe channel rewritten in the industry pattern seen in ACME's LED-PAR100/200 GDTFs: Shutter1 logical channel, "Open" function 0–9 with an "Open" ChannelSet, "Strobe" function 10–255 = 1–20 Hz with slow/fast ChannelSets. EMU's own behavior is still unclear; not chased further. Real consoles (QLC+, grandMA, Eos) use the Open preset/function.
 
 ### 2026-12-04: tests 1 and 3 long run and failsafe
 
@@ -316,7 +316,7 @@ Setup: QT Py 3W puck on fresh Eneloops, `BATT=1` plus the usual flags (`ZONE_SW=
 
 ### 2026-12-08: bridge with a 3.5" TFT FeatherWing (display sharing SPI with the radio)
 
-Bridge Feather plugged into the TFT FeatherWing V2 (HX8357D), Unit DMX on jumper wires, ENTTEC EMU sending at 40 fps. Firmware `firmware/tests/tft_bridge` (= `dmx_bridge` + screen): a status line, 16 zone tiles (colour and dimmer), two buttons. Drawing is done in steps of ≤ 10 ms, only when the next radio send is more than 10 ms away. Pass: no late sends while the screen updates; DMX input error-free.
+Bridge Feather plugged into the TFT FeatherWing V2 (HX8357D), Unit DMX on jumper wires straight to the Feather/TFT headers (no Grove adapter; red wire on **3V3**, not USB 5 V), ENTTEC EMU sending at 40 fps. Firmware `firmware/tests/tft_bridge` (= `dmx_bridge` + screen): a status line, 16 zone tiles (color and dimmer), two buttons. Drawing is done in steps of ≤ 10 ms, only when the next radio send is more than 10 ms away. Pass: no late sends while the screen updates; DMX input error-free.
 
 | Case | Result |
 |---|---|
@@ -327,10 +327,26 @@ Bridge Feather plugged into the TFT FeatherWing V2 (HX8357D), Unit DMX on jumper
 | Touch, resistive V2 (TSC2007) | 4 of 4 targets hit (corner tiles, a button), no phantom touches |
 
 - **Passed with sliced drawing.** A blocking redraw would freeze the pucks' look for ~0.2 s (they hold the last frame; failsafe starts at 2 s), so the bridge firmware draws in slices.
-- First draw-step timing showed text was the slow part: GFX text with a background colour drawn straight to the TFT took 14 ms for one status line. Drawing it into an off-screen canvas and sending that in one transfer cut it to ~6 ms. Two buttons drawn together took 19.5 ms, so they're drawn as separate steps.
+- First draw-step timing showed text was the slow part: GFX text with a background color drawn straight to the TFT took 14 ms for one status line. Drawing it into an off-screen canvas and sending that in one transfer cut it to ~6 ms. Two buttons drawn together took 19.5 ms, so they're drawn as separate steps.
 - The **capacitive** wing (#5872, FT5336) gave phantom touches: many reports along one edge, up to 5 "fingers", with nobody touching, with loose bench wires near the glass. It worked otherwise (one held press read steady and mapped correctly with the fm-1_flasher calibration). Switched to the resistive wing.
 - The #5872 first showed a plain white screen: its TCS/DC jumpers had been cut and rewired for another project. Re-bridged, it worked.
 - Not explained: during 2 of the 4 blocking redraws the logged DMX rate read 26–28 fps for one 0.5 s interval, with no framing or overrun errors. Not seen with sliced drawing.
 - **Touch calibration** (`firmware/tests/tft_touch_cal`): 9 crosshairs held ~0.7 s each, middle half of the samples averaged, affine least-squares fit. Result: x = 0.1296·ry − 31.4, y = 337.1 − 0.0899·rx (cross terms ~0, so no skew), **mean error 3.2 px, worst 5.0 px**. Adafruit's example numbers were up to ~30 px off at the right edge. The constants are in `tft_bridge` (`TSC_CAL`); rerun the sketch for another panel.
 - Not done yet: the backlight on a pin, a real menu.
 
+
+### 2026-12-09: 7-pixel RGBW Jewel in place of the 3W LED (is a 5050 cluster an option?)
+
+Question: could a cluster of ordinary 5050 NeoPixels on the integrated puck PCB replace the 3W NeoPixel module? Setup: the breadboard 3W puck with the 3W LED swapped for a 7-pixel RGBW NeoPixel Jewel (SK6812 RGBW, after the NeoRGB shim, on the boosted 5 V), W channel always 0. New `zone_puck` options: `PIXELS=7` (identical pixels) and `ORDER=GRBW` (any Adafruit order; the strip is written as raw bytes so the 3-byte shim and 4-byte pixels mix). Build: `ZONE_SW=1 BATT=1 CUTOFF=2700 SHIM=1 ORDER=GRBW PIXELS=7 BUDGET=450 INA=800 tools/flash.sh qtpuck firmware/tests/zone_puck`. GRBW confirmed by eye. Pack figures are the LED side (USB powers the QT Py).
+
+| Output | Pack | Current | Power | 3W LED, same output (2026-12-05) |
+| --- | --- | --- | --- | --- |
+| dark | 4.01 V | 9 mA | 35 mW | 1 mA, 5 mW (measured right after, same rig) |
+| red 255 | 3.71 V | 90 mA | 335 mW | ~920 mW |
+| white 165,165,165 (the cap at BUDGET 450) | 3.41 V | 164–168 mA | 560–580 mW | 1.48 W |
+
+- **By eye, nowhere near as bright as the 3W LED** (user; no light meter reading).
+- **The Jewel draws about a third of the 3W LED's power** for the same values (~300 mW above idle at full red vs. ~920 mW), so the brightness gap is mostly power: the 5050s simply can't take more. Matching would take roughly 3× the pixels (~20) at the same light per watt, and that efficiency wasn't measured.
+- `BUDGET` is in 3W LED units, so it means nothing physical here: white stopped at 165 per channel (~0.57 W); the sag limit then trimmed it to ~151 (pack path ~3.5 Ω on today's wiring, higher than the ~1.8 Ω of 2026-12-05).
+- **Idle cost:** 9 mA from the pack with all 7 pixels dark (boost quiescent + pixel standby).
+- **Conclusion:** a 5050 cluster isn't a drop-in replacement. The integrated design keeps the 3W NeoPixel module; a bare high-power RGB LED with RP2040-driven current regulators (hardware.md, integrated puck) is the only component route to the same brightness, and needs its own heat test first.

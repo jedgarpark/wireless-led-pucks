@@ -28,6 +28,9 @@ read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
 [[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (channel power cost, 0..765): BUDGET=255 for the 3W LED
 [[ -n "${RGB:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_RGB=1"   # show LED is RGB order (3W NeoPixel #4544): RGB=1
+[[ -n "${ORDER:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_NEO=NEO_$ORDER"   # show LED byte order, any Adafruit NEO_ type incl. RGBW (W sent 0): ORDER=GRBW
+[[ -n "${PIXELS:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_PIXELS=$PIXELS -DTEST_PIXELS=$PIXELS"   # show light = this many identical pixels (7-pixel Jewel): PIXELS=7
+[[ -n "${BPP:-}" ]] && FLAGS="${FLAGS:-} -DTEST_BPP=$BPP"   # color_order: bytes per pixel (4 = RGBW): BPP=4
 [[ -n "${LOWLOG:-}" ]] && FLAGS="${FLAGS:-} -DLOG_LOW_END=$LOWLOG"   # fade test: log output changes at or below this level: LOWLOG=16
 [[ -n "${NODITHER:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_NO_DITHER=1"   # turn off temporal dithering (on by default): NODITHER=1
 [[ -n "${INA:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_INA260=1 -DINA_TRIP_MA=$INA"   # INA260 on the LED feed, trip (mA): INA=150
