@@ -13,10 +13,15 @@
 // small item (a zone tile or the status line, ~2-5 ms) and only if the next send is more than
 // GUARD_MS away. So drawing never starts a long bus transaction right before a send.
 //
-// Screen (landscape 480x320): status line at the top, 16 zone tiles (colour = R,G,B x dimmer, then
-// zone number and dimmer), and a blank bar at the bottom kept free for buttons and text (UI not decided yet).
-// Tap a tile: it's outlined and logged. (The REDRAW SLICED / BLOCK test buttons were removed after the
-// 2026-12-08 test: a blocking full redraw stops sending ~210 ms; requestFullRedraw() is the sliced way.)
+// Screen (landscape 480x320), two pages. Both: status line at the top, bottom bar (BAR_H) for menu buttons.
+//   Grid page: 16 zone tiles (dimmer value at the top, free space, color swatch = R,G,B x dimmer, zone label).
+//     Tap a tile to select it (yellow outline); tap the selected tile again to open its zone page.
+//   Zone page: the 16 zones collapse to a strip above the bottom bar (swatch + label; tap one to switch zones).
+//     The area above is for that zone: live DMX values now; puck reports, puck checks, battery levels,
+//     per-puck LED off and guarded non-DMX controls later, once the radio is two-way. "< ZONES" goes back.
+// Page changes use the sliced full-screen clear (requestFullRedraw), so they never delay a send.
+// (The REDRAW SLICED / BLOCK test buttons were removed after the 2026-12-08 test: a blocking full redraw
+// stops sending ~210 ms.)
 //
 // Serial log twice a second: DMX fps/errors, sends, late sends (> LATE_MS after they were due),
 // worst lateness, longest single draw step, and draw steps per second.
@@ -109,21 +114,31 @@ constexpr uint8_t TSC_IRQ_PIN = 6;               // D6: low while pressed (resis
 constexpr int16_t W = 480, H = 320;
 constexpr int16_t STATUS_H = 30, BAR_H = 44;      // BAR_H: bottom bar, reserved for buttons/text
 constexpr int16_t TILE_W = W / 8, TILE_H = (H - STATUS_H - BAR_H) / 2;   // 60 x 123
-constexpr int16_t SWATCH_H = TILE_H - 40;
 
 struct Tile { uint16_t color; uint8_t dim; bool dirty; uint32_t drawnMs; };
 Tile tiles[16];
 int8_t selected = -1;
+enum Page : uint8_t { PAGE_GRID, PAGE_ZONE } page = PAGE_GRID;
+// Zone page items, drawn one per step like the tiles. Bits of infoDirty: INFO_TITLE.. lines, INFO_SWATCH, INFO_BAR.
+enum : uint8_t { INFO_TITLE = 0, INFO_LINE1, INFO_LINE2, INFO_LINE3, INFO_LINE4, INFO_SWATCH, INFO_BAR, INFO_COUNT };
+uint8_t infoDirty = 0;
+uint32_t infoDrawnMs = 0;
+uint8_t zoneRaw[5] = {0};                         // selected zone's D, R, G, B, strobe as last drawn
 bool statusDirty = true;
 constexpr int8_t BANDS = 20;                      // sliced full redraw: 480x16 bands, ~5 ms each
 int8_t sliceClear = -1;                           // next band to clear, -1 = none
 uint32_t drawSteps = 0, maxDrawUs = 0;            // since the last log line
 char statusText[80] = "";
 // Text goes through off-screen canvases and is sent in one bulk transfer: GFX text with a background
-// colour drawn straight to the TFT goes pixel by pixel (~14 ms for the status line).
-constexpr int16_t STATUS_W = 456, TXT_W = TILE_W - 4, TXT_H = 36;
+// color drawn straight to the TFT goes pixel by pixel (~14 ms for the status line).
+constexpr int16_t STATUS_W = 456, TXT_W = TILE_W - 4;
 GFXcanvas16 statusCanvas(STATUS_W, 16);
-GFXcanvas16 tileText(TXT_W, TXT_H);
+GFXcanvas16 tileText(TXT_W, 16);
+constexpr int16_t INFO_X = 8, INFO_W = 340;       // zone page text column (the big swatch sits to its right)
+GFXcanvas16 infoText(INFO_W, 24);
+constexpr int16_t BTN_TXT_W = 112;                // bottom-bar button labels
+GFXcanvas16 btnText(BTN_TXT_W, 16);
+constexpr uint16_t TEXT_COLOR = 0xCE59;   // light gray (RGB 200,200,200): pure white was a bit glaring
 
 void setStatusPixel(uint32_t c) {
   static uint32_t last = 1;
@@ -140,32 +155,117 @@ uint16_t zoneColor(uint8_t z, uint8_t& dimOut) {
 
 void tileRect(uint8_t i, int16_t& x, int16_t& y) { x = (i % 8) * TILE_W; y = STATUS_H + (i / 8) * TILE_H; }
 
-void drawTile(uint8_t i) {
+// Tile layout, top to bottom: dimmer value | free space (for more per-zone info later) | color swatch | zone label.
+constexpr int16_t TXT_LINE_H = 16;                                      // text size 2
+constexpr int16_t DIM_Y = 4, LABEL_Y = TILE_H - 4 - TXT_LINE_H;
+constexpr int16_t SWATCH_RECT_H = 20, SWATCH_Y = LABEL_Y - 4 - SWATCH_RECT_H;
+
+// One centered line of text in the tile, drawn off-screen first so it doesn't flicker.
+void tileLine(int16_t x, int16_t y, const char* text) {
+  tileText.fillScreen(HX8357_BLACK);
+  tileText.setTextColor(TEXT_COLOR);
+  tileText.setTextSize(2);
+  tileText.setCursor((TXT_W - 12 * (int16_t)strlen(text)) / 2, 0);
+  tileText.print(text);
+  tft.drawRGBBitmap(x + 2, y, tileText.getBuffer(), TXT_W, TXT_LINE_H);
+}
+
+// Grid page tile.
+void drawGridTile(uint8_t i) {
   int16_t x, y; tileRect(i, x, y);
   Tile& t = tiles[i];
-  tft.fillRect(x + 2, y + 2, TILE_W - 4, SWATCH_H - 2, t.color);
   tft.drawRect(x, y, TILE_W, TILE_H, i == selected ? HX8357_YELLOW : 0x4208);
   tft.drawRect(x + 1, y + 1, TILE_W - 2, TILE_H - 2, i == selected ? HX8357_YELLOW : HX8357_BLACK);
-  tileText.fillScreen(HX8357_BLACK);
-  tileText.setTextColor(HX8357_WHITE);
-  tileText.setTextSize(2);
-  tileText.setCursor(4, 1);  tileText.printf("Z%u", i + 1);
-  tileText.setCursor(4, 19); tileText.printf("%3u", t.dim);
-  tft.drawRGBBitmap(x + 2, y + SWATCH_H, tileText.getBuffer(), TXT_W, TXT_H);
+  char buf[8];
+  snprintf(buf, sizeof buf, "%u", t.dim);   tileLine(x, y + DIM_Y, buf);
+  tft.fillRect(x + 4, y + SWATCH_Y, TILE_W - 8, SWATCH_RECT_H, t.color);
+  tft.drawRect(x + 3, y + SWATCH_Y - 1, TILE_W - 6, SWATCH_RECT_H + 2, 0x4208);   // keeps a dark zone visible
+  snprintf(buf, sizeof buf, "Z%u", i + 1);  tileLine(x, y + LABEL_Y, buf);
+}
+
+// Zone page: the collapsed strip, two rows of 8 just above the bottom bar.
+constexpr int16_t MINI_H = 38, MINI_Y0 = H - BAR_H - 2 * MINI_H;   // strip starts at y 200
+constexpr int16_t MINI_SW_H = 12;
+void miniRect(uint8_t i, int16_t& x, int16_t& y) { x = (i % 8) * TILE_W; y = MINI_Y0 + (i / 8) * MINI_H; }
+void drawMiniTile(uint8_t i) {
+  int16_t x, y; miniRect(i, x, y);
+  Tile& t = tiles[i];
+  tft.drawRect(x, y, TILE_W, MINI_H, i == selected ? HX8357_YELLOW : 0x4208);
+  tft.drawRect(x + 1, y + 1, TILE_W - 2, MINI_H - 2, i == selected ? HX8357_YELLOW : HX8357_BLACK);
+  tft.fillRect(x + 4, y + 4, TILE_W - 8, MINI_SW_H, t.color);
+  tft.drawRect(x + 3, y + 3, TILE_W - 6, MINI_SW_H + 2, 0x4208);
+  char buf[8]; snprintf(buf, sizeof buf, "Z%u", i + 1);
+  tileLine(x, y + 4 + MINI_SW_H + 3, buf);
+}
+
+void drawTile(uint8_t i) { if (page == PAGE_GRID) drawGridTile(i); else drawMiniTile(i); }
+
+// Zone page: one line of the zone's info (text size 2, or 3 for the title).
+constexpr int16_t INFO_Y[5] = {STATUS_H + 8, STATUS_H + 44, STATUS_H + 70, STATUS_H + 96, STATUS_H + 130};
+void infoLine(uint8_t k, const char* text, uint8_t size = 2) {
+  infoText.fillScreen(HX8357_BLACK);
+  infoText.setTextColor(TEXT_COLOR);
+  infoText.setTextSize(size);
+  infoText.setCursor(0, 0);
+  infoText.print(text);
+  tft.drawRGBBitmap(INFO_X, INFO_Y[k], infoText.getBuffer(), INFO_W, 8 * size);
+}
+
+constexpr int16_t BACK_X = 4, BACK_W = 120;       // "< ZONES" button in the bottom bar (zone page)
+void drawInfoItem(uint8_t k) {
+  uint8_t z = selected + 1;
+  const uint8_t* f = &dmx[puck::dmxZoneStart(z, DMX_START) - 1];
+  char buf[40];
+  switch (k) {
+    case INFO_TITLE: snprintf(buf, sizeof buf, "ZONE %u", z); infoLine(0, buf, 3); break;
+    case INFO_LINE1: snprintf(buf, sizeof buf, "Dimmer %3u  Strobe %3u", f[puck::CH_DIMMER], f[puck::CH_STROBE]);
+                     infoLine(1, buf); break;
+    case INFO_LINE2: snprintf(buf, sizeof buf, "R %3u  G %3u  B %3u", f[puck::CH_RED], f[puck::CH_GREEN], f[puck::CH_BLUE]);
+                     infoLine(2, buf); break;
+    case INFO_LINE3: { uint16_t c = puck::dmxZoneStart(z, DMX_START);
+                       snprintf(buf, sizeof buf, "DMX ch %u-%u", c, c + puck::DMX_FOOTPRINT - 1); infoLine(3, buf); break; }
+    case INFO_LINE4: infoLine(4, "Pucks: no 2-way radio yet"); break;
+    case INFO_SWATCH:
+      tft.fillRect(INFO_X + INFO_W + 14, STATUS_H + 12, W - (INFO_X + INFO_W + 14) - 10, 110, tiles[selected].color);
+      tft.drawRect(INFO_X + INFO_W + 13, STATUS_H + 11, W - (INFO_X + INFO_W + 14) - 8, 112, 0x4208);
+      break;
+    case INFO_BAR: {
+      int16_t y = H - BAR_H + 4, h = BAR_H - 8;
+      tft.drawRect(BACK_X, y, BACK_W, h, 0x8410);
+      btnText.fillScreen(HX8357_BLACK); btnText.setTextColor(TEXT_COLOR); btnText.setTextSize(2);
+      btnText.setCursor((BTN_TXT_W - 12 * 7) / 2, 0); btnText.print("< ZONES");
+      tft.drawRGBBitmap(BACK_X + (BACK_W - BTN_TXT_W) / 2, y + (h - 16) / 2, btnText.getBuffer(), BTN_TXT_W, 16);
+      break;
+    }
+  }
 }
 
 void drawStatus() {
   statusCanvas.fillScreen(HX8357_BLACK);
-  statusCanvas.setTextColor(HX8357_WHITE);
+  statusCanvas.setTextColor(TEXT_COLOR);
   statusCanvas.setTextSize(2);
   statusCanvas.setCursor(0, 0);
   statusCanvas.print(statusText);
   tft.drawRGBBitmap(4, 7, statusCanvas.getBuffer(), STATUS_W, 16);
 }
 
-void markAllDirty() { for (auto& t : tiles) t.dirty = true; statusDirty = true; }
-// Full-screen redraw (e.g. a page change later), cleared one band per draw step so no send is delayed.
+void markAllDirty() {
+  for (auto& t : tiles) { t.dirty = true; t.drawnMs = 0; }
+  statusDirty = true;
+  infoDirty = page == PAGE_ZONE ? (1 << INFO_COUNT) - 1 : 0;
+}
+// Full-screen redraw (page changes), cleared one band per draw step so no send is delayed.
 void requestFullRedraw() { sliceClear = 0; }
+
+void openPage(uint8_t p) {   // uint8_t, not Page: the Arduino prototype generator runs before the enum
+  page = (Page)p;
+  if (p == PAGE_ZONE) {
+    const uint8_t* f = &dmx[puck::dmxZoneStart(selected + 1, DMX_START) - 1];
+    for (uint8_t k = 0; k < 5; k++) zoneRaw[k] = f[k];
+  }
+  requestFullRedraw();
+  Serial.printf("[ui] %s page\n", p == PAGE_GRID ? "grid" : "zone");
+}
 
 // Draw at most one item. Returns true if it drew something.
 bool drawStep() {
@@ -175,8 +275,19 @@ bool drawStep() {
     return true;
   }
   if (statusDirty) { drawStatus(); statusDirty = false; return true; }
-  static uint8_t next = 0;                        // round robin so every tile gets a turn
   uint32_t now = millis();
+  if (page == PAGE_ZONE && infoDirty) {
+    // Title, labels, bar right away; the live value lines and swatch at most 10x a second.
+    for (uint8_t k = 0; k < INFO_COUNT; k++) {
+      if (!(infoDirty & (1 << k))) continue;
+      bool live = k == INFO_LINE1 || k == INFO_LINE2 || k == INFO_SWATCH;
+      if (live && now - infoDrawnMs < TILE_MIN_MS) continue;
+      drawInfoItem(k); infoDirty &= ~(1 << k);
+      if (live && !(infoDirty & ((1 << INFO_LINE1) | (1 << INFO_LINE2) | (1 << INFO_SWATCH)))) infoDrawnMs = now;
+      return true;
+    }
+  }
+  static uint8_t next = 0;                        // round robin so every tile gets a turn
   for (uint8_t k = 0; k < 16; k++) {
     uint8_t i = (next + k) % 16;
     Tile& t = tiles[i];
@@ -188,17 +299,36 @@ bool drawStep() {
   return false;
 }
 
+void selectZone(uint8_t i) {
+  int8_t old = selected;
+  selected = i;
+  if (old >= 0) tiles[old].dirty = true;
+  tiles[i].dirty = true; tiles[i].drawnMs = 0;
+}
+
 void handleTouch(int16_t x, int16_t y) {
-  if (y >= H - BAR_H) return;                     // bottom bar: nothing there yet
-  if (y >= STATUS_H) {
+  if (page == PAGE_GRID) {
+    if (y < STATUS_H || y >= H - BAR_H) return;   // bottom bar: no grid-page buttons yet
     uint8_t i = (y - STATUS_H) / TILE_H * 8 + x / TILE_W;
-    if (i < 16) {
-      int8_t old = selected;
-      selected = (selected == i) ? -1 : i;
-      if (old >= 0) tiles[old].dirty = true;
-      tiles[i].dirty = true; tiles[i].drawnMs = 0;
-      Serial.printf("[touch] zone %u %s\n", i + 1, selected == i ? "selected" : "deselected");
-    }
+    if (i >= 16) return;
+    if (i == selected) { Serial.printf("[touch] zone %u: open\n", i + 1); openPage(PAGE_ZONE); }
+    else { selectZone(i); Serial.printf("[touch] zone %u selected\n", i + 1); }
+    return;
+  }
+  // Zone page
+  if (y >= H - BAR_H) {
+    if (x >= BACK_X && x < BACK_X + BACK_W) { Serial.printf("[touch] back to the grid\n"); openPage(PAGE_GRID); }
+    return;
+  }
+  if (y >= MINI_Y0) {                             // the strip: switch zones in place
+    uint8_t i = (y - MINI_Y0) / MINI_H * 8 + x / TILE_W;
+    if (i >= 16 || i == selected) return;
+    selectZone(i);
+    const uint8_t* f = &dmx[puck::dmxZoneStart(i + 1, DMX_START) - 1];
+    for (uint8_t k = 0; k < 5; k++) zoneRaw[k] = f[k];
+    infoDirty |= (1 << INFO_TITLE) | (1 << INFO_LINE1) | (1 << INFO_LINE2) | (1 << INFO_LINE3) | (1 << INFO_SWATCH);
+    infoDrawnMs = 0;
+    Serial.printf("[touch] zone page: zone %u\n", i + 1);
   }
 }
 
@@ -320,6 +450,13 @@ void loop() {
       uint8_t d; uint16_t c = zoneColor(z, d);
       Tile& t = tiles[z - 1];
       if (c != t.color || d != t.dim) { t.color = c; t.dim = d; t.dirty = true; }
+    }
+    if (page == PAGE_ZONE && selected >= 0) {
+      const uint8_t* f = &dmx[puck::dmxZoneStart(selected + 1, DMX_START) - 1];
+      if (f[0] != zoneRaw[0] || f[4] != zoneRaw[4]) infoDirty |= 1 << INFO_LINE1;
+      if (f[1] != zoneRaw[1] || f[2] != zoneRaw[2] || f[3] != zoneRaw[3]) infoDirty |= 1 << INFO_LINE2;
+      if (memcmp(f, zoneRaw, 4) != 0) infoDirty |= 1 << INFO_SWATCH;
+      memcpy(zoneRaw, f, 5);
     }
   }
 
