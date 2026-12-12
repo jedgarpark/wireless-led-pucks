@@ -101,6 +101,7 @@ constexpr float HOLD_RGB[3] = {PUCK_HOLD_R, PUCK_HOLD_G, PUCK_HOLD_B};
 // 4 code bits, internal pull-ups, switch common to GND, so a bit is 1 when its pin is grounded and
 // zone = code + 1 (switch 0-F = zone 1-16). Pins as on the carrier PCB (docs/hardware.md):
 //   bit 1 = A1, bit 2 = RX, bit 4 = SDA, bit 8 = SCL
+// Feather RP2040 RFM (3W breadboard puck): bit 1 = A1, bit 2 = A2, bit 4 = A3, bit 8 = D24 (A0 = battery sense).
 // No switch yet? Jumper those pins to GND by hand (nothing grounded = zone 1). Read once at boot:
 // press reset after changing them.
 #ifndef PUCK_ZONE
@@ -110,13 +111,18 @@ static_assert(PUCK_ZONE >= 1 && PUCK_ZONE <= 16, "PUCK_ZONE must be 1..16");
 #ifdef PUCK_ZONE_SWITCH
 #if defined(ARDUINO_ADAFRUIT_QTPY_RP2040)
   constexpr uint8_t ZONE_PINS[4] = {28, 5, 24, 25};     // A1, RX, SDA, SCL (GPIO); INA260 is on Wire1, not these
+  const char* const ZONE_PIN_NAMES[4] = {"A1", "RX", "SDA", "SCL"};
 #elif defined(ARDUINO_SEEED_XIAO_RP2040)
   constexpr uint8_t ZONE_PINS[4] = {D1, D7, D4, D5};    // A1, RX, SDA, SCL
+  const char* const ZONE_PIN_NAMES[4] = {"A1", "RX", "SDA", "SCL"};
   #ifdef PUCK_INA260
   #error "Xiao: the INA260 uses SDA/SCL (Wire), which are zone bits 4/8. Build without ZONE_SW, or without INA"
   #endif
+#elif defined(ARDUINO_ADAFRUIT_FEATHER_RP2040_RFM)
+  constexpr uint8_t ZONE_PINS[4] = {A1, A2, A3, 24};    // GPIO 27, 28, 29, 24: side by side on the header
+  const char* const ZONE_PIN_NAMES[4] = {"A1", "A2", "A3", "D24"};
 #else
-  #error "ZONE_SW: no zone switch pins for this board (QT Py RP2040 or Xiao RP2040)"
+  #error "ZONE_SW: no zone switch pins for this board (QT Py RP2040, Xiao RP2040 or Feather RP2040 RFM)"
 #endif
 #endif
 uint8_t ZONE = PUCK_ZONE;
@@ -251,8 +257,14 @@ constexpr int8_t   SEQ_SLACK = 4;        // packets of timing slack when telling
   constexpr int SHOW_PIXEL_PIN = D6;             // external NeoPixel on D6/TX (GPIO0), same spot as the QT Py's TX
   constexpr int STATUS_PIXEL_POWER = NEOPIXEL_POWER;   // GPIO11 = on-board NeoPixel power
   #define STATUS_ON_PIXEL 1
+#elif defined(ARDUINO_ADAFRUIT_FEATHER_RP2040_RFM) && defined(PUCK_EXT_LED)
+  // Feather 3W puck (EXTLED=1): show LED on D5 (via 330 ohm -> NeoRGB shifter -> 3W NeoPixel), on-board
+  // NeoPixel (GPIO4, always powered: no power pin) is the status light. docs/hardware.md, "Feather 3W puck".
+  constexpr int SHOW_PIXEL_PIN = 5;
+  constexpr int STATUS_PIXEL_POWER = -1;
+  #define STATUS_ON_PIXEL 1
 #else
-  constexpr int SHOW_PIXEL_PIN = PIN_NEOPIXEL;   // Feather: on-board NeoPixel is the show light for now
+  constexpr int SHOW_PIXEL_PIN = PIN_NEOPIXEL;   // Feather bench puck: on-board NeoPixel is the show light, D13 = status
 #endif
 
 uint8_t MY_BANK = 0;               // set in setup() once the zone is known
@@ -336,7 +348,8 @@ void logf(const char* fmt, ...) {
   Serial.print(buf);
 }
 
-// Status light: red D13 LED on the Feather; on-board NeoPixel (with color) on the QT Py.
+// Status light: on-board NeoPixel (with color) on the QT Py, Xiao and Feather 3W puck (EXTLED=1); red D13 LED on the
+// Feather bench puck, whose NeoPixel is the show light.
 void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
 #ifdef STATUS_ON_PIXEL
   static uint32_t last = 0xFFFFFFFF;
@@ -361,8 +374,7 @@ void setup() {
   // (USB enumerates within a few hundred ms, hence the 0.8 s grace before deciding there's no computer.)
   while (!Serial && millis() < 3000 && (millis() < 800 || usbHost())) {}
 #ifdef STATUS_ON_PIXEL
-  pinMode(STATUS_PIXEL_POWER, OUTPUT);
-  digitalWrite(STATUS_PIXEL_POWER, HIGH);
+  if (STATUS_PIXEL_POWER >= 0) { pinMode(STATUS_PIXEL_POWER, OUTPUT); digitalWrite(STATUS_PIXEL_POWER, HIGH); }
   statusPixel.begin();
   statusPixel.setBrightness(20);
 #else
@@ -385,11 +397,13 @@ void setup() {
        inaOk ? "OK" : "NOT FOUND - show LED stays dark", (uint16_t)id, INA_TRIP_MA, POWER_BUDGET);
 #endif
   int16_t s = puck::startRadio(radio, TX_POWER_DBM);   // waits out power-on reset, retries
-  if (ZONE_CODE != 0xFF)
-    logf("[puck] zone switch code %X (A1=%u RX=%u SDA=%u SCL=%u grounded) -> zone %u\n", ZONE_CODE,
-         ZONE_CODE & 1, (ZONE_CODE >> 1) & 1, (ZONE_CODE >> 2) & 1, (ZONE_CODE >> 3) & 1, ZONE);
-  else
-    logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
+#ifdef PUCK_ZONE_SWITCH
+  logf("[puck] zone switch code %X (%s=%u %s=%u %s=%u %s=%u grounded) -> zone %u\n", ZONE_CODE,
+       ZONE_PIN_NAMES[0], ZONE_CODE & 1, ZONE_PIN_NAMES[1], (ZONE_CODE >> 1) & 1,
+       ZONE_PIN_NAMES[2], (ZONE_CODE >> 2) & 1, ZONE_PIN_NAMES[3], (ZONE_CODE >> 3) & 1, ZONE);
+#else
+  logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
+#endif
   logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
                 ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
                 s == RADIOLIB_ERR_NONE ? "OK" : "FAIL", s);
