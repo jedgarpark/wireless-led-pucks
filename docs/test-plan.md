@@ -2,6 +2,8 @@
 
 Do these in order; each step isolates one new piece.
 
+Tests 2–5 run on the **NeoPuck Pro** (3×AA), first the breadboard, then the carrier where noted. Puck design names: `hardware.md`, "Puck designs".
+
 ## 1. DMX into the bridge
 - Setup: ENTTEC EMU (or QLC+) → ENTTEC DMX USB Pro → XLR5M/XLR3M cable → Unit DMX (termination on) → Grove UART → Feather RP2040 RFM69.
 - In EMU: the 8-channel GDTF fixture (`fixtures/`; Dimmer, R, G, B, Strobe, 3 reserved; see `protocol.md`) patched 16 times from address 1. In QLC+: the same fixture, or Simple Desk sliders on ch 1–128.
@@ -35,14 +37,14 @@ Do these in order; each step isolates one new piece.
 ## 5. Battery power path
 - Swap the bench supply for 3×AA NiMH → MiniBoost → LED + Feather.
 - **Pass:** ≥3 h at the ~1 W cap with brightest planned cues; no brownout resets as cells drain. Repeat with alkaline.
-- **On the carrier PCB: tune the power limit (decide there, not on the breadboard):** the simulation (`hardware/carrier/sim/README.md`) predicts no stall with NiMH at cap 450 down to the cutoff, with the stall only on half-used or low alkaline. Check that prediction here, and measure the real path resistance (step 1) to replace its 0.15 Ω estimate.
+- **On the Pro - carrier: tune the power limit (decide there, not on the breadboard):** the simulation (`hardware/carrier/sim/README.md`) predicts no stall with NiMH at cap 450 down to the cutoff, with the stall only on half-used or low alkaline. Check that prediction here, and measure the real path resistance (step 1) to replace its 0.15 Ω estimate.
   1. With the dimmer at full, measure the voltage drop at each stage: across the three cells (holder end tabs), at the sense point (A0 divider / INA260), and at the MiniBoost Vin. This shows how much is cells and how much is wiring.
   2. Find the stall point: raise brightness until the 5 V rail collapses, and note the pack voltage there, with NiMH and with alkaline.
   3. Choose the sag limit from that: a fixed voltage floor (3.3 V on the breadboard), a percentage below resting voltage (15% now; too strict for fresh NiMH, whose resting 1.40–1.45 V/cell drops to ~1.2 V under any load), or both. Or none, if the board never stalls at the chosen cap.
   4. Re-check the A0 divider's 100 nF (~50 ms lag) against how fast the limit has to react; 10 nF may be needed.
   5. Raise the power cap as far as heat and runtime allow.
   - **Pass: 100% is as bright as the puck can safely go, and brightness looks even from 0 to 100%.** Check by eye in 10% steps and with a light meter (or a phone light sensor). Then confirm or adjust the dimmer curve (gamma 2.2 now) to look even with the limit in place.
-- **Reversed cells (to do):** fit one cell backward, then the whole pack backward, and check that nothing heats or draws current and that the puck works once the cells are turned round. Do this on the **carrier PCB**, whose back-to-back P-MOSFETs are designed to block a reversed pack. The breadboard has no reverse protection, so skip it there unless protection is added (the MiniBoost would likely be damaged).
+- **Reversed cells (to do):** fit one cell backward, then the whole pack backward, and check that nothing heats or draws current and that the puck works once the cells are turned round. Do this on the **Pro - carrier**, whose back-to-back P-MOSFETs are designed to block a reversed pack. The breadboard has no reverse protection, so skip it there unless protection is added (the MiniBoost would likely be damaged).
 
 ## 6. Range and real-world RF
 - Several pucks, bridge antenna mounted high. Walk the stage; sew one puck into a worn costume.
@@ -60,6 +62,8 @@ Do these in order; each step isolates one new piece.
 ## Results
 
 Bench tests use the on-board NeoPixel; the 3W LED and battery path aren't wired yet. Sketches are in `firmware/tests/`; flash with `tools/flash.sh <bridge|puck|qtpuck> <sketch>`.
+
+Puck names (from 2026-12-12; `hardware.md`, "Puck designs"): results before then say "breadboard puck", "3W puck", "3W LED puck" or "QT Py / Xiao puck" for the **NeoPuck Pro - breadboard (QT Py / Xiao)**, "carrier PCB" for the **Pro - carrier**, "integrated puck" for the **Pro - integrated**, and "Feather puck" for the **Feather test puck** (on-board NeoPixel as the show light).
 
 ### 2026-12-02: bring-up and radio link (2× Feather RP2040 RFM69)
 

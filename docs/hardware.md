@@ -2,6 +2,25 @@
 
 Prices and part numbers were checked during planning (Nov–Dec 2026); verify stock before ordering.
 
+## Puck designs
+
+Two lines, named by their power system, each built in stages. Write the line with the stage ("Pro - carrier", "Lite - carrier"), never "the carrier" alone. Every design runs the same `zone_puck` firmware; build flags describe the hardware (`EXTLED`, `ZONE_SW`, `BATT`, …), not the design name.
+
+- **NeoPuck Pro:** 3×AA pack (NiMH or alkaline) → MiniBoost 5 V. The show puck.
+- **NeoPuck Lite:** one LiPo cell on a Feather RP2040 RFM69, charged over the Feather's USB. A simpler build for a Learn Guide, not the production puck.
+
+| Name | Hardware | Status | Section / files |
+| --- | --- | --- | --- |
+| NeoPuck Pro - breadboard (QT Py / Xiao) | QT Py or Xiao RP2040 + RFM69HCW breakout #3070, 3×AA, MiniBoost, NeoRGB shifter, 3W LED | Built, tests 2–5 | "Pro - breadboard (QT Py)", "Pro - breadboard (QT Py / Xiao)" |
+| NeoPuck Pro - breadboard (Feather) | Feather RP2040 RFM69, 3×AA, MiniBoost, NeoRGB shifter, 3W LED | Documented | "Pro - breadboard (Feather)" |
+| NeoPuck Pro - carrier (Xiao / QT Py) | Round PCB carrying the controller, RFM69 breakout and MiniBoost as modules | Test boards on order | "NeoPuck Pro - carrier"; `hardware/carrier/` |
+| NeoPuck Pro - integrated | Bare RP2040 + flash, on-board boost, bare RFM69HCW module | Draft | "NeoPuck Pro - integrated"; `hardware/puck-integrated/` |
+| NeoPuck Lite - breadboard | Feather RP2040 RFM69 + LiPo, MiniBoost, NeoRGB shifter, 3W LED | Documented | "NeoPuck Lite - breadboard" |
+| NeoPuck Lite - carrier | The Lite on a custom PCB | Idea | — |
+| NeoPuck Lite - perma | The Lite on an Adafruit Perma-Proto board | Idea | — |
+
+A **Pro - carrier (Feather)** (Feather on an AA carrier PCB) is possible but unlikely: the Feather costs more than a Xiao + breakout. Not puck designs: the **Feather test puck** (flash role `puck` without `EXTLED`: the Feather's own NeoPixel is the show light) and the **NeoPuck Bridge** (the bridge Feather, below). Older notes and dated results say "breadboard puck", "3W puck" or "QT Py puck" for the Pro - breadboard (QT Py / Xiao), "carrier PCB" for the Pro - carrier, "integrated puck" for the Pro - integrated, and "Feather puck" for the Feather test puck.
+
 ## Bench DMX source
 
 - **ENTTEC EMU** on macOS is the bench console in use, with the 8-channel GDTF fixture from `fixtures/` patched 16 times from address 1.
@@ -25,7 +44,7 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 **Future option: screen and buttons on the bridge** (noted 2026-12-07, nothing built). Add a small screen and buttons (two options below). Uses:
 - Show status: DMX present, start address, the levels each zone is receiving, packet rate.
 - **Battery check before a show:** ping every puck, then list them lowest battery first, flag the ones to swap, and show how many pucks answered out of how many are expected. The battery level comes from the puck → bridge telemetry (`protocol.md`).
-- Send commands to the pucks: put one puck (or a zone) into a standalone mode (see "standalone modes" under the carrier PCB), blink a puck to identify it, read its battery level, arm OTA updates.
+- Send commands to the pucks: put one puck (or a zone) into a standalone mode (see "standalone modes" under the Pro - carrier), blink a puck to identify it, read its battery level, arm OTA updates.
 - **Talking to one exact puck** needs a per-puck address. Each RP2040's flash chip has a unique 64-bit ID that could serve, so the pucks need no setup. Pucks report it in telemetry. The bridge lists the pucks it has heard from (ID, zone, battery, RSSI) and sends commands addressed to an ID, or to "all in zone N". "Which puck is that?" can be answered either way round: pick an ID on the screen and that puck blinks, or press a puck's button and it shows up on the screen. Frame details belong in `protocol.md` once designed.
 - **Two display options, pins checked 2026-12-08** against the core's `adafruit_feather_rfm` variant. Neither one clashes with the bridge's pins:
   - Bridge pins in use: DMX on RX (GPIO1), with TX (GPIO0) held as a pulled-up input. Radio CS/RST/DIO0 on GPIO16/17/21 (on-board). NeoPixel on GPIO4, BOOT button on GPIO7.
@@ -64,7 +83,9 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
 - Termination switch on: the bridge is the end of the line.
 - Firmware: `firmware/tests/dmx_bridge` (UART0 at 250 kbaud 8N2, break detected from the UART's break flag; frames with a non-zero start code are ignored).
 
-## Puck prototype
+## NeoPuck Pro - breadboard (QT Py / Xiao / Feather)
+
+Parts below are the Pro line's (3×AA). The controller is the QT Py or Xiao RP2040 with an RFM69 breakout, or a Feather RP2040 RFM69.
 
 | Part | Notes |
 | --- | --- |
@@ -156,9 +177,9 @@ NeoRGB RGB outputs: not connected
 - Same checklist as above: `POWER_BUDGET = 255`, bench 5 V supply.
 - Not for the real puck: it costs more than a 74AHCT125 and adds a part. Go back to the 74AHCT125 (and a build without `SHIM`) when it arrives.
 
-### 3W LED test puck: QT Py RP2040 + RFM69 + NeoRGB shifter + INA260 (test 2)
+### Pro - breadboard (QT Py): QT Py RP2040 + RFM69 + NeoRGB shifter + INA260 (test 2)
 
-Bench puck for test 2: the real 3W LED on a 5 V bench supply, with the INA260 measuring the LED's current. The QT Py runs from USB (serial log); the 5 V supply powers only the LED side. Grounds are joined.
+The 3W version of the Pro - breadboard, first for test 2: the real 3W LED on a 5 V bench supply, with the INA260 measuring the LED's current. The QT Py runs from USB (serial log); the 5 V supply powers only the LED side. Grounds are joined.
 
 ```
                     USB (Mac) ──► QT Py RP2040 ──5V pad──► RFM69 VIN
@@ -179,7 +200,7 @@ NeoRGB Neo Out (edge pin) ──► 330 Ω ────────────�
 
 | From | To | Notes |
 | --- | --- | --- |
-| **RFM69HCW breakout (#3070)** | | Same as the QT Py breadboard puck below |
+| **RFM69HCW breakout (#3070)** | | Same as the Pro - breadboard (QT Py / Xiao) pin map below |
 | VIN | QT Py 5V | USB 5 V; breakout has its own 3.3 V regulator |
 | GND | QT Py GND | |
 | SCK / MISO / MOSI | QT Py SCK / MI / MO | SPI0 (GPIO6 / 4 / 3) |
@@ -265,6 +286,50 @@ Before switching on:
 
 Bench result (2026-12-05, `test-plan.md`): works as drawn. EN left open: OUT = 5.03 V. At the ~1 W cap the pack supplies ~920 mW (~250–270 mA at 3.4–3.6 V); LED mildly warm, MiniBoost barely warm, NeoRGB cool after ~14 min at full red. ~1.8 Ω of sag in the bench wiring (holder, switch, jumpers): keep the pack-to-boost wires short and heavy.
 
+### Pro - breadboard (Feather): Feather RP2040 RFM69 + NeoRGB shifter + 3×AA (no INA260)
+
+The Pro - breadboard (QT Py) battery version above with a Feather RP2040 RFM69 in place of the QT Py/Xiao + RFM69 breakout. The radio is on the Feather (RST wired to GPIO17, so a hung radio can be reset without a power cycle). There's no INA260; the A0 divider gives the pack voltage for the sag limit. Pins checked against the core's `adafruit_feather_rfm` variant (D5 = GPIO5 as on the bridge; A1–A3 = GPIO27–29); D24 = GPIO24 by the core's numbering, not yet checked on a board.
+
+```
+3×AA (+) ──► switch ──┬──► MiniBoost IN
+                      └──► 1 M ──┬── A0 (GPIO26)
+                                 1 M + 100 nF
+                                 │
+3×AA (−) ────────────────────────┴──► common GND
+
+MiniBoost OUT (5.03 V) ──┬──► NeoRGB VIN (JST red)
+                         ├──► 1000 µF (+) ──► 3W NeoPixel 5V
+                         └──► Schottky ─►|── Feather USB pin
+                              (anode)   (cathode)
+
+Feather D5 (GPIO5) ──► 330 Ω ──► NeoRGB SIG (JST white)
+NeoRGB Neo Out ──► 3W NeoPixel DIN        (short wire; add a second 330 Ω if it's longer than a few cm)
+
+Zone switch: A1 = bit 1, A2 = bit 2, A3 = bit 4, D24 = bit 8, common ──► GND
+Antenna: 78 mm wire on the Feather's antenna pad
+
+Common GND: pack (−), MiniBoost, Feather, NeoRGB (JST black), 1000 µF (−), 3W NeoPixel GND, zone switch common
+```
+
+| From | To | Notes |
+| --- | --- | --- |
+| Pack (+) | Switch → MiniBoost IN | Short, heavy wires (the bench wiring had ~1.8 Ω of sag) |
+| Pack (+) after the switch | 1 M → A0, 1 M + 100 nF A0 → GND | Battery sense (`BATT=1`, divider ratio 2). After the switch, so it draws nothing when off |
+| MiniBoost EN | Open | Pulled up on the board: OUT = 5.03 V |
+| MiniBoost OUT | NeoRGB VIN, 3W LED 5V + 1000 µF, Schottky anode | |
+| Schottky cathode (band) | Feather **USB** pin | Same role as the QT Py's 5V pad. With USB plugged in for the log, the diode keeps the boost and the computer's 5 V apart. **Not the BAT pin**: the Feather's LiPo charger would try to charge the AAs |
+| Feather D5 | 330 Ω → NeoRGB SIG | The resistor at D5 also limits current into the unpowered NeoRGB when USB is on and the pack is off (~8 mA) |
+| NeoRGB Neo Out | 3W NeoPixel DIN | |
+| A1 / A2 / A3 / D24 | Zone switch bits 1 / 2 / 4 / 8 | Internal pull-ups; grounded = 1; zone = code + 1. Side by side on the header. No switch yet: jumper bits to GND, then reset |
+
+- **Status light:** the Feather's on-board NeoPixel (GPIO4), same colors as the QT Py: green blip = good, amber = losing packets, red = no signal, magenta = radio not found.
+- The Feather's orange charge LED may flicker with no LiPo connected; harmless.
+- Spare pins: D6, D9–D13, D25, TX/RX, SDA/SCL. SCK/MO/MI are the radio's SPI bus.
+- Firmware: `zone_puck` with `EXTLED=1` (show LED on D5, status on the on-board NeoPixel). Without it, a Feather build uses the on-board NeoPixel as the show light (the Feather test puck). First run at a low cap, then step `BUDGET` up to 255:
+  `EXTLED=1 ZONE_SW=1 SHIM=1 RGB=1 BATT=1 BUDGET=32 tools/flash.sh puck firmware/tests/zone_puck`
+  (the `puck` role points at the second Feather by USB serial; use `ZONE=n` instead of `ZONE_SW=1` before the switch is wired).
+- On a LiPo instead of 3×AA, this becomes the **NeoPuck Lite - breadboard** (below).
+
 ### First LED bench test (no batteries)
 
 - 5V 2A supply (#276) + DC jack terminal adapter (#368) powers the LED and the 74AHCT125.
@@ -273,7 +338,7 @@ Bench result (2026-12-05, `test-plan.md`): works as drawn. EN left open: OUT = 5
 - Set the power cap in code from the first upload (`POWER_BUDGET = 255` in `zone_puck`, ~1 W). Thermal-tape the LED to scrap aluminum.
 - Don't stare into it.
 
-### QT Py RP2040 breadboard puck (small prototype)
+### Pro - breadboard (QT Py / Xiao): pin map, and the first small-NeoPixel prototype
 
 QT Py RP2040 + RFM69HCW breakout (#3070, 915 MHz) + one small NeoPixel. Same chip as the planned puck PCB (so OTA updates and power can be tested), and the same Arduino core and `picotool` upload path as the Feathers. Uses only the 11 edge pads (pin budget below). Firmware: `zone_puck` builds for it unchanged (flash role `qtpuck`); radio pins are set in `PuckProtocol.h`. Pins checked against the core's `variants/adafruit_qtpy/pins_arduino.h`; first run 2026-12-03: 20 packets/s, 0 lost, RSSI ~−31 dBm on the bench.
 
@@ -329,11 +394,44 @@ On-board NeoPixel (status) is GPIO12 with power on GPIO11, same as the QT Py RP2
 | A1, SDA, SCL, RX | Rotary zone switch, 4 code bits (internal pull-ups, common to GND): A1 = 1, RX = 2, SDA = 4, SCL = 8; zone = code + 1 | `ZONE_SW=1` builds read them at boot. No switch yet: jumper the bits to GND by hand (none = zone 1; e.g. RX + SDA = code 6 = zone 7), then reset. Without `ZONE_SW` the zone comes from `flash.sh` |
 
 - No spare pads. Also usable without a cable: the on-board NeoPixel (status) and, on the QT Py RP2040, the BOOT button as an input (e.g. arming OTA updates).
-- The custom puck PCB uses a bare RP2040 (30 GPIOs), so it can have radio RST and a status LED again; this budget only applies to QT Py/Xiao-based pucks.
+- The Pro - integrated PCB uses a bare RP2040 (30 GPIOs), so it can have radio RST and a status LED again; this budget only applies to QT Py/Xiao-based pucks.
 
-## Carrier PCB: Xiao RP2040 + breakouts (design spec, draft 2026-12-05)
+## NeoPuck Lite - breadboard: Feather RP2040 RFM69 + LiPo (design, not built yet)
 
-A 2-layer round carrier board that turns the breadboard 3W LED puck into a neat, repeatable test puck: the RFM69 breakout and MiniBoost plug in as modules (hand-soldered), JLCPCB places the small parts and can also place the Xiao (C9900177322, or hand-solder it), and the 3W LED and three AA cells mount directly on the board. A stepping stone before the full custom PCB (bare RP2040 + radio module). KiCad 10.0.6, the same version used for viewing (install path in `hardware/carrier/kicad_env.py`; `hardware/carrier/kpy <script>` runs a script under KiCad's Python). The board is generated by scripts: `gen_schematic.py` → `gen_footprints.py` → `kpy gen_board.py` → `kpy route.py import puck-carrier.ses` (re-route with Freerouting when placement changes) → `kpy variant.py`. Close KiCad before regenerating: an open session writes its in-memory project back over the new one.
+The simple build, for a Learn Guide: the Pro - breadboard (Feather) with its 3×AA pack, Schottky diode and power switch replaced by one LiPo cell in the Feather's JST jack. The Feather charges it over USB. Same show LED chain (D5 → 330 Ω → NeoRGB → 3W NeoPixel), same zone switch pins, same firmware build (`EXTLED=1`).
+
+```
+LiPo (JST) ──► Feather BAT ──┬──► MiniBoost IN
+                             └──► (optional) 1 M ──┬── A0
+                                                   1 M + 100 nF ──► GND
+MiniBoost OUT (5 V) ──┬──► NeoRGB VIN (JST red)
+                      └──► 1000 µF (+) ──► 3W NeoPixel 5V
+
+Feather D5 ──► 330 Ω ──► NeoRGB SIG (JST white);  NeoRGB Neo Out ──► 3W NeoPixel DIN
+Zone switch: A1 / A2 / A3 / D24 = bits 1 / 2 / 4 / 8, common ──► GND
+Off switch (optional): Feather EN + MiniBoost EN ──► switch ──► GND
+Antenna: 78 mm wire on the Feather's antenna pad
+Common GND: Feather, MiniBoost, NeoRGB, 1000 µF (−), 3W NeoPixel, zone switch common
+```
+
+| From | To | Notes |
+| --- | --- | --- |
+| LiPo | Feather JST battery jack | 3.7 V, with its own protection circuit (cuts off at 3.0 V). #4236 (420 mAh, 35 × 24 × 5 mm, short lead: fits under the Feather) or #1578 (500 mAh) |
+| Feather BAT | MiniBoost IN | The LED side runs from the cell directly. No Schottky to the USB pin: the Feather runs from BAT, and USB charges the cell |
+| MiniBoost OUT | NeoRGB VIN, 3W LED 5V + 1000 µF | As on the Pro |
+| Feather EN + MiniBoost EN | Switch to GND (optional) | Both are pulled up on their boards (MiniBoost EN measured 3.7 V open; check the Feather's), so grounding them turns off the 3.3 V regulator and the boost together. The cell still charges over USB with the switch off. Without a switch, unplug the battery |
+| D5, zone switch, NeoRGB → LED | As in Pro - breadboard (Feather) | |
+| A0 divider (optional) | 1 M from BAT, 1 M + 100 nF to GND | Only for battery telemetry. Build without `BATT=1` for now: the sag limit and cutoff are tuned for 3×AA (LiPo setting to do) |
+
+- **Power cap:** default to `BUDGET=128` (~0.5 W LED, ~180 mA from the cell, under the cells' 0.5C standard discharge). `BUDGET=255` (~1 W) works but draws ~320–350 mA, 0.65–0.75C; check the cell's rating first.
+- **Runtime (estimates):** 420 mAh: ~2.2 h at `BUDGET=128`, ~1.25 h at 255; 500 mAh: ~2.5 h / ~1.4 h; ~7–8 h with the LED dark. Based on the Pro's measured ~920 mW at full cap plus ~0.2 W estimated for the Feather and radio ("Power / runtime estimates" below).
+- **Charging:** ~200 mA from the Feather's charger, ~2½ h for 420–500 mAh. With the LED on while plugged in, the load can exceed the charge current, so the cell still drains slowly.
+- Firmware: `EXTLED=1 ZONE_SW=1 SHIM=1 RGB=1 BUDGET=128 tools/flash.sh puck firmware/tests/zone_puck` (`ZONE=n` instead of `ZONE_SW=1` before the switch is wired).
+- **Lite - carrier** (custom PCB) and **Lite - perma** (Adafruit Perma-Proto board) are the same circuit made permanent; not designed yet.
+
+## NeoPuck Pro - carrier: Xiao or QT Py RP2040 + breakouts (design spec, draft 2026-12-05)
+
+A 2-layer round carrier board that turns the Pro - breadboard into a neat, repeatable test puck (called "the carrier" within this section; files keep the name `hardware/carrier/`): the RFM69 breakout and MiniBoost plug in as modules (hand-soldered), JLCPCB places the small parts and can also place the Xiao (C9900177322, or hand-solder it), and the 3W LED and three AA cells mount directly on the board. A stepping stone before the Pro - integrated PCB (bare RP2040 + radio module). KiCad 10.0.6, the same version used for viewing (install path in `hardware/carrier/kicad_env.py`; `hardware/carrier/kpy <script>` runs a script under KiCad's Python). The board is generated by scripts: `gen_schematic.py` → `gen_footprints.py` → `kpy gen_board.py` → `kpy route.py import puck-carrier.ses` (re-route with Freerouting when placement changes) → `kpy variant.py`. Close KiCad before regenerating: an open session writes its in-memory project back over the new one.
 
 Files: `hardware/carrier/` (schematic generated by `gen_schematic.py` from its netlist; `puck-carrier.pdf` = current schematic; footprints from `gen_footprints.py` into `puck-carrier.pretty/`; `footprints-1to1.pdf` = 1:1 check print). Workflow: (1) this spec, reviewed → (2) schematic + ERC → (3) footprints, 1:1 print checked against real parts → (4) outline + placement → (5) routing (Freerouting or by hand), DRC → (6) JLCPCB Gerbers, BOM, placement files.
 
@@ -505,11 +603,11 @@ Same 97 mm round carrier. The Pico sits under the 3W LED, and the LED is raised 
 - **LED leads** come down from the raised LED to the pads; the strain-relief routing changes.
 - **A new carrier layout**, not a drop-in. The boards on order are the QT Py variant.
 
-## Integrated puck PCB: bare RP2040 + RFM69HCW module (design draft, 2026-12-09)
+## NeoPuck Pro - integrated: bare RP2040 + RFM69HCW module (design draft, 2026-12-09)
 
-A side exercise, **separate from the carrier** (`hardware/carrier/` is untouched; the carrier boards are what gets tested first). Files: `hardware/puck-integrated/`. Same scripted flow as the carrier: `gen_schematic.py` (netlist = source of truth, ERC clean) → `kpy gen_board.py` (placement) → `kpy route.py export/import` with Freerouting. `puck-integrated.pdf` = current schematic.
+A side exercise, **separate from the Pro - carrier** (`hardware/carrier/` is untouched; the carrier boards are what gets tested first). Files: `hardware/puck-integrated/`. Same scripted flow as the carrier: `gen_schematic.py` (netlist = source of truth, ERC clean) → `kpy gen_board.py` (placement) → `kpy route.py export/import` with Freerouting. `puck-integrated.pdf` = current schematic.
 
-**What changes vs. the carrier:** no XIAO / QT Py and no Adafruit breakouts. Everything is parts on the board except the radio, which stays a module (the bare HopeRF RFM69HCW, without Adafruit's breakout around it). It meets the "Real puck PCB: requirements for OTA updates" list below.
+**What changes vs. the Pro - carrier:** no XIAO / QT Py and no Adafruit breakouts. Everything is parts on the board except the radio, which stays a module (the bare HopeRF RFM69HCW, without Adafruit's breakout around it). It meets the "Real puck PCB: requirements for OTA updates" list below.
 
 **What stays the same:** 97 mm round, the same three AA holders on the bottom, 3W LED mount (SMT standoffs + exposed heat pad), slide switch and back-to-back P-FET power switch, zone switch, LED wire pads, 74AHCT1G125 + 330 Ω + 1000 µF, INA260 cut jumper and test row, enclosure holes. So it drops into the same enclosure.
 
@@ -606,6 +704,8 @@ Over-the-air firmware updates are a planned feature (see `protocol.md`). Design 
 | 3×AA NiMH (~2000 mAh) | ~4.5–5 h | ~1.5–1.8 h |
 | 3×AA alkaline | ~3.5–4.5 h | ~1 h, dims |
 | 1×18650 | ~6–7 h | ~2 h |
+| Lite: 1×LiPo 500 mAh (#1578) | ~1.4 h (~2.5 h at `BUDGET=128`) | — (over the cell's rating) |
+| Lite: 1×LiPo 420 mAh (#4236) | ~1.25 h (~2.2 h at `BUDGET=128`) | — |
 
 Costume pucks: keep skin-contact surfaces below ~40–43 °C over 3 h; LED faces outward.
 
@@ -617,7 +717,7 @@ When there's no bridge, a puck currently waits dark with the radio listening all
 2. **Switch the radio on and off after a few minutes with no bridge:** sleep the radio ~1 s, then listen ~60 ms (the bridge sends a packet every 25 ms, so one listen catches it). Radio draw drops to ~5%. Cost: up to ~1 s to wake when the bridge comes up, which is fine before a show. Any packet returns the puck to full listening at once.
 3. **RFM69 Listen Mode:** the radio does step 2 by itself and wakes the RP2040 only when it hears a packet, so the processor can sleep too. Saves the most; fiddliest to get working.
 
-**Measure first** (QT Py puck, INA260 log): pack current while waiting with no bridge, and while dark with the bridge on. The boost, LED driver and Xiao regulator draw doesn't go away with any of the steps above. If it is most of the total, doze saves less than it looks like, and the answer for long waits is the power switch. Compare with the 3×AA capacity to see how long a waiting puck lasts, then decide which step is worth it.
+**Measure first** (Pro - breadboard (QT Py), INA260 log): pack current while waiting with no bridge, and while dark with the bridge on. The boost, LED driver and Xiao regulator draw doesn't go away with any of the steps above. If it is most of the total, doze saves less than it looks like, and the answer for long waits is the power switch. Compare with the 3×AA capacity to see how long a waiting puck lasts, then decide which step is worth it.
 
 ## RF notes
 
@@ -630,6 +730,6 @@ Noted 2026-12-06. Not planned: stay on the RFM69 while it's available.
 
 - **It can carry our link.** The RFM95's chip (SX1276) has an FSK modem next to LoRa, up to 300 kbps. Our link uses 100 kbps FSK with 50 kHz deviation, a 55-byte fixed-length frame, a 4-byte sync word, whitening and CRC; the SX1276 supports all of these. FIFO 64 bytes, up to +20 dBm, receive current about 11–12 mA vs ~16 mA on the RFM69. LoRa mode itself is far too slow for 20 Hz cues.
 - **Bridge:** a Feather RP2040 RFM95 should work: same Feather design with the other module, so the board's pin definitions work unchanged.
-- **Puck / carrier PCB:** the RFM95 breakout should drop onto M2, but check its pinout first. #3070 comes from Adafruit's shared RFM69/LoRa breakout design (Module data, above), so it should have the same layout and header pinout.
+- **Pro - carrier PCB:** the RFM95 breakout should drop onto M2, but check its pinout first. #3070 comes from Adafruit's shared RFM69/LoRa breakout design (Module data, above), so it should have the same layout and header pinout.
 - **Firmware:** `PuckProtocol` is written around RadioLib's `RF69` class. It would need a second, `SX1276::beginFSK()` version of setup with the same settings; some setting values (RX bandwidth, power) differ between the chips. The frame layout, DMX map and effects code don't change.
 - **Don't mix the two chips in a show.** An RFM95 bridge talking to RFM69 pucks (or the reverse) is plausible if every setting matches, but the two packet engines aren't documented as guaranteed compatible, and whitening or CRC details may differ. Switch every board at once, or bench-test the mix thoroughly first.

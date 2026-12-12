@@ -14,11 +14,12 @@ Lighting console ──► SHoW Baby (wireless DMX, City Theatrical) set as rece
             BRIDGE: Feather RP2040 RFM69 (915 MHz), external antenna
                           │ RFM69 broadcast, 55-byte frame, 15–20 Hz
                           ▼
-            PUCKS: Feather RP2040 RFM69 + 3W NeoPixel + 3×AA NiMH
+            PUCKS: RP2040 + RFM69 + 3W NeoPixel + 3×AA NiMH (NeoPuck Pro)
 ```
 
 - On the bench, ENTTEC EMU on a Mac → ENTTEC DMX USB Pro stands in for the console + SHoW Baby (QLC+ also works).
 - Every puck runs the same firmware. Its zone (1–16) comes from a 16-position rotary switch.
+- **Puck design names** (`docs/hardware.md`, "Puck designs"): **NeoPuck Pro** = 3×AA + MiniBoost, the show puck, as *Pro - breadboard (QT Py / Xiao / Feather)*, *Pro - carrier* (`hardware/carrier/`), *Pro - integrated* (`hardware/puck-integrated/`). **NeoPuck Lite** = Feather RP2040 RFM69 + one LiPo, a simpler Learn Guide build, as *Lite - breadboard*, *Lite - carrier*, *Lite - perma* (Perma-Proto). Always name the line with the stage ("Pro - carrier", not "the carrier"). Build flags stay hardware facts, not design names.
 - The radio carries **cues, not animation frames**: effects (flash/strobe/fade) run on the puck.
 
 ## Key decisions (don't relitigate without reason)
@@ -35,7 +36,7 @@ Lighting console ──► SHoW Baby (wireless DMX, City Theatrical) set as rece
 - Target: Arduino, Earle Philhower RP2040 core. CircuitPython (`adafruit_rfm69`) is fine for quick experiments.
 - Bridge DMX input: Pico-DMX (PIO) or a UART-based DMX receiver on the Unit DMX's RX line.
 - Radio: **RadioLib** (v8; chosen over RadioHead for free PHY tuning, no forced header, MIT). Shared settings + frame layout live in `firmware/libraries/PuckProtocol`. Frame must stay ≤ 64 bytes (RFM69 FIFO).
-- Build/flash: `tools/flash.sh <bridge|puck|qtpuck> <sketch-dir>` finds each board by USB serial, passes `--libraries firmware/libraries`, and sets the puck zone per role (`-DPUCK_ZONE`: puck = 1, qtpuck = 2; `qtpuck` = QT Py RP2040 breadboard puck, `xiaopuck` = Seeed Xiao RP2040 on the same breadboard, `qtpuckm0` = the earlier QT Py M0) until the rotary switch is wired. RP2040 boards are loaded with a 1200-baud touch + `picotool`, not the UF2 drive: macOS's disk service can wedge and leave boards stuck in the bootloader. Bench tests live in `firmware/tests/`.
+- Build/flash: `tools/flash.sh <bridge|puck|qtpuck> <sketch-dir>` finds each board by USB serial, passes `--libraries firmware/libraries`, and sets the puck zone per role (`-DPUCK_ZONE`: puck = 1, qtpuck = 2; `puck` = second Feather (Feather test puck, or Pro - breadboard (Feather) / Lite with `EXTLED=1`), `qtpuck` = Pro - breadboard (QT Py), `xiaopuck` = Pro - breadboard (Xiao), `qtpuckm0` = the earlier QT Py M0) until the rotary switch is wired. RP2040 boards are loaded with a 1200-baud touch + `picotool`, not the UF2 drive: macOS's disk service can wedge and leave boards stuck in the bootloader. Bench tests live in `firmware/tests/`.
 - Use the board's own pin definitions for the RFM69 (CS/RST/IRQ) per Adafruit's Feather RP2040 RFM69 guide — don't guess pin numbers.
 - Puck essentials: decode own zone, local effects, master dimmer, **hard brightness/current cap**, failsafe (hold then fade to dark after ~2 s without frames), battery telemetry on ping, low-battery warning that knows NiMH vs. alkaline.
 - **Planned: OTA firmware updates** over the RFM69 (signed images, broadcast in maintenance mode, installed by the RP2040 core's OTA loader). Keep the puck PCB OTA-capable: see `docs/protocol.md` and `docs/hardware.md`.
