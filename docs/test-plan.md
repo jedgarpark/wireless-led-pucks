@@ -44,7 +44,50 @@ Tests 2–5 run on the **NeoPuck Pro** (3×AA), first the breadboard, then the c
   4. Re-check the A0 divider's 100 nF (~50 ms lag) against how fast the limit has to react; 10 nF may be needed.
   5. Raise the power cap as far as heat and runtime allow.
   - **Pass: 100% is as bright as the puck can safely go, and brightness looks even from 0 to 100%.** Check by eye in 10% steps and with a light meter (or a phone light sensor). Then confirm or adjust the dimmer curve (gamma 2.2 now) to look even with the limit in place.
-- **Reversed cells (to do):** fit one cell backward, then the whole pack backward, and check that nothing heats or draws current and that the puck works once the cells are turned round. Do this on the **Pro - carrier**, whose back-to-back P-MOSFETs are designed to block a reversed pack. The breadboard has no reverse protection, so skip it there unless protection is added (the MiniBoost would likely be damaged).
+- **Reversed cells (to do):** fit one cell backward, then the whole pack backward, and check that nothing heats or draws current and that the puck works once the cells are turned round. Do this on the **Pro - carrier**, whose back-to-back P-MOSFETs are designed to block a reversed pack. The breadboard has no reverse protection, so skip it there unless protection is added (the MiniBoost would likely be damaged). A reversed bench supply on J3 is checked first, on the bare board (Pro - carrier bring-up, step A3).
+
+## Pro - carrier bring-up (v0.1 boards, arrived 2026-12-14)
+
+Before tests 3–5 run on the carrier. Check each board bare, then fit parts in power-flow order (holders → MiniBoost → QT Py → radio → LED), powering and measuring each stage before the next one depends on it. Nets, test points and parts: `hardware.md`, "NeoPuck Pro - carrier". Keep one board without modules, for measurements or rework if something in the layout is wrong.
+
+### A. Bare board (no modules, no cells)
+
+1. **Visual, under magnification.** U1, Q1, Q2 pin 1 (these got a +180° fix in `jlc_bom.py`: check first); D1 cathode band; C1 + side; J6 pin 1 = Vin (rotated, Vin and En swap); SW2 orientation; solder bridges on the SOT-23s and SW2; J4–J6 seated flat.
+2. **Meter, unpowered:**
+   - No shorts to GND on PACK+ (J3 pin 1), TP_VIN±, TP_5V, TP_VSYS, TP_3V3 (TP_5V reads as a rising resistance while C1 charges).
+   - JP1, JP2, JP3 ~0 Ω across (bridged as shipped).
+   - D1: diode test TP_5V → TP_VSYS ~0.2–0.3 V forward, open in reverse.
+   - J4 (RFM69): RST pin 0 Ω to GND; VIN to VSYS; G0, CS, SCK, MISO, MOSI each to the right QT Py hole; EN to nothing.
+   - J6 (MiniBoost): Vin to TP_VIN−, En to Vin, 5V to TP_5V.
+   - Divider, SW1 on: A0 hole to J3+ ≈ 1 M, A0 to GND ≈ 1 M.
+   - Holder pads in series through the bottom pours (BT1− to BT2+, …).
+   - SW2, all 16 positions: the A1, RX, SDA, SCL holes go to GND in the switch's code (0 = all open, F = all grounded).
+3. **Powered from J3** (bench supply, 3.6 V, 50 mA limit):
+   - SW1 off: VBAT_SW = 0 V, current ~0.
+   - SW1 on: VBAT_SW ≈ supply, A0 ≈ half, current a few µA (~4.5 µA expected).
+   - Supply reversed (−3.6 V on J3 pin 1): no current, nothing warm.
+   - 5 V on TP_5V (100 mA limit; C1 charges): VSYS ≈ 4.7–4.8 V. Jumper the QT Py TX hole to 3.3 V, then GND: TP_DATA follows at 5 V / 0 V (U1 works).
+   - 5 V on TP_VSYS instead: TP_5V stays ~0 V (D1 blocks backward).
+- **Pass:** all of the above. Fix placement or orientation faults now, before modules cover them.
+
+### B. Assembly, testing after each step
+
+1. **QT Py header strips, before the holders.** QT Py pins 6–9 come through under the top holder. Solder the strips into the carrier from the bottom and clip them flush; the QT Py goes on later, soldered from its own top. (Option: female socket headers, so the QT Py can be swapped on the test boards.)
+2. **AA holders** (bottom). Trim their pins flush on the top: BT3's − pin is under the MiniBoost. With cells in: J3 pin 1 (PACK+, before the switch) reads the pack voltage in both SW1 positions. **SW1:** meter from GND (J3 pin 2 or TP_GND) to **TP_VIN+** (VBAT_SW, after Q1/Q2): on = within a few mV of J3 pin 1, off = ~0 V (the 1M/1M divider pulls it down; may take a second to settle). A0 hole: ~half the pack when on, ~0 V off. Never cells and a supply on J3 at the same time.
+3. **MiniBoost** onto J6 (components up; the carrier's silk names match the module's). Then power it alone from J3:
+   - **Setup:** cells out (J3 would back-feed them), QT Py out of its sockets (VSYS feeds its 5V pin), SW1 off. Bench supply 3.6 V, limit ~1 A, + to J3 pin 1, − to J3 pin 2. Optional: jumper the QT Py TX socket to GND so U1's input doesn't float.
+   - **SW1 on:** supply current settles to a few mA or less (more than ~10 mA with nothing on 5V: switch off and look for a fault). TP_5V 5.0–5.2 V. TP_VSYS ~4.8–5.1 V (D1 drops little at this current). The LED's +5V pad = TP_5V. J4 VIN pin and the QT Py 5V socket = TP_VSYS; QT Py GND socket = 0 Ω to GND. Nothing warm.
+   - **Input range:** step the supply 4.8 → 3.6 → 3.0 → 2.7 V (fresh alkaline down to the cutoff). TP_5V stays 5.0–5.2 V throughout. Never above 5.5 V.
+   - **Load (optional):** 47 Ω, ≥ 1 W from TP_5V to GND (~105 mA, 0.55 W). TP_5V stays ≥ 4.9 V; note supply current at 3.6 V (~0.17–0.2 A at 80–90% efficiency).
+   - **SW1 off:** TP_5V falls, but slowly: with no load C1 can hold charge for seconds. Don't treat 5V_LED as dead until it reads ~0.
+   - **If it fails:** current at the limit and TP_5V ~0 = short on 5V_LED or the module fitted wrongly: off at once. TP_5V ≈ supply − ~0.3 V = not boosting: check En (pin 4) = Vin and the module's joints. Sits near 3 V and never comes up = the known boost stall (supply sagging under C1's inrush): raise the limit. TP_5V fine but VSYS 0 = D1 reversed or open.
+4. **QT Py** onto the headers. Flash over USB: `ZONE_SW=1 BATT=1 RGB=1 BUDGET=32 tools/flash.sh carrier1 firmware/tests/zone_puck` (`CUTOFF=` only acts with an INA260) (SHIM stays 0: U1 replaces the NeoRGB). The firmware's QT Py pins already match the carrier (zone bits A1/RX/SDA/SCL, LED data on TX, battery on A0). Each carrier's QT Py gets its own role in `tools/flash.sh` (`carrier1` = board 1, added 2026-12-14); `qtpuck` is the breadboard QT Py.
+   - **USB only first** (cells out, J3 unplugged, SW1 off): TP_VSYS ~4.7–5.0 V; TP_3V3 3.3 V; J4 VIN = TP_VSYS; TP_5V well below TP_VSYS (under ~1.5 V; ≥ 4.5 V = D1 shorted or reversed). TP_5V won't read 0: with the boost off, the 5V_LED rail's only load is the MiniBoost feedback divider (~830 kΩ), so C1 holds B3's charge for many minutes (τ ≈ 14 min) and ~1 µA of D1 reverse leakage holds it near 1 V (board 1: 1.08 V, 2026-12-14).
+   - **Pass:** status light magenta (radio not found, expected); the log shows the right zone at all 16 SW2 positions (reset after each change); logged A0 battery voltage within ~30 mV of the meter at J3 pin 1.
+5. **RFM69** onto J4 and J5, with the 78 mm antenna fitted before power-up. **Pass:** connects to the bridge; RSSI and packet loss like the breadboard puck at the same spot.
+6. **3W LED last.** Wires down the strain-relief holes to their pads, thermal pad underneath, M3×4 screws into the standoffs. Start at `BUDGET=32` from J3, then on cells. **Pass:** correct colors from EMU, failsafe fade, nothing warm except the LED.
+
+Then test 5 on the carrier: path resistance, sag limit, stepping up to the 450 cap, the A0-vs-INA260 check with JP1 cut (Results, 2026-12-08), and reversed cells.
 
 ## 6. Range and real-world RF
 - Several pucks, bridge antenna mounted high. Walk the stage; sew one puck into a worn costume.
@@ -359,3 +402,16 @@ Question: could a cluster of ordinary 5050 NeoPixels on the integrated puck PCB 
 - `BUDGET` is in 3W LED units, so it means nothing physical here: white stopped at 165 per channel (~0.57 W); the sag limit then trimmed it to ~151 (pack path ~3.5 Ω on today's wiring, higher than the ~1.8 Ω of 2026-12-05).
 - **Idle cost:** 9 mA from the pack with all 7 pixels dark (boost quiescent + pixel standby).
 - **Conclusion:** a 5050 cluster isn't a drop-in replacement. The integrated design keeps the 3W NeoPixel module; a bare high-power RGB LED with RP2040-driven current regulators (hardware.md, integrated puck) is the only component route to the same brightness, and needs its own heat test first.
+
+### 2026-12-14: Pro - carrier v0.1, board 1 bring-up (steps A–B4)
+
+- QT Py RP2040 (role `carrier1`) on short female socket headers, flashed `ZONE_SW=1 BATT=1 RGB=1 BUDGET=32`.
+- **AA holders:** pack voltage at J3 pin 1; SW1 switches TP_VIN+ (on = pack, off = ~0 V). Pass.
+- **MiniBoost (B3):** all checks passed (silk on the carrier matches the module's pin names).
+- **QT Py on USB only (B4):** TP_VSYS and J4 VIN match; TP_5V 1.08 V (C1's charge left over from B3 and/or D1 leakage into the ~830 kΩ feedback divider; pass condition changed to "well below TP_VSYS"). Status light magenta, radio init FAIL (−2, chip not found) as expected without the RFM69.
+- **SW2 sweep, all 16 positions:** codes 0–F → zones 1–16, bits A1 = 1, RX = 2, SDA = 4, SCL = 8. Pass.
+- **RFM69 + 78 mm wire (B5):** radio init OK; with the bridge (`tft_bridge`, 13 dBm) ~40 ft away indoors: 20 fps, 0 lost once the bridge was up, RSSI −71 to −72 dBm (weakest −88), consistent with the 2026-12-02 indoor walks (edge ~−102 dBm). Pass.
+- **A0 vs. meter, on AA cells (SW1 on, USB for the log):** TP_VIN+ 3.99 V on the meter, A0 logged 4.005 V: +15 mV. Pass (±30 mV). Sag limit sees rest 4.013 V, floor 3.411 V.
+- **3W LED (B6):** lit, colors follow EMU, cap applied (in 255,127,0 → out 41,25,0), pack 3.96 V with no visible sag. Pass.
+- **Radio with the LED fitted:** first boot after fitting it, 40 ft away: RSSI −84 to −88 dBm, 42% lost, gaps up to 7.5 s, 0 CRC errors. Then, dimmer 0 vs. full (LED at the 32 cap): next to the bridge, RSSI −30 dBm, 0 lost either way; back at 40 ft with the antenna straight, RSSI −67 to −77 dBm, dark 15 lost in 18 s (mostly one 9 fps second, RSSI dips to −82: likely movement nearby), lit 1 lost in 27 s. **The lit LED doesn't hurt reception** at this cap; the 42% was the antenna or the puck's position after fitting the LED. Repeat dark vs. lit at 40 ft at higher caps (test 5), where the boost and LED currents are larger.
+- Board 1 bring-up complete. Next: test 5 on the carrier (path resistance, sag limit, raise the cap toward 450).
