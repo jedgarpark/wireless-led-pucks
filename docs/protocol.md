@@ -28,6 +28,7 @@ Console fixture profile: `fixtures/JEP_Productions@RGB_NeoPuck_8ch.gdtf` (GDTF, 
 - 16-position rotary coded switch (SUNGMUN TDR-16(LG), LCSC C51025660), 4 code bits.
 - Bits to 4 GPIOs with internal pull-ups, common to GND → read value is inverted; invert in software.
 - Switch position 0–F → zone 1–16.
+- **Position C is reserved (2026-12-15, `zone_puck` with `ZONE_SW=1`): NON-DMX mode**, not zone 13. The puck blinks 13 times in blue at boot (DMX zones blink red), then stays dark and ignores show frames; the radio keeps receiving. It is the test position for bridge ↔ puck communication: later the bridge sends standalone modes, colors and speeds to it, and an on-puck control may pick a pattern too. D, E and F may become similar positions (built-in presets). Zone 13's DMX channels are still sent; no puck uses them while C is reserved.
 - Read at boot and every few seconds; changes take effect without a power cycle.
 - At boot, blink the status LED to show the zone (e.g. long blinks = tens, short = ones).
 
@@ -64,7 +65,7 @@ Fixed-length packet, no library header. Must stay ≤ 64 bytes.
 | 0 | Magic | `0x50` |
 | 1 | Version | `3` |
 | 2 | Sequence | Per bank. Increments every packet of that bank; pucks drop duplicates / out-of-order |
-| 3 | Command + bank | Low nibble: command (0 = show, 1 = ping, 2 = maintenance). High nibble: bank (0–1) |
+| 3 | Command + bank | Low nibble: command (0 = show, 1 = ping, 2 = maintenance, 3 = reply: puck → bridge, below). High nibble: bank (0–1; 0xF on replies) |
 | 4–43 | Zone data | 8 zones × 5 bytes (Dimmer, R, G, B, Strobe), a straight copy of offsets 1–5 of each zone's footprint. Zone slot = (zone − 1) mod 8 |
 | 44–51 | Strobe phase | 8 zones × 1 byte: the bridge's strobe phase for that zone when the packet was sent, 0–255 = 0–1 cycle |
 
@@ -74,7 +75,35 @@ Fixed-length packet, no library header. Must stay ≤ 64 bytes.
 
 ## Puck → bridge telemetry (on ping)
 
-Proposed: magic, version, zone, battery mV (2 bytes), chemistry flag, RSSI of last frame, firmware version. Send after a random backoff (0–500 ms) to avoid collisions across 200 pucks.
+**First round trip working (2026-12-15)**, `tft_bridge` + `zone_puck`, constants in `PuckProtocol.h`:
+
+- **Ping:** once a second the bridge sends one of its show frames with command 1 (ping) instead of 0. It still carries that bank's zone data, so pucks on the new firmware use it as show data too (pucks on older firmware skip that one update). The bridge then listens until 2 ms before its next send slot (~17 ms), so show timing doesn't change.
+- **Reply:** a puck that answers sends one reply right away (~6 ms on air, received by the bridge ~6.4 ms after the ping ends). Same radio settings and fixed 52-byte length as a show frame. Its bank nibble is 0xF, so show pucks never take it for show data; pucks on the new firmware count other pucks' replies separately.
+- **Who answers, for now:** only NON-DMX pucks (zone switch position C), from a ping in either bank. One puck, so no collisions yet. For 200 pucks: replies need slots or a random backoff, and pings addressed to one puck or one zone (below).
+
+Reply layout (multi-byte values little-endian; unused bytes 0):
+
+| Byte(s) | Field | Notes |
+| --- | --- | --- |
+| 0 | Magic | `0x50` |
+| 1 | Version | `3` (same as show frames) |
+| 2 | Sequence | The ping's sequence number, echoed |
+| 3 | Command + bank | `0xF3`: command 3 (reply), bank nibble 0xF |
+| 4–11 | Unique ID | RP2040 flash unique ID, 8 bytes. Same as the board's USB serial number (`DF63344893605034` = carrier1) |
+| 12 | Zone | 1–16 |
+| 13 | Switch code | Raw zone switch code 0–F; 0xFF = no switch (zone from the build) |
+| 14 | Flags | Bit 0: NON-DMX mode. Bit 1: battery reading valid |
+| 15–16 | Battery | mV, from the A0 divider (`BATT=1` builds) |
+| 17 | Ping RSSI | int8, dBm: the ping as the puck heard it |
+| 18–21 | Uptime | Seconds since boot |
+| 22–25 | Frames good | Show frames received in the puck's own bank since boot |
+| 26–29 | Frames lost | Show frames lost in the puck's own bank since boot |
+| 30 | Telemetry version | `1` |
+| 31–51 | Reserved | 0 |
+
+First result (2026-12-15, carrier1 on the bench next to the bridge, at 13 dBm both ways): every ping answered once the puck was up; ping heard at about −30 dBm, reply at about −26 dBm; the bridge kept 40 fps with no late sends.
+
+Still to add: chemistry flag (NiMH / alkaline) and firmware version; slotted or backed-off replies for many pucks; replies on the bridge screen.
 
 Future (noted 2026-12-07): add the puck's unique ID (the RP2040 flash's 64-bit ID) to telemetry, plus bridge → puck commands addressed to one ID or to a zone (identify/blink, set standalone mode, report battery). This would be used by the planned bridge screen and menu (`hardware.md`, Bridge). Not designed yet.
 

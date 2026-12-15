@@ -41,6 +41,9 @@
 
 #include <stdarg.h>
 #include <PuckProtocol.h>
+#ifdef ARDUINO_ARCH_RP2040
+#include <pico/unique_id.h>
+#endif
 #include <Adafruit_NeoPixel.h>
 #if defined(ARDUINO_ARCH_RP2040) && !defined(USE_TINYUSB)
 #include <tusb.h>
@@ -127,6 +130,12 @@ static_assert(PUCK_ZONE >= 1 && PUCK_ZONE <= 16, "PUCK_ZONE must be 1..16");
 #endif
 uint8_t ZONE = PUCK_ZONE;
 uint8_t ZONE_CODE = 0xFF;          // raw switch code, 0xFF = no switch (build setting)
+// Zone switch position C (code 0xC, would be zone 13) is reserved: NON-DMX mode (2026-12-15). The puck
+// blinks 13 times in BLUE at boot (not red) to show it isn't a DMX zone, then stays dark and ignores show
+// frames; the radio keeps receiving (stats logged). For bridge <-> puck protocol work: later the bridge
+// sends standalone modes/colors/speeds to it. D, E, F may become similar positions (presets) later.
+constexpr uint8_t NONDMX_CODE = 0xC;
+bool nonDmx = false;
 
 void readZone() {
 #ifdef PUCK_ZONE_SWITCH
@@ -136,6 +145,7 @@ void readZone() {
   for (int i = 0; i < 4; i++) if (digitalRead(ZONE_PINS[i]) == LOW) code |= 1 << i;
   ZONE_CODE = code;
   ZONE = code + 1;
+  nonDmx = code == NONDMX_CODE;
 #endif
 }
 // Hard power cap: max total channel cost (capCost below; red at 255 costs 255). On the 3W NeoPixel
@@ -333,6 +343,8 @@ uint8_t lastSeq = 0;
 uint32_t lastFrameMs = 0;
 
 // --- Stats ---
+uint8_t uid[8] = {0};                     // RP2040 flash unique ID (ping replies)
+uint32_t totPings = 0, totReplies = 0;     // pings answered; other pucks' replies heard
 uint32_t totGood = 0, totLost = 0, totCrc = 0, totBad = 0, totOther = 0;
 uint32_t winGood = 0, winLost = 0, lastFps = 0;
 float rssiSum = 0, rssiMin = 0;
@@ -373,6 +385,7 @@ void setStatus(bool on, uint8_t r, uint8_t g, uint8_t b) {
 
 void setup() {
   readZone();
+  readUid();
   MY_BANK = puck::bankOf(ZONE);
   pixel.begin();
   pixel.setBrightness(255);  // brightness handled explicitly below
@@ -414,6 +427,9 @@ void setup() {
 #else
   logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
 #endif
+  logf("[puck] unique ID %02X%02X%02X%02X%02X%02X%02X%02X\n", uid[0], uid[1], uid[2], uid[3], uid[4], uid[5], uid[6], uid[7]);
+  if (nonDmx) logf("[puck] switch position %X = NON-DMX mode: 13 blue blinks, then dark; show frames are received "
+                  "and counted but ignored\n", NONDMX_CODE);
   logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
                 ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
                 s == RADIOLIB_ERR_NONE ? "OK" : "FAIL", s);
@@ -467,11 +483,12 @@ void writeShow(uint8_t r, uint8_t g, uint8_t b) {
   r0 = r; g0 = g; b0 = b; lastSend = t;
 }
 
-// level 0..1 of the boot red.
+// level 0..1 of the boot red (blue in NON-DMX mode).
 void showBoot(float level) {
   uint8_t v = (uint8_t)(level * BOOT_LEVEL + 0.5f);
   if (level > 0 && v == 0) v = 1;
-  writeShow(v, 0, 0);
+  if (nonDmx) writeShow(0, 0, v);
+  else        writeShow(v, 0, 0);
 }
 
 // True while the boot indication owns the show light: the zone code (once, from the first call),
@@ -489,9 +506,43 @@ bool renderBoot(uint32_t nowMs) {
 #ifdef PUCK_HOLD_R
   return false;                                            // rundown test: no wait for the radio
 #endif
-  if (haveFrame) return false;
+  if (haveFrame && !nonDmx) return false;                  // NON-DMX: show frames never drive the LED
   showBoot(0.0f);                                          // dark: pucks may be on before the bridge
   return true;
+}
+
+// ---- Reply to a ping (first round trip, 2026-12-15; PuckProtocol.h / docs/protocol.md) ----
+
+void readUid() {
+#ifdef ARDUINO_ARCH_RP2040
+  pico_unique_board_id_t id;
+  pico_get_unique_board_id(&id);
+  memcpy(uid, id.id, 8);
+#endif
+}
+
+void sendReply(uint8_t seq, float rssi) {
+  static uint8_t r[puck::FRAME_LEN];
+  puck::beginReply(r, seq);
+  memcpy(r + puck::OFF_R_UID, uid, 8);
+  r[puck::OFF_R_ZONE] = ZONE;
+  r[puck::OFF_R_CODE] = ZONE_CODE;
+  uint8_t flags = nonDmx ? puck::RFLAG_NONDMX : 0;
+#ifdef PUCK_BATT_SENSE
+  if (a0V > 1.0f) { flags |= puck::RFLAG_BATT; puck::putU16(r + puck::OFF_R_BATT_MV, (uint16_t)(a0V * 1000.0f + 0.5f)); }
+#endif
+  r[puck::OFF_R_FLAGS] = flags;
+  r[puck::OFF_R_PING_RSSI] = (uint8_t)(int8_t)constrain(lroundf(rssi), -128, 127);
+  puck::putU32(r + puck::OFF_R_UPTIME_S, millis() / 1000);
+  puck::putU32(r + puck::OFF_R_GOOD, totGood);
+  puck::putU32(r + puck::OFF_R_LOST, totLost);
+  uint32_t t0 = micros();
+  int16_t s = radio.transmit(r, puck::FRAME_LEN);   // ~5 ms; DIO0 fires "packet sent" on the way
+  rxFlag = false;                                    // ...which isn't a received packet
+  radio.startReceive();
+  totPings++;
+  logf("[puck] ping seq %u (RSSI %.0f dBm): reply %s in %lu us\n", seq, rssi,
+       s == RADIOLIB_ERR_NONE ? "sent" : "TX FAILED", micros() - t0);
 }
 
 void handlePacket() {
@@ -500,7 +551,10 @@ void handlePacket() {
   radio.startReceive();
 
   if (s == RADIOLIB_ERR_CRC_MISMATCH) { totCrc++; return; }
+  if (s == RADIOLIB_ERR_NONE && puck::isReply(frame)) { totReplies++; return; }   // another puck's reply
   if (s != RADIOLIB_ERR_NONE || !puck::frameValid(frame)) { totBad++; return; }
+  // Ping (any bank): NON-DMX pucks answer right away (the bridge listens until its next send slot).
+  if (puck::frameCmd(frame) == puck::CMD_PING && nonDmx) sendReply(frame[puck::OFF_SEQ], rssi);
   if (puck::frameBank(frame) != MY_BANK) { totOther++; return; }   // other bank: not for us
 
   uint32_t now = millis();
@@ -534,7 +588,8 @@ void handlePacket() {
     if (sinceLast > longestGapMs) longestGapMs = sinceLast;
     if (sinceLast > OUTAGE_MS) { outages++; outageMs += sinceLast; }
   }
-  if (puck::frameCmd(frame) == puck::CMD_SHOW) {
+  uint8_t cmd = puck::frameCmd(frame);
+  if (cmd == puck::CMD_SHOW || cmd == puck::CMD_PING) {   // a ping carries the bank's show data too
     const uint8_t* z = puck::zoneData(frame, ZONE);
     memcpy(rawIn, z, puck::ZONE_BYTES);
     // New smoothing segment: glide from where we are now to the new values over one frame interval.
@@ -708,8 +763,8 @@ void loop() {
     lastFps = winGood;
     if (haveFrame && winGood < GOOD_FPS) degradedSecs++;
     if (winGood) {
-      logf("[puck] %lu fps lost=%lu RSSI avg/min=%.0f/%.0f | in D=%u RGB=%u,%u,%u S=%u | out %u,%u,%u | total good=%lu lost=%lu (%.2f%%) crc=%lu bad=%lu\n",
-                    winGood, winLost, rssiSum / winGood, rssiMin,
+      logf("[puck] %lu fps lost=%lu RSSI avg/min=%.0f/%.0f | %sin D=%u RGB=%u,%u,%u S=%u | out %u,%u,%u | total good=%lu lost=%lu (%.2f%%) crc=%lu bad=%lu\n",
+                    winGood, winLost, rssiSum / winGood, rssiMin, nonDmx ? "NON-DMX, ignored: " : "",
                     rawIn[0], rawIn[1], rawIn[2], rawIn[3], rawIn[4], outR, outG, outB,
                     totGood, totLost, 100.0f * totLost / (totGood + totLost), totCrc, totBad);
     } else {

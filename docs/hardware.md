@@ -496,6 +496,7 @@ USB (Xiao) ──► Xiao 5V pad (Xiao's own diode: USB can't back-feed 5V_LED; 
 - **Selecting a mode:** a button next to SW2. For example, a short press steps through the modes, a long press returns to DMX, and the choice is saved in flash so it survives power-off. A button also helps OTA arming (see the OTA section below) and pre-show checks (e.g. show the battery level).
 - **No free pin today:** all 11 Xiao pads are used. Options: (a) read the Xiao's own BOOT button in firmware (`BOOTSEL` in the Philhower core); this needs no pin, but the button is on the module and may be hard to reach in an enclosure. (b) Free a pin by polling the RFM69's IRQ flags over SPI instead of wiring G0 (RF_IRQ), then use D2 for the button. (c) Use a bigger module with more pins.
 - **Tie-in:** what a puck does when powered on with no bridge (on the list for 2026-12-07). A standalone mode could be what it falls back to.
+- **Started 2026-12-15:** zone switch position C is reserved as NON-DMX mode on the Pro - carrier (QT Py), see `protocol.md` (zone switch). For now it only blinks 13 times in blue and ignores DMX; modes, colors and speeds will come from the bridge first, an on-puck control later.
 
 ### RFM69 breakout (#3070)
 

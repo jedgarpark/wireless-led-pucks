@@ -129,6 +129,45 @@ inline void buildFrame(uint8_t* frame, const uint8_t* dmx, uint16_t startAddr,
   }
 }
 
+// ---- Puck -> bridge reply (first round trip, 2026-12-15; docs/protocol.md "Puck -> bridge telemetry") ----
+// The bridge sends CMD_PING in place of a show frame (it still carries the bank's zone data, so pucks treat it
+// as show data too) and listens until its next send slot. A puck that answers sends one reply right away,
+// same length and radio settings as a show frame (fixed-length mode). The bank nibble is 0xF, so frameValid()
+// rejects it: show pucks never take it for show data. For now only NON-DMX pucks (zone switch position C) answer.
+constexpr uint8_t CMD_REPLY      = 3;
+constexpr uint8_t REPLY_BANK     = 0x0F;
+constexpr uint8_t TELEMETRY_VER  = 1;
+enum : uint8_t {
+  OFF_R_UID = 4,          // 8 bytes: RP2040 flash unique ID
+  OFF_R_ZONE = 12,        // 1..16
+  OFF_R_CODE = 13,        // raw zone switch code, 0xFF = no switch
+  OFF_R_FLAGS = 14,       // bit 0 NON-DMX mode, bit 1 battery reading valid
+  OFF_R_BATT_MV = 15,     // uint16 LE
+  OFF_R_PING_RSSI = 17,   // int8 dBm: the ping as the puck heard it
+  OFF_R_UPTIME_S = 18,    // uint32 LE
+  OFF_R_GOOD = 22,        // uint32 LE: show frames received (own bank)
+  OFF_R_LOST = 26,        // uint32 LE: show frames lost (own bank)
+  OFF_R_TELEM_VER = 30,   // TELEMETRY_VER
+};
+enum : uint8_t { RFLAG_NONDMX = 1, RFLAG_BATT = 2 };
+
+inline bool isReply(const uint8_t* f) {
+  return f[OFF_MAGIC] == MAGIC && f[OFF_VERSION] == VERSION && (f[OFF_CMD_BANK] >> 4) == REPLY_BANK
+         && (f[OFF_CMD_BANK] & 0x0F) == CMD_REPLY;
+}
+inline void putU16(uint8_t* p, uint16_t v) { p[0] = v; p[1] = v >> 8; }
+inline void putU32(uint8_t* p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = v >> (8 * i); }
+inline uint16_t getU16(const uint8_t* p) { return p[0] | (uint16_t)p[1] << 8; }
+inline uint32_t getU32(const uint8_t* p) { uint32_t v = 0; for (int i = 3; i >= 0; i--) v = v << 8 | p[i]; return v; }
+
+// Header of a reply; the caller fills the OFF_R_* fields. seq = the ping's sequence number, echoed.
+inline void beginReply(uint8_t* f, uint8_t seq) {
+  memset(f, 0, FRAME_LEN);
+  f[OFF_MAGIC] = MAGIC; f[OFF_VERSION] = VERSION; f[OFF_SEQ] = seq;
+  f[OFF_CMD_BANK] = (uint8_t)((REPLY_BANK << 4) | CMD_REPLY);
+  f[OFF_R_TELEM_VER] = TELEMETRY_VER;
+}
+
 // Build a Module for this board using its own pin definitions.
 inline Module* makeModule() {
   return new Module(PIN_RFM_CS, PIN_RFM_DIO0, PIN_RFM_RST);

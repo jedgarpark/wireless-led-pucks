@@ -102,6 +102,15 @@ uint8_t frame[puck::FRAME_LEN];
 uint8_t seq[puck::NUM_BANKS] = {0};
 puck::StrobeClock strobeClock;
 uint32_t sent = 0, txErrors = 0;
+// ---- Ping / reply (first round trip, 2026-12-15; PuckProtocol.h, docs/protocol.md) ----
+// Once a second one show frame goes out as CMD_PING (same zone data), then the radio listens for a puck's reply
+// until just before the next send slot. Only NON-DMX pucks (zone switch position C) answer for now.
+constexpr uint32_t PING_MS = 1000;
+constexpr uint32_t LISTEN_GUARD_MS = 2;    // stop listening this long before the next send
+bool listening = false;
+uint32_t listenUntil = 0, pingEndUs = 0, pingsSent = 0, pingReplies = 0, pingMisses = 0, replyBad = 0;
+uint8_t pingSeq = 0;
+uint8_t reply[puck::FRAME_LEN];
 uint32_t lateSends = 0, maxLateMs = 0;            // since the last log line
 uint32_t lateTotal = 0;
 
@@ -401,6 +410,22 @@ void pollTouch() {                        // a tap acts on release, at the last 
   wasDown = false; samples = 0;
 }
 
+void logReply(float rssi, uint32_t dtUs) {
+  const uint8_t* r = reply;
+  const uint8_t* u = r + puck::OFF_R_UID;
+  uint8_t fl = r[puck::OFF_R_FLAGS];
+  char batt[16] = "n/a";
+  if (fl & puck::RFLAG_BATT) snprintf(batt, sizeof batt, "%.3f V", puck::getU16(r + puck::OFF_R_BATT_MV) / 1000.0f);
+  uint32_t good = puck::getU32(r + puck::OFF_R_GOOD), lost = puck::getU32(r + puck::OFF_R_LOST);
+  Serial.printf("[ping] seq %u reply%s after %lu us from %02X%02X%02X%02X%02X%02X%02X%02X: zone %u (switch %X)%s, "
+                "batt %s, ping heard at %d dBm, reply heard at %.0f dBm, up %lu s, frames %lu good %lu lost "
+                "(%lu/%lu pings answered)\n",
+                r[puck::OFF_SEQ], r[puck::OFF_SEQ] == pingSeq ? "" : " (SEQ MISMATCH)", dtUs,
+                u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7], r[puck::OFF_R_ZONE], r[puck::OFF_R_CODE],
+                (fl & puck::RFLAG_NONDMX) ? " NON-DMX" : "", batt, (int8_t)r[puck::OFF_R_PING_RSSI], rssi,
+                puck::getU32(r + puck::OFF_R_UPTIME_S), good, lost, pingReplies, pingsSent);
+}
+
 void setup() {
   pinMode(DMX_TXD_PIN, INPUT_PULLUP);
   statusPixel.begin();
@@ -484,6 +509,24 @@ void loop() {
     lateSends = maxLateMs = drawSteps = maxDrawUs = 0;
   }
 
+  // 0. Listening for a ping reply: take it as soon as it's in, or give up before the next send slot.
+  if (listening) {
+    if (digitalRead(PIN_RFM_DIO0)) {           // PayloadReady (RX mode)
+      uint32_t dtUs = micros() - pingEndUs;
+      float rssi = radio.getRSSI();
+      int16_t rs = radio.readData(reply, puck::FRAME_LEN);
+      listening = false;
+      if (rs == RADIOLIB_ERR_NONE && puck::isReply(reply)) { pingReplies++; logReply(rssi, dtUs); }
+      else { replyBad++; Serial.printf("[ping] seq %u: bad reply (%d)\n", pingSeq, rs); }
+    } else if ((int32_t)(now - listenUntil) >= 0) {
+      listening = false;
+      radio.standby();
+      pingMisses++;
+      Serial.printf("[ping] seq %u: no reply (%lu replies, %lu missed of %lu pings)\n", pingSeq, pingReplies,
+                    pingMisses, pingsSent);
+    }
+  }
+
   // 1. Send if due: this always comes first.
   if ((int32_t)(now - nextTx) >= 0) {
     uint32_t late = now - nextTx;
@@ -493,8 +536,19 @@ void loop() {
       if (late >= LATE_MS) { lateSends++; lateTotal++; }
       if (late > maxLateMs) maxLateMs = late;
       strobeClock.update(dmx, DMX_START, micros());
-      puck::buildFrame(frame, dmx, DMX_START, bank, seq[bank]++, &strobeClock);
-      if (radio.transmit(frame, puck::FRAME_LEN) == RADIOLIB_ERR_NONE) sent++; else txErrors++;
+      static uint32_t nextPing = 0;
+      bool ping = (int32_t)(now - nextPing) >= 0;
+      if (ping) nextPing = now + PING_MS;
+      uint8_t sq = seq[bank]++;
+      puck::buildFrame(frame, dmx, DMX_START, bank, sq, &strobeClock, ping ? puck::CMD_PING : puck::CMD_SHOW);
+      listening = false;
+      if (radio.transmit(frame, puck::FRAME_LEN) == RADIOLIB_ERR_NONE) sent++; else { txErrors++; ping = false; }
+      if (ping) {
+        pingsSent++; pingSeq = sq; pingEndUs = micros();
+        radio.startReceive();
+        listening = true;
+        listenUntil = nextTx - LISTEN_GUARD_MS;
+      }
       bank = (bank + 1) % puck::NUM_BANKS;
     }
     return;
