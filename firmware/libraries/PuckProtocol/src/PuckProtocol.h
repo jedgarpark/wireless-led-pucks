@@ -168,6 +168,28 @@ inline void beginReply(uint8_t* f, uint8_t seq) {
   f[OFF_R_TELEM_VER] = TELEMETRY_VER;
 }
 
+// ---- Bridge -> one puck command (2026-12-15; docs/protocol.md "Bridge -> puck commands") ----
+// Sent in place of one show frame, addressed by unique ID; bank nibble 0xF like a reply, so frameValid() rejects it.
+// The addressed puck answers with a reply (seq echoed) carrying RFLAG_ACK, plus RFLAG_REFUSED if it didn't apply
+// it (e.g. set color on a puck in a DMX zone). The bridge resends until acked (a few tries).
+constexpr uint8_t CMD_PUCK = 4;
+enum : uint8_t { OFF_C_UID = 4, OFF_C_OP = 12, OFF_C_ARG = 13 };   // UID 8 bytes, opcode, arguments
+enum : uint8_t { OP_SET_COLOR = 1 };                                // args: R, G, B
+enum : uint8_t { RFLAG_ACK = 4, RFLAG_REFUSED = 8 };
+
+inline bool isCommand(const uint8_t* f) {
+  return f[OFF_MAGIC] == MAGIC && f[OFF_VERSION] == VERSION && (f[OFF_CMD_BANK] >> 4) == REPLY_BANK
+         && (f[OFF_CMD_BANK] & 0x0F) == CMD_PUCK;
+}
+inline void buildSetColor(uint8_t* f, uint8_t seq, const uint8_t* uid, uint8_t r, uint8_t g, uint8_t b) {
+  memset(f, 0, FRAME_LEN);
+  f[OFF_MAGIC] = MAGIC; f[OFF_VERSION] = VERSION; f[OFF_SEQ] = seq;
+  f[OFF_CMD_BANK] = (uint8_t)((REPLY_BANK << 4) | CMD_PUCK);
+  memcpy(f + OFF_C_UID, uid, 8);
+  f[OFF_C_OP] = OP_SET_COLOR;
+  f[OFF_C_ARG] = r; f[OFF_C_ARG + 1] = g; f[OFF_C_ARG + 2] = b;
+}
+
 // Build a Module for this board using its own pin definitions.
 inline Module* makeModule() {
   return new Module(PIN_RFM_CS, PIN_RFM_DIO0, PIN_RFM_RST);

@@ -453,3 +453,22 @@ Setup: carrier1 flashed `ZONE_SW=1 BATT=1 RGB=1 BUDGET=600` (default sag limit),
 - Heat, by touch with the top cap on after a few minutes: warm, not hot. Not yet a full 10–15 minute heat run.
 - Estimated runtime on held full white: ~3.5–4 h at cap 450 vs. ~2–2.5 h at 600 or no cap (2000 mAh Eneloops); real shows mix colors and dark, so much longer.
 - Still to do: 10–15 min at 600 with the case closed (feel the LED board, QT Py and cap); stall point as the pack drains and on alkaline; radio at 40 ft at the higher cap.
+
+### 2026-12-15: bridge ↔ puck two-way radio (first round trip and first command)
+
+Setup: bridge Feather on `tft_bridge`, carrier1 on `zone_puck` (`ZONE_SW=1 BATT=1 RGB=1 BUDGET=600`) with SW2 on position C (NON-DMX mode), on the bench next to the bridge. Details and frame layouts: `protocol.md`.
+
+- **Ping and reply:** the bridge pings once a second in place of one show frame; carrier1 answered every ping once it was up (30/30 in a 30 s log on the zone 13 page), the reply arriving ~6.4 ms after the ping. Ping heard at about −30 dBm, reply at about −26 dBm. The bridge kept 40 fps with no late sends; drawing the puck lines took at most 7.0 ms per step.
+- **Zone page:** shows the pucks heard in that zone (ID, NON-DMX, battery, RSSI both ways, uptime, seconds since heard; red LOST after 5 s). Checked by eye: correct.
+- **Set color:** zone page → PUCKS → pick the puck → tap a color: the LED changed and the bar showed `OK`. Tried by hand, not logged. The OFF button's label was garbled at first (narrower than its label canvas); fixed.
+
+### 2026-12-15: Xiao breadboard puck solid red after moving the breadboard (RFM69 PLL not locking)
+
+Symptom: after the breadboard was unplugged and moved, the Xiao puck (RFM69 breakout + small NeoPixel) showed **solid red** (no frames) with the bridge green and sending. Its log: radio start OK, re-initialized every 10 s, `total good=0 lost=0 crc=0 bad=0`. G0, antenna and wires looked fine.
+
+Diagnostic build (`IRQPOLL=1 tools/flash.sh ...`, added for this: reads the radio's registers directly over SPI once a second):
+- Live RSSI pinned at **−128 dBm** (the register's minimum; a working receiver shows a moving noise floor near −100 dBm).
+- `OpMode 0x08 (FS)`, `ModeReady 0`, `PllLock 0`, `RxReady 0`: the radio was stuck on its way into receive, with the PLL never locking. Chip version 0x24 and the 915 MHz setting read back correctly, so SPI was fine.
+- **Fix:** moved the RFM69 breakout down one breadboard row. Right after: `OpMode 0x10 (RX)`, `PllLock 1`, RSSI floor −98 dBm, 20 fps, 0 lost at about −71 dBm.
+
+Lesson: a breadboard contact good enough for SPI can still be too poor for the radio's PLL and receiver (~16 mA), and the firmware can't tell: start "OK", no magenta, just silence. On a solid-red puck with the bridge sending, reseat the radio's VIN/GND (or the whole breakout) before suspecting G0 or the antenna, or run the `IRQPOLL=1` build: −128 dBm with `PllLock 0` points at power. The Xiao is back on its normal build (`ZONE_SW=1`), now the current firmware (answers pings and commands like carrier1).

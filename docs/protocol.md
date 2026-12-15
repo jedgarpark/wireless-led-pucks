@@ -65,7 +65,7 @@ Fixed-length packet, no library header. Must stay ≤ 64 bytes.
 | 0 | Magic | `0x50` |
 | 1 | Version | `3` |
 | 2 | Sequence | Per bank. Increments every packet of that bank; pucks drop duplicates / out-of-order |
-| 3 | Command + bank | Low nibble: command (0 = show, 1 = ping, 2 = maintenance, 3 = reply: puck → bridge, below). High nibble: bank (0–1; 0xF on replies) |
+| 3 | Command + bank | Low nibble: command (0 = show, 1 = ping, 2 = maintenance, 3 = reply: puck → bridge, 4 = command to one puck; both below). High nibble: bank (0–1; 0xF on replies and commands) |
 | 4–43 | Zone data | 8 zones × 5 bytes (Dimmer, R, G, B, Strobe), a straight copy of offsets 1–5 of each zone's footprint. Zone slot = (zone − 1) mod 8 |
 | 44–51 | Strobe phase | 8 zones × 1 byte: the bridge's strobe phase for that zone when the packet was sent, 0–255 = 0–1 cycle |
 
@@ -92,7 +92,7 @@ Reply layout (multi-byte values little-endian; unused bytes 0):
 | 4–11 | Unique ID | RP2040 flash unique ID, 8 bytes. Same as the board's USB serial number (`DF63344893605034` = carrier1) |
 | 12 | Zone | 1–16 |
 | 13 | Switch code | Raw zone switch code 0–F; 0xFF = no switch (zone from the build) |
-| 14 | Flags | Bit 0: NON-DMX mode. Bit 1: battery reading valid |
+| 14 | Flags | Bit 0: NON-DMX mode. Bit 1: battery reading valid. Bit 2: ack of a command (seq = the command's). Bit 3: command refused |
 | 15–16 | Battery | mV, from the A0 divider (`BATT=1` builds) |
 | 17 | Ping RSSI | int8, dBm: the ping as the puck heard it |
 | 18–21 | Uptime | Seconds since boot |
@@ -103,9 +103,32 @@ Reply layout (multi-byte values little-endian; unused bytes 0):
 
 First result (2026-12-15, carrier1 on the bench next to the bridge, at 13 dBm both ways): every ping answered once the puck was up; ping heard at about −30 dBm, reply at about −26 dBm; the bridge kept 40 fps with no late sends.
 
-Still to add: chemistry flag (NiMH / alkaline) and firmware version; slotted or backed-off replies for many pucks; replies on the bridge screen.
+**On the bridge screen (2026-12-15):** `tft_bridge` keeps a table of pucks heard (by unique ID, up to 16) and shows the pucks of the open zone on its zone page: count, ID, NON-DMX flag, battery; RSSI both ways, uptime, seconds since heard (red LOST after 5 s). 30 s on the zone 13 page: 30/30 pings answered, 40 fps, no late sends, longest draw step 7.0 ms.
 
-Future (noted 2026-12-07): add the puck's unique ID (the RP2040 flash's 64-bit ID) to telemetry, plus bridge → puck commands addressed to one ID or to a zone (identify/blink, set standalone mode, report battery). This would be used by the planned bridge screen and menu (`hardware.md`, Bridge). Not designed yet.
+Still to add: chemistry flag (NiMH / alkaline) and firmware version; slotted or backed-off replies for many pucks.
+
+## Bridge → puck commands
+
+**First command working (2026-12-15): set color**, addressed to one puck by unique ID. On the bridge: zone page → **PUCKS >** → tap a puck → tap a color swatch (red, orange, yellow, green, cyan, blue, magenta, white) or **OFF**. The message in the bottom bar shows `OK n ms`, `REFUSED: DMX zone` or `no answer`.
+
+- **Sending:** a command takes the place of one show frame (that slot's bank isn't advanced, so the bank goes out in the next slot). The bridge then listens for the ack until 2 ms before its next send slot, and resends in the following slots until acked, up to 5 tries.
+- **Ack:** the addressed puck answers with a normal reply (layout above) with the command's sequence number echoed and flag bit 2 (ack) set; bit 3 (refused) if it didn't apply it. A resend of a command already applied is applied again and acked again (harmless for set color).
+- **Who applies it:** set color only acts on a puck in NON-DMX mode (zone switch position C): after its 13 blue boot blinks it shows the color, under the same power cap and sag limit as show output, until another color comes or it's switched off (not saved). A puck in a DMX zone acks with "refused". Other pucks ignore commands not addressed to them.
+
+| Byte(s) | Field | Notes |
+| --- | --- | --- |
+| 0 | Magic | `0x50` |
+| 1 | Version | `3` |
+| 2 | Sequence | The bridge's command counter (its own, not a bank's); echoed in the ack |
+| 3 | Command + bank | `0xF4`: command 4, bank nibble 0xF (so `frameValid()` rejects it: never show data) |
+| 4–11 | Target ID | The puck's unique ID (from its replies) |
+| 12 | Opcode | 1 = set color |
+| 13–15 | Arguments | Set color: R, G, B (0–255; 0,0,0 = off) |
+| 16–51 | Reserved | 0 |
+
+First result (2026-12-15, carrier1 near the bridge): colors and OFF sent from the pucks page changed the LED and showed `OK` (tried by hand; tries and ack times not logged).
+
+Next: identify (blink), commands addressed to a whole zone, standalone modes and speeds, and saving a puck's standalone color across power-off.
 
 ## Firmware updates over the air (planned)
 

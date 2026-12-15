@@ -326,7 +326,27 @@ Adafruit_NeoPixel statusPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 #endif
 RF69 radio = puck::makeModule();
 volatile bool rxFlag = false;
-void onRx() { rxFlag = true; }
+volatile uint32_t irqCount = 0;    // DIO0 interrupts seen (diagnostic)
+void onRx() { rxFlag = true; irqCount++; }
+// IRQPOLL=1 (-DPUCK_IRQ_POLL): radio diagnostic for "solid red, nothing received". Every ~1 ms, read the radio's
+// PayloadReady flag over SPI (so packets are caught even if the G0/DIO0 wire is broken) and sample the live RSSI.
+// Once a second: DIO0 pin level, interrupts vs. packets found by polling, and the RSSI peak/floor. The bridge sends
+// 40 frames/s, so a peak well above the floor (e.g. -40..-90 dBm vs ~-100) means RF is arriving.
+#ifdef PUCK_IRQ_POLL
+uint32_t polledPkts = 0;
+float rssiPeak = -200, rssiFloor = 0;
+#include <SPI.h>
+// Read one RFM69 register directly (RadioLib keeps its register access protected). Same bus and CS as RadioLib.
+uint8_t rfmReadReg(uint8_t reg) {
+  SPI.beginTransaction(SPISettings(2000000, MSBFIRST, SPI_MODE0));
+  digitalWrite(PIN_RFM_CS, LOW);
+  SPI.transfer(reg & 0x7F);
+  uint8_t v = SPI.transfer(0);
+  digitalWrite(PIN_RFM_CS, HIGH);
+  SPI.endTransaction();
+  return v;
+}
+#endif
 
 uint8_t frame[puck::FRAME_LEN];
 
@@ -345,6 +365,8 @@ uint32_t lastFrameMs = 0;
 // --- Stats ---
 uint8_t uid[8] = {0};                     // RP2040 flash unique ID (ping replies)
 uint32_t totPings = 0, totReplies = 0;     // pings answered; other pucks' replies heard
+bool stdSet = false;                 // NON-DMX: a color from the bridge is showing
+uint8_t stdRGB[3] = {0, 0, 0};
 uint32_t totGood = 0, totLost = 0, totCrc = 0, totBad = 0, totOther = 0;
 uint32_t winGood = 0, winLost = 0, lastFps = 0;
 float rssiSum = 0, rssiMin = 0;
@@ -491,6 +513,18 @@ void showBoot(float level) {
   else        writeShow(v, 0, 0);
 }
 
+// NON-DMX: the bridge's color, under the power cap (and the sag ceiling when lower), like show output.
+void showStandalone() {
+  float limit = POWER_BUDGET;
+#ifdef PUCK_SAG_LIMIT
+  if (sagBudget < limit) limit = sagBudget;
+#endif
+  float r = stdRGB[0], g = stdRGB[1], b = stdRGB[2];
+  if (capCost(r, g, b) > limit) { float k = capScale(r, g, b, limit); r *= k; g *= k; b *= k; }
+  outR = (uint8_t)(r + 0.5f); outG = (uint8_t)(g + 0.5f); outB = (uint8_t)(b + 0.5f);
+  writeShow(outR, outG, outB);
+}
+
 // True while the boot indication owns the show light: the zone code (once, from the first call),
 // then dark until the first packet arrives.
 bool renderBoot(uint32_t nowMs) {
@@ -507,6 +541,7 @@ bool renderBoot(uint32_t nowMs) {
   return false;                                            // rundown test: no wait for the radio
 #endif
   if (haveFrame && !nonDmx) return false;                  // NON-DMX: show frames never drive the LED
+  if (nonDmx && stdSet) { showStandalone(); return true; }  // NON-DMX: the color the bridge sent
   showBoot(0.0f);                                          // dark: pucks may be on before the bridge
   return true;
 }
@@ -521,13 +556,13 @@ void readUid() {
 #endif
 }
 
-void sendReply(uint8_t seq, float rssi) {
+void sendReply(uint8_t seq, float rssi, uint8_t extraFlags = 0) {
   static uint8_t r[puck::FRAME_LEN];
   puck::beginReply(r, seq);
   memcpy(r + puck::OFF_R_UID, uid, 8);
   r[puck::OFF_R_ZONE] = ZONE;
   r[puck::OFF_R_CODE] = ZONE_CODE;
-  uint8_t flags = nonDmx ? puck::RFLAG_NONDMX : 0;
+  uint8_t flags = (nonDmx ? puck::RFLAG_NONDMX : 0) | extraFlags;
 #ifdef PUCK_BATT_SENSE
   if (a0V > 1.0f) { flags |= puck::RFLAG_BATT; puck::putU16(r + puck::OFF_R_BATT_MV, (uint16_t)(a0V * 1000.0f + 0.5f)); }
 #endif
@@ -541,8 +576,28 @@ void sendReply(uint8_t seq, float rssi) {
   rxFlag = false;                                    // ...which isn't a received packet
   radio.startReceive();
   totPings++;
-  logf("[puck] ping seq %u (RSSI %.0f dBm): reply %s in %lu us\n", seq, rssi,
+  logf("[puck] %s seq %u (RSSI %.0f dBm): reply %s in %lu us\n", extraFlags ? "command" : "ping", seq, rssi,
        s == RADIOLIB_ERR_NONE ? "sent" : "TX FAILED", micros() - t0);
+}
+
+// ---- Bridge -> puck commands (PuckProtocol.h). Only the addressed puck answers. ----
+uint8_t lastCmdSeq = 0; bool haveCmdSeq = false;
+
+void handleCommand(float rssi) {
+  if (memcmp(frame + puck::OFF_C_UID, uid, 8) != 0) return;          // for another puck
+  uint8_t seq = frame[puck::OFF_SEQ], op = frame[puck::OFF_C_OP];
+  const uint8_t* a = frame + puck::OFF_C_ARG;
+  bool repeat = haveCmdSeq && seq == lastCmdSeq;                     // bridge resent: our ack was lost
+  haveCmdSeq = true; lastCmdSeq = seq;
+  uint8_t fl = puck::RFLAG_ACK;
+  if (op == puck::OP_SET_COLOR && nonDmx) {
+    stdRGB[0] = a[0]; stdRGB[1] = a[1]; stdRGB[2] = a[2]; stdSet = true;
+  } else {
+    fl |= puck::RFLAG_REFUSED;                                       // DMX zone, or an unknown opcode
+  }
+  sendReply(seq, rssi, fl);
+  logf("[puck] command seq %u op %u (%u,%u,%u)%s: %s\n", seq, op, a[0], a[1], a[2], repeat ? " (resent)" : "",
+       (fl & puck::RFLAG_REFUSED) ? (nonDmx ? "unknown opcode, refused" : "refused: DMX zone, not NON-DMX") : "color set");
 }
 
 void handlePacket() {
@@ -552,6 +607,7 @@ void handlePacket() {
 
   if (s == RADIOLIB_ERR_CRC_MISMATCH) { totCrc++; return; }
   if (s == RADIOLIB_ERR_NONE && puck::isReply(frame)) { totReplies++; return; }   // another puck's reply
+  if (s == RADIOLIB_ERR_NONE && puck::isCommand(frame)) { handleCommand(rssi); return; }
   if (s != RADIOLIB_ERR_NONE || !puck::frameValid(frame)) { totBad++; return; }
   // Ping (any bank): NON-DMX pucks answer right away (the bridge listens until its next send slot).
   if (puck::frameCmd(frame) == puck::CMD_PING && nonDmx) sendReply(frame[puck::OFF_SEQ], rssi);
@@ -701,6 +757,18 @@ void loop() {
 #ifdef ARDUINO_ARCH_RP2040
   rp2040.wdt_reset();
 #endif
+#ifdef PUCK_IRQ_POLL
+  static uint32_t lastPollUs = 0;
+  if (micros() - lastPollUs >= 1000) {
+    lastPollUs = micros();
+    float rs = radio.getRSSI();
+    if (rs > rssiPeak) rssiPeak = rs;
+    if (rs < rssiFloor) rssiFloor = rs;
+    if (!rxFlag && (rfmReadReg(RADIOLIB_RF69_REG_IRQ_FLAGS_2) & RADIOLIB_RF69_IRQ_PAYLOAD_READY)) {
+      polledPkts++; rxFlag = true;   // a packet the interrupt didn't report
+    }
+  }
+#endif
   if (rxFlag) { rxFlag = false; handlePacket(); }
 
   static uint32_t lastRenderUs = micros();
@@ -771,6 +839,20 @@ void loop() {
       logf("[puck] NO FRAMES for bank %u | total good=%lu lost=%lu crc=%lu bad=%lu other-bank=%lu\n",
                     MY_BANK, totGood, totLost, totCrc, totBad, totOther);
     }
+#ifdef PUCK_IRQ_POLL
+    logf("[diag] DIO0 pin now %d | interrupts %lu, packets found only by polling %lu | live RSSI peak %.0f dBm, floor %.0f dBm\n",
+         digitalRead(PIN_RFM_DIO0), (uint32_t)irqCount, polledPkts, rssiPeak, rssiFloor);
+    rssiPeak = -200; rssiFloor = 0;
+    {
+      uint8_t op = rfmReadReg(0x01), f1 = rfmReadReg(0x27), f2 = rfmReadReg(0x28);
+      static const char* const MODES[8] = {"SLEEP", "STDBY", "FS", "TX", "RX", "?5", "?6", "?7"};
+      logf("[diag] OpMode 0x%02X (%s) | IrqFlags1 0x%02X: ModeReady %d RxReady %d TxReady %d PllLock %d Rssi %d Timeout %d "
+           "SyncMatch %d | IrqFlags2 0x%02X | version 0x%02X, RegFrf %02X%02X%02X, RegLna 0x%02X, RegRxBw 0x%02X\n",
+           op, MODES[(op >> 2) & 7], f1, (f1 >> 7) & 1, (f1 >> 6) & 1, (f1 >> 5) & 1, (f1 >> 4) & 1, (f1 >> 3) & 1,
+           (f1 >> 2) & 1, f1 & 1, f2, rfmReadReg(0x10), rfmReadReg(0x07), rfmReadReg(0x08), rfmReadReg(0x09),
+           rfmReadReg(0x18), rfmReadReg(0x19));
+    }
+#endif
     logf("[puck]   session: up %lus, weakest RSSI %.0f dBm, longest gap %lu ms, dropouts(>%lu ms)=%lu totaling %lu ms, seconds <%lu fps=%lu, bridge silent %lu times totaling %lu ms, radio re-inits %lu\n",
                   now / 1000, sessRssiMin, longestGapMs, OUTAGE_MS, outages, outageMs, GOOD_FPS, degradedSecs,
                   silences, silentMs, radioReinits);

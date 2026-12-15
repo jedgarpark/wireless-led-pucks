@@ -17,8 +17,9 @@
 //   Grid page: 16 zone tiles (dimmer value at the top, free space, color swatch = R,G,B x dimmer, zone label).
 //     Tap a tile to select it (yellow outline); tap the selected tile again to open its zone page.
 //   Zone page: the 16 zones collapse to a strip above the bottom bar (swatch + label; tap one to switch zones).
-//     The area above is for that zone: live DMX values now; puck reports, puck checks, battery levels,
-//     per-puck LED off and guarded non-DMX controls later, once the radio is two-way. "< ZONES" goes back.
+//     The area above is for that zone: live DMX values, and (2026-12-15) the pucks that answered pings in that zone:
+//     ID, mode, battery, signal both ways, uptime, last heard. Puck checks, per-puck LED off and guarded non-DMX
+//     controls later. "< ZONES" goes back.
 // Page changes use the sliced full-screen clear (requestFullRedraw), so they never delay a send.
 // (The REDRAW SLICED / BLOCK test buttons were removed after the 2026-12-08 test: a blocking full redraw
 // stops sending ~210 ms.)
@@ -111,6 +112,29 @@ bool listening = false;
 uint32_t listenUntil = 0, pingEndUs = 0, pingsSent = 0, pingReplies = 0, pingMisses = 0, replyBad = 0;
 uint8_t pingSeq = 0;
 uint8_t reply[puck::FRAME_LEN];
+// Pucks heard from (ping replies), by unique ID. Shown on the zone page of the zone each one reports.
+struct PuckInfo {
+  uint8_t uid[8]; uint8_t zone, code, flags; uint16_t battMv; int8_t pingRssi; int16_t replyRssi;
+  uint32_t uptimeS, good, lost, heardMs;
+};
+constexpr uint8_t MAX_PUCKS = 16;
+PuckInfo pucks[MAX_PUCKS];
+uint8_t numPucks = 0;
+constexpr uint32_t PUCK_STALE_MS = 5000;   // not heard this long: shown as LOST
+// ---- Bridge -> puck command (set color), sent from the pucks page (2026-12-15) ----
+// Goes out in place of one show frame, then the bridge listens for the puck's ack until its next slot;
+// resent in the following slots until acked, up to CMD_TRIES.
+constexpr uint8_t CMD_TRIES = 5;
+struct PendingCmd { bool active; uint8_t uid[8]; uint8_t rgb[3]; uint8_t seq, tries; uint32_t startMs; } cmd = {};
+uint8_t cmdSeq = 0;
+bool listenCmd = false;                    // the current listen window is for a command ack
+uint8_t selUid[8]; bool haveSel = false;   // puck picked on the pucks page
+char cmdMsg[24] = ""; uint16_t cmdMsgColor = 0xCE59;
+// Pucks page items (bits of pkDirty), drawn one per step: title, 5 rows, 8 swatches, buttons, message.
+constexpr uint8_t PK_ROWS = 5, PK_SWATCHES = 8;
+enum : uint8_t { PK_TITLE = 0, PK_ROW0 = 1, PK_SW0 = PK_ROW0 + PK_ROWS, PK_BTNS = PK_SW0 + PK_SWATCHES, PK_MSG, PK_COUNT };
+constexpr uint32_t PK_ROWS_MASK = ((1UL << PK_ROWS) - 1) << PK_ROW0;
+uint32_t pkDirty = 0;
 uint32_t lateSends = 0, maxLateMs = 0;            // since the last log line
 uint32_t lateTotal = 0;
 
@@ -127,9 +151,10 @@ constexpr int16_t TILE_W = W / 8, TILE_H = (H - STATUS_H - BAR_H) / 2;   // 60 x
 struct Tile { uint16_t color; uint8_t dim; bool dirty; uint32_t drawnMs; };
 Tile tiles[16];
 int8_t selected = -1;
-enum Page : uint8_t { PAGE_GRID, PAGE_ZONE } page = PAGE_GRID;
+enum Page : uint8_t { PAGE_GRID, PAGE_ZONE, PAGE_PUCKS } page = PAGE_GRID;
 // Zone page items, drawn one per step like the tiles. Bits of infoDirty: INFO_TITLE.. lines, INFO_SWATCH, INFO_BAR.
-enum : uint8_t { INFO_TITLE = 0, INFO_LINE1, INFO_LINE2, INFO_LINE3, INFO_LINE4, INFO_SWATCH, INFO_BAR, INFO_COUNT };
+enum : uint8_t { INFO_TITLE = 0, INFO_LINE1, INFO_LINE2, INFO_LINE3, INFO_LINE4, INFO_LINE5, INFO_SWATCH, INFO_BAR, INFO_COUNT };
+constexpr uint8_t INFO_PUCKS = (1 << INFO_LINE4) | (1 << INFO_LINE5);   // the two puck lines
 uint8_t infoDirty = 0;
 uint32_t infoDrawnMs = 0;
 uint8_t zoneRaw[5] = {0};                         // selected zone's D, R, G, B, strobe as last drawn
@@ -145,6 +170,8 @@ GFXcanvas16 statusCanvas(STATUS_W, 16);
 GFXcanvas16 tileText(TXT_W, 16);
 constexpr int16_t INFO_X = 8, INFO_W = 340;       // zone page text column (the big swatch sits to its right)
 GFXcanvas16 infoText(INFO_W, 24);
+constexpr int16_t PUCK_W = W - 2 * INFO_X;      // puck lines run full width, below the swatch
+GFXcanvas16 puckText(PUCK_W, 16);
 constexpr int16_t BTN_TXT_W = 112;                // bottom-bar button labels
 GFXcanvas16 btnText(BTN_TXT_W, 16);
 constexpr uint16_t TEXT_COLOR = 0xCE59;   // light gray (RGB 200,200,200): pure white was a bit glaring
@@ -210,7 +237,7 @@ void drawMiniTile(uint8_t i) {
 void drawTile(uint8_t i) { if (page == PAGE_GRID) drawGridTile(i); else drawMiniTile(i); }
 
 // Zone page: one line of the zone's info (text size 2, or 3 for the title).
-constexpr int16_t INFO_Y[5] = {STATUS_H + 8, STATUS_H + 44, STATUS_H + 70, STATUS_H + 96, STATUS_H + 130};
+constexpr int16_t INFO_Y[6] = {STATUS_H + 8, STATUS_H + 44, STATUS_H + 70, STATUS_H + 96, STATUS_H + 130, STATUS_H + 150};
 void infoLine(uint8_t k, const char* text, uint8_t size = 2) {
   infoText.fillScreen(HX8357_BLACK);
   infoText.setTextColor(TEXT_COLOR);
@@ -220,7 +247,140 @@ void infoLine(uint8_t k, const char* text, uint8_t size = 2) {
   tft.drawRGBBitmap(INFO_X, INFO_Y[k], infoText.getBuffer(), INFO_W, 8 * size);
 }
 
+// Zone page, two full-width lines about the pucks in zone z (from ping replies): the most recently heard one in
+// detail, plus how many more. Line 0: count, ID, mode, battery. Line 1: signal both ways, uptime, last heard.
+void puckLine(uint8_t k, const char* text, uint16_t color = TEXT_COLOR) {
+  puckText.fillScreen(HX8357_BLACK);
+  puckText.setTextColor(color);
+  puckText.setTextSize(2);
+  puckText.setCursor(0, 0);
+  puckText.print(text);
+  tft.drawRGBBitmap(INFO_X, INFO_Y[4 + k], puckText.getBuffer(), PUCK_W, 16);
+}
+void drawPuckLine(uint8_t k, uint8_t z) {
+  const PuckInfo* p = nullptr;
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < numPucks; i++)
+    if (pucks[i].zone == z) { n++; if (!p || (int32_t)(pucks[i].heardMs - p->heardMs) > 0) p = &pucks[i]; }
+  char buf[48];
+  if (!p) { puckLine(k, k == 0 ? "Pucks: none heard (ping 1/s)" : ""); return; }
+  uint32_t ago = (millis() - p->heardMs) / 1000;
+  bool stale = millis() - p->heardMs >= PUCK_STALE_MS;
+  if (k == 0) {
+    char batt[10] = "batt ?";
+    if (p->flags & puck::RFLAG_BATT) snprintf(batt, sizeof batt, "%.2f V", p->battMv / 1000.0f);
+    const uint8_t* u = p->uid;
+    snprintf(buf, sizeof buf, "%u puck%s: %02X%02X%02X%02X%02X%02X%02X%02X %s%s", n, n == 1 ? "" : "s",
+             u[0], u[1], u[2], u[3], u[4], u[5], u[6], u[7], (p->flags & puck::RFLAG_NONDMX) ? "NON-DMX " : "", batt);
+    puckLine(0, buf);
+  } else {
+    snprintf(buf, sizeof buf, "RSSI %d/%d dBm  up %lus  %s %lus ago", p->pingRssi, p->replyRssi, p->uptimeS,
+             stale ? "LOST" : "heard", ago);
+    puckLine(1, buf, stale ? HX8357_RED : TEXT_COLOR);
+  }
+}
+
+// Store a reply in the puck table (new ID: add it; table full: replace the one heard longest ago).
+void storeReply(float rssi) {
+  const uint8_t* r = reply;
+  uint8_t i = 0;
+  while (i < numPucks && memcmp(pucks[i].uid, r + puck::OFF_R_UID, 8) != 0) i++;
+  if (i == numPucks) {
+    if (numPucks < MAX_PUCKS) numPucks++;
+    else { i = 0; for (uint8_t j = 1; j < MAX_PUCKS; j++) if ((int32_t)(pucks[j].heardMs - pucks[i].heardMs) < 0) i = j; }
+  }
+  PuckInfo& p = pucks[i];
+  uint8_t oldZone = p.zone;
+  memcpy(p.uid, r + puck::OFF_R_UID, 8);
+  p.zone = r[puck::OFF_R_ZONE]; p.code = r[puck::OFF_R_CODE]; p.flags = r[puck::OFF_R_FLAGS];
+  p.battMv = puck::getU16(r + puck::OFF_R_BATT_MV); p.pingRssi = (int8_t)r[puck::OFF_R_PING_RSSI];
+  p.replyRssi = (int16_t)lroundf(rssi); p.uptimeS = puck::getU32(r + puck::OFF_R_UPTIME_S);
+  p.good = puck::getU32(r + puck::OFF_R_GOOD); p.lost = puck::getU32(r + puck::OFF_R_LOST);
+  p.heardMs = millis();
+  if (page == PAGE_ZONE && (p.zone == selected + 1 || oldZone == selected + 1)) infoDirty |= INFO_PUCKS;
+  if (page == PAGE_PUCKS && (p.zone == selected + 1 || oldZone == selected + 1)) pkDirty |= PK_ROWS_MASK;
+}
+
 constexpr int16_t BACK_X = 4, BACK_W = 120;       // "< ZONES" button in the bottom bar (zone page)
+constexpr int16_t PUCKS_X = W - 4 - 120, PUCKS_W = 120;   // "PUCKS >" button (zone page)
+static_assert(BACK_W >= BTN_TXT_W + 4 && PUCKS_W >= BTN_TXT_W + 4, "buttons must fit the label canvas");
+
+// ---- Pucks page: the pucks heard in the open zone; tap one, then a color swatch to send it ----
+// Items (bits of pkDirty), drawn one per step: title, 5 rows, 8 swatches, buttons, message.
+constexpr int16_t PK_TITLE_Y = STATUS_H + 6, PK_ROW_Y0 = STATUS_H + 30, PK_ROW_H = 27;
+constexpr int16_t PK_SW_Y = MINI_Y0 + 4, PK_SW_H = 2 * MINI_H - 8;
+constexpr int16_t OFF_X = BACK_X + BACK_W + 8, OFF_W = 116, MSG_X = OFF_X + OFF_W + 10, MSG_W = W - MSG_X - 4;
+GFXcanvas16 msgText(MSG_W, 16);
+const uint8_t SWATCH_RGB[PK_SWATCHES][3] = {{255, 0, 0}, {255, 100, 0}, {255, 220, 0}, {0, 255, 0},
+                                            {0, 255, 255}, {0, 0, 255}, {255, 0, 255}, {255, 255, 255}};
+
+// Indices into pucks[] of the pucks reporting zone z (up to PK_ROWS), in table order.
+uint8_t zonePucks(uint8_t z, uint8_t* idx) {
+  uint8_t n = 0;
+  for (uint8_t i = 0; i < numPucks && n < PK_ROWS; i++) if (pucks[i].zone == z) idx[n++] = i;
+  return n;
+}
+void textAt(GFXcanvas16& c, int16_t x, int16_t y, int16_t w, const char* text, uint16_t color = TEXT_COLOR) {
+  c.fillScreen(HX8357_BLACK); c.setTextColor(color); c.setTextSize(2); c.setCursor(0, 0); c.print(text);
+  tft.drawRGBBitmap(x, y, c.getBuffer(), w, 16);
+}
+void drawButton(int16_t x, int16_t w, const char* label) {
+  int16_t y = H - BAR_H + 4, h = BAR_H - 8;
+  tft.drawRect(x, y, w, h, 0x8410);
+  btnText.fillScreen(HX8357_BLACK); btnText.setTextColor(TEXT_COLOR); btnText.setTextSize(2);
+  btnText.setCursor((BTN_TXT_W - 12 * (int16_t)strlen(label)) / 2, 0); btnText.print(label);
+  // The label canvas is drawn whole (a bitmap can't be cropped: rows are BTN_TXT_W wide), so buttons are >= BTN_TXT_W + 4.
+  tft.drawRGBBitmap(x + (w - BTN_TXT_W) / 2, y + (h - 16) / 2, btnText.getBuffer(), BTN_TXT_W, 16);
+}
+void drawPkItem(uint8_t k) {
+  uint8_t z = selected + 1;
+  char buf[48];
+  if (k == PK_TITLE) {
+    snprintf(buf, sizeof buf, "ZONE %u PUCKS: tap one, then a color", z);
+    textAt(puckText, INFO_X, PK_TITLE_Y, PUCK_W, buf);
+  } else if (k < PK_SW0) {
+    uint8_t r = k - PK_ROW0, idx[PK_ROWS], n = zonePucks(z, idx);
+    int16_t y = PK_ROW_Y0 + r * PK_ROW_H;
+    if (r >= n) {
+      tft.drawRect(4, y, W - 8, PK_ROW_H - 3, HX8357_BLACK);
+      textAt(puckText, INFO_X, y + 5, PUCK_W, (r == 0) ? "No pucks heard in this zone" : "");
+      return;
+    }
+    const PuckInfo& p = pucks[idx[r]];
+    bool sel = haveSel && memcmp(selUid, p.uid, 8) == 0;
+    bool stale = millis() - p.heardMs >= PUCK_STALE_MS;
+    char batt[8] = "?";
+    if (p.flags & puck::RFLAG_BATT) snprintf(batt, sizeof batt, "%.2fV", p.battMv / 1000.0f);
+    const uint8_t* u = p.uid;
+    snprintf(buf, sizeof buf, "%02X%02X%02X%02X %s %s %ddBm %s", u[4], u[5], u[6], u[7],
+             (p.flags & puck::RFLAG_NONDMX) ? "NON-DMX" : "DMX", batt, p.replyRssi,
+             stale ? "LOST" : "ok");
+    tft.drawRect(4, y, W - 8, PK_ROW_H - 3, sel ? HX8357_YELLOW : 0x4208);
+    textAt(puckText, INFO_X, y + 5, PUCK_W, buf, stale ? HX8357_RED : TEXT_COLOR);
+  } else if (k < PK_BTNS) {
+    uint8_t i = k - PK_SW0;
+    int16_t x = i * TILE_W;
+    const uint8_t* c = SWATCH_RGB[i];
+    tft.fillRect(x + 4, PK_SW_Y, TILE_W - 8, PK_SW_H, tft.color565(c[0], c[1], c[2]));
+  } else if (k == PK_BTNS) {
+    drawButton(BACK_X, BACK_W, "< ZONE");
+    drawButton(OFF_X, OFF_W, "OFF");
+  } else {
+    textAt(msgText, MSG_X, H - BAR_H + (BAR_H - 16) / 2, MSG_W, cmdMsg, cmdMsgColor);
+  }
+}
+void setMsg(const char* m, uint16_t color = TEXT_COLOR) {
+  snprintf(cmdMsg, sizeof cmdMsg, "%s", m); cmdMsgColor = color; pkDirty |= 1UL << PK_MSG;
+}
+void sendColor(uint8_t r, uint8_t g, uint8_t b) {
+  if (!haveSel) { setMsg("pick a puck first", HX8357_YELLOW); return; }
+  cmd.active = true; memcpy(cmd.uid, selUid, 8);
+  cmd.rgb[0] = r; cmd.rgb[1] = g; cmd.rgb[2] = b;
+  cmd.seq = ++cmdSeq; cmd.tries = 0; cmd.startMs = millis();
+  setMsg("sending...");
+  Serial.printf("[cmd] seq %u: set color %u,%u,%u -> %02X%02X%02X%02X%02X%02X%02X%02X\n", cmd.seq, r, g, b,
+                selUid[0], selUid[1], selUid[2], selUid[3], selUid[4], selUid[5], selUid[6], selUid[7]);
+}
 void drawInfoItem(uint8_t k) {
   uint8_t z = selected + 1;
   const uint8_t* f = &dmx[puck::dmxZoneStart(z, DMX_START) - 1];
@@ -233,7 +393,7 @@ void drawInfoItem(uint8_t k) {
                      infoLine(2, buf); break;
     case INFO_LINE3: { uint16_t c = puck::dmxZoneStart(z, DMX_START);
                        snprintf(buf, sizeof buf, "DMX ch %u-%u", c, c + puck::DMX_FOOTPRINT - 1); infoLine(3, buf); break; }
-    case INFO_LINE4: infoLine(4, "Pucks: no 2-way radio yet"); break;
+    case INFO_LINE4: case INFO_LINE5: drawPuckLine(k == INFO_LINE4 ? 0 : 1, z); break;
     case INFO_SWATCH:
       tft.fillRect(INFO_X + INFO_W + 14, STATUS_H + 12, W - (INFO_X + INFO_W + 14) - 10, 110, tiles[selected].color);
       tft.drawRect(INFO_X + INFO_W + 13, STATUS_H + 11, W - (INFO_X + INFO_W + 14) - 8, 112, 0x4208);
@@ -244,6 +404,7 @@ void drawInfoItem(uint8_t k) {
       btnText.fillScreen(HX8357_BLACK); btnText.setTextColor(TEXT_COLOR); btnText.setTextSize(2);
       btnText.setCursor((BTN_TXT_W - 12 * 7) / 2, 0); btnText.print("< ZONES");
       tft.drawRGBBitmap(BACK_X + (BACK_W - BTN_TXT_W) / 2, y + (h - 16) / 2, btnText.getBuffer(), BTN_TXT_W, 16);
+      drawButton(PUCKS_X, PUCKS_W, "PUCKS >");
       break;
     }
   }
@@ -262,6 +423,7 @@ void markAllDirty() {
   for (auto& t : tiles) { t.dirty = true; t.drawnMs = 0; }
   statusDirty = true;
   infoDirty = page == PAGE_ZONE ? (1 << INFO_COUNT) - 1 : 0;
+  pkDirty = page == PAGE_PUCKS ? (1UL << PK_COUNT) - 1 : 0;
 }
 // Full-screen redraw (page changes), cleared one band per draw step so no send is delayed.
 void requestFullRedraw() { sliceClear = 0; }
@@ -273,7 +435,7 @@ void openPage(uint8_t p) {   // uint8_t, not Page: the Arduino prototype generat
     for (uint8_t k = 0; k < 5; k++) zoneRaw[k] = f[k];
   }
   requestFullRedraw();
-  Serial.printf("[ui] %s page\n", p == PAGE_GRID ? "grid" : "zone");
+  Serial.printf("[ui] %s page\n", p == PAGE_GRID ? "grid" : p == PAGE_ZONE ? "zone" : "pucks");
 }
 
 // Draw at most one item. Returns true if it drew something.
@@ -295,6 +457,11 @@ bool drawStep() {
       if (live && !(infoDirty & ((1 << INFO_LINE1) | (1 << INFO_LINE2) | (1 << INFO_SWATCH)))) infoDrawnMs = now;
       return true;
     }
+  }
+  if (page == PAGE_PUCKS) {
+    for (uint8_t k = 0; k < PK_COUNT; k++)
+      if (pkDirty & (1UL << k)) { drawPkItem(k); pkDirty &= ~(1UL << k); return true; }
+    return false;                                 // no tiles on this page
   }
   static uint8_t next = 0;                        // round robin so every tile gets a turn
   for (uint8_t k = 0; k < 16; k++) {
@@ -324,9 +491,31 @@ void handleTouch(int16_t x, int16_t y) {
     else { selectZone(i); Serial.printf("[touch] zone %u selected\n", i + 1); }
     return;
   }
+  if (page == PAGE_PUCKS) {
+    if (y >= H - BAR_H) {
+      if (x >= BACK_X && x < BACK_X + BACK_W) { Serial.printf("[touch] back to the zone page\n"); openPage(PAGE_ZONE); }
+      else if (x >= OFF_X && x < OFF_X + OFF_W) sendColor(0, 0, 0);
+      return;
+    }
+    if (y >= PK_ROW_Y0 && y < PK_ROW_Y0 + PK_ROWS * PK_ROW_H) {
+      uint8_t r = (y - PK_ROW_Y0) / PK_ROW_H, idx[PK_ROWS], n = zonePucks(selected + 1, idx);
+      if (r >= n) return;
+      memcpy(selUid, pucks[idx[r]].uid, 8); haveSel = true;
+      pkDirty |= PK_ROWS_MASK;
+      setMsg("now tap a color");
+      Serial.printf("[touch] puck row %u picked\n", r);
+      return;
+    }
+    if (y >= PK_SW_Y && y < PK_SW_Y + PK_SW_H) {
+      uint8_t i = x / TILE_W;
+      if (i < PK_SWATCHES) sendColor(SWATCH_RGB[i][0], SWATCH_RGB[i][1], SWATCH_RGB[i][2]);
+    }
+    return;
+  }
   // Zone page
   if (y >= H - BAR_H) {
     if (x >= BACK_X && x < BACK_X + BACK_W) { Serial.printf("[touch] back to the grid\n"); openPage(PAGE_GRID); }
+    else if (x >= PUCKS_X && x < PUCKS_X + PUCKS_W) { Serial.printf("[touch] pucks page\n"); openPage(PAGE_PUCKS); }
     return;
   }
   if (y >= MINI_Y0) {                             // the strip: switch zones in place
@@ -335,7 +524,7 @@ void handleTouch(int16_t x, int16_t y) {
     selectZone(i);
     const uint8_t* f = &dmx[puck::dmxZoneStart(i + 1, DMX_START) - 1];
     for (uint8_t k = 0; k < 5; k++) zoneRaw[k] = f[k];
-    infoDirty |= (1 << INFO_TITLE) | (1 << INFO_LINE1) | (1 << INFO_LINE2) | (1 << INFO_LINE3) | (1 << INFO_SWATCH);
+    infoDirty |= (1 << INFO_TITLE) | (1 << INFO_LINE1) | (1 << INFO_LINE2) | (1 << INFO_LINE3) | (1 << INFO_SWATCH) | INFO_PUCKS;
     infoDrawnMs = 0;
     Serial.printf("[touch] zone page: zone %u\n", i + 1);
   }
@@ -506,6 +695,8 @@ void loop() {
     snprintf(statusText, sizeof statusText, "DMX %2lu fps %-4s sent %lu late %lu",
              fps, !everDmx ? "none" : dmxOk ? "ok" : "LOST", sent, lateTotal);
     statusDirty = true;
+    if (page == PAGE_ZONE) infoDirty |= INFO_PUCKS;   // "heard N s ago"
+    if (page == PAGE_PUCKS) pkDirty |= PK_ROWS_MASK;  // LOST / ok
     lateSends = maxLateMs = drawSteps = maxDrawUs = 0;
   }
 
@@ -516,14 +707,33 @@ void loop() {
       float rssi = radio.getRSSI();
       int16_t rs = radio.readData(reply, puck::FRAME_LEN);
       listening = false;
-      if (rs == RADIOLIB_ERR_NONE && puck::isReply(reply)) { pingReplies++; logReply(rssi, dtUs); }
+      bool ok = rs == RADIOLIB_ERR_NONE && puck::isReply(reply);
+      if (ok) storeReply(rssi);
+      if (listenCmd) {
+        uint8_t fl = reply[puck::OFF_R_FLAGS];
+        if (ok && reply[puck::OFF_SEQ] == cmd.seq && memcmp(reply + puck::OFF_R_UID, cmd.uid, 8) == 0
+            && (fl & puck::RFLAG_ACK)) {
+          cmd.active = false;
+          char m[24];
+          if (fl & puck::RFLAG_REFUSED) setMsg("REFUSED: DMX zone", HX8357_RED);
+          else { snprintf(m, sizeof m, "OK %lums%s", millis() - cmd.startMs, cmd.tries > 1 ? " resent" : "");
+                 setMsg(m, HX8357_GREEN); }
+          Serial.printf("[cmd] seq %u acked%s after %lu us (try %u), reply heard at %.0f dBm\n", cmd.seq,
+                        (fl & puck::RFLAG_REFUSED) ? " but REFUSED" : "", dtUs, cmd.tries, rssi);
+        } else Serial.printf("[cmd] seq %u: unexpected reply (%d)\n", cmd.seq, rs);
+      } else if (ok) { pingReplies++; logReply(rssi, dtUs); }
       else { replyBad++; Serial.printf("[ping] seq %u: bad reply (%d)\n", pingSeq, rs); }
     } else if ((int32_t)(now - listenUntil) >= 0) {
       listening = false;
       radio.standby();
+      if (listenCmd) {
+        Serial.printf("[cmd] seq %u: no ack (try %u of %u)\n", cmd.seq, cmd.tries, CMD_TRIES);
+        if (cmd.tries >= CMD_TRIES) { cmd.active = false; setMsg("no answer", HX8357_RED); }
+      } else {
       pingMisses++;
       Serial.printf("[ping] seq %u: no reply (%lu replies, %lu missed of %lu pings)\n", pingSeq, pingReplies,
                     pingMisses, pingsSent);
+      }
     }
   }
 
@@ -536,6 +746,21 @@ void loop() {
       if (late >= LATE_MS) { lateSends++; lateTotal++; }
       if (late > maxLateMs) maxLateMs = late;
       strobeClock.update(dmx, DMX_START, micros());
+      if (cmd.active) {                       // a command takes this slot (no show frame, bank not advanced)
+        puck::buildSetColor(frame, cmd.seq, cmd.uid, cmd.rgb[0], cmd.rgb[1], cmd.rgb[2]);
+        listening = false;
+        cmd.tries++;
+        if (radio.transmit(frame, puck::FRAME_LEN) == RADIOLIB_ERR_NONE) {
+          pingEndUs = micros();
+          radio.startReceive();
+          listening = true; listenCmd = true;
+          listenUntil = nextTx - LISTEN_GUARD_MS;
+        } else {
+          txErrors++;
+          if (cmd.tries >= CMD_TRIES) { cmd.active = false; setMsg("TX error", HX8357_RED); }
+        }
+        return;
+      }
       static uint32_t nextPing = 0;
       bool ping = (int32_t)(now - nextPing) >= 0;
       if (ping) nextPing = now + PING_MS;
@@ -546,7 +771,7 @@ void loop() {
       if (ping) {
         pingsSent++; pingSeq = sq; pingEndUs = micros();
         radio.startReceive();
-        listening = true;
+        listening = true; listenCmd = false;
         listenUntil = nextTx - LISTEN_GUARD_MS;
       }
       bank = (bank + 1) % puck::NUM_BANKS;
