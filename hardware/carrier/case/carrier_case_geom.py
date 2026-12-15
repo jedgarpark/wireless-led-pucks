@@ -10,7 +10,9 @@
 #             male thread at both ends; slots for SW1 and (optional) USB-C; groove inside for the antenna wire
 #   base_cap  screws onto the bottom thread, covers the AA holders
 #   top_cap   screws onto the top thread; its flange clamps the diffuser's rim against the ring's top end
-#   diffuser  disc the ring's diameter; flat, or plano-convex (flat underside, domed top) with DOME > 0
+#   diffuser  disc the ring's diameter; flat, or plano-convex (flat underside, domed top) with DOME > 0.
+#             With DIFF_HOLE > 0 it is a retaining ring instead: a sheet of diffusion filter (FILTER_T thick, cut
+#             to the ring's outside, which doubles as the cutting template) is pinched between it and the cap flange
 #
 # Coordinates (mm): origin at the board center, top view as in KiCad (X right, Y up = KiCad -Y), Z up,
 # Z = 0 at the underside of the PCB (the board sits on the tabs at Z = 0). Board facts are from
@@ -54,10 +56,12 @@ TH_AX_CLR = P("TH_AX_CLR", 0.1)      # extra axial play: the female tooth is thi
 LED_GAP = P("LED_GAP", 23.0)         # board top to the diffuser's underside (the ring's top end)
 DIFF_T = P("DIFF_T", 1.6)            # diffuser thickness (rim, and the flat disc)
 DOME = P("DOME", 0.0)                # 0 = flat disc; > 0 = domed top this much higher at the center (flat underside)
-CAP_OPENING = P("CAP_OPENING", 70.0)   # window in the top cap (diameter)
+DIFF_HOLE = P("DIFF_HOLE", 88.93)    # hole in the diffuser: 0 = solid disc; up to CAP_OPENING = filter retaining ring
+FILTER_T = P("FILTER_T", 0.05)       # diffusion filter sheet between the retaining ring and the cap flange (0 = none)
+CAP_OPENING = P("CAP_OPENING", 88.93)   # window in the top cap (diameter)
 CAP_T = P("CAP_T", 2.0)              # top cap flange thickness
 CAP_WALL = P("CAP_WALL", 2.2)        # cap skirt wall outside the thread teeth
-GRIP = P("GRIP", 36)                 # grip ribs around each cap (0 = smooth)
+GRIP = P("GRIP", 0)                 # grip ribs around each cap (0 = smooth)
 GRIP_A = P("GRIP_A", 0.5)            # rib height (half the peak-to-valley)
 OPEN_CHAMFER = P("OPEN_CHAMFER", 1.0)  # 45 deg chamfer on the window's outer edge
 BELOW = P("BELOW", 16.5)             # board underside to the base cap's floor (holders + the cells' overhang)
@@ -71,8 +75,8 @@ USB_SLOT = P("USB_SLOT", 1)          # 1 = opening for USB-C, 0 = none
 USB_W = P("USB_W", 13.0)
 USB_H = P("USB_H", 7.5)
 USB_Z = P("USB_Z", 10.5)             # USB-C center above the board top (QT Py on socket headers: measure)
-SW1_W = P("SW1_W", 9.0)              # SW1 access slot
-SW1_H = P("SW1_H", 4.0)
+SW1_W = P("SW1_W", 11.88)              # SW1 access slot
+SW1_H = P("SW1_H", 5.14)
 ANT_Z = P("ANT_Z", 4.5)              # antenna groove center above the board top
 ANT_ARC = P("ANT_ARC", 90.0)         # groove length in degrees, clockwise from the ANT pad's bearing
 ANT_W = P("ANT_W", 1.3)              # groove height (wire diameter + play)
@@ -98,10 +102,12 @@ Z_RB = -WEDGE_D - 0.5                # ring bottom end
 BOT_TH = (Z_RB + 0.5, Z_RB + 0.5 + TH_LEN)
 Z_FLOOR_TOP = -BELOW
 Z_BOT = Z_FLOOR_TOP - FLOOR
-Z_FLANGE = Z_SEAT + DIFF_T           # top cap flange underside (clamps the diffuser)
+Z_FLANGE = Z_SEAT + DIFF_T + FILTER_T   # top cap flange underside (clamps the diffuser, or the filter on the retaining ring)
+Z_DIFF_TOP = Z_SEAT + DIFF_T
 Z_TOP = Z_FLANGE + CAP_T
 R_OPEN = min(CAP_OPENING / 2.0, RO - 3.0)
 R_DIFF = RO - 0.3                    # passes the cap's female teeth (crest at RO + TH_CLR)
+R_DHOLE = max(0.0, min(DIFF_HOLE / 2.0, R_OPEN))   # never wider than the cap window: the flange must overlap it
 USB_ZC = PCB_T + USB_Z
 ANT_ZC = PCB_T + ANT_Z
 
@@ -283,14 +289,16 @@ def make_geometry():
 
     # ---------------------------------------------------------- diffuser (flat underside, optional domed top)
     r_dome = R_OPEN - 0.3
-    if DOME <= 0.05:
-        diffuser = revolve([(0.0, Z_SEAT), (R_DIFF, Z_SEAT), (R_DIFF, Z_FLANGE), (0.0, Z_FLANGE)])
+    if R_DHOLE > 0.05:
+        diffuser = revolve([(R_DHOLE, Z_SEAT), (R_DIFF, Z_SEAT), (R_DIFF, Z_DIFF_TOP), (R_DHOLE, Z_DIFF_TOP)])
+    elif DOME <= 0.05:
+        diffuser = revolve([(0.0, Z_SEAT), (R_DIFF, Z_SEAT), (R_DIFF, Z_DIFF_TOP), (0.0, Z_DIFF_TOP)])
     else:
         seg = [rg.Line(rg.Point3d(0, 0, Z_SEAT), rg.Point3d(R_DIFF, 0, Z_SEAT)).ToNurbsCurve(),
-               rg.Line(rg.Point3d(R_DIFF, 0, Z_SEAT), rg.Point3d(R_DIFF, 0, Z_FLANGE)).ToNurbsCurve(),
-               rg.Line(rg.Point3d(R_DIFF, 0, Z_FLANGE), rg.Point3d(r_dome, 0, Z_FLANGE)).ToNurbsCurve(),
-               rg.Arc(rg.Point3d(0, 0, Z_FLANGE + DOME), X, rg.Point3d(r_dome, 0, Z_FLANGE)).ToNurbsCurve(),
-               rg.Line(rg.Point3d(0, 0, Z_FLANGE + DOME), rg.Point3d(0, 0, Z_SEAT)).ToNurbsCurve()]
+               rg.Line(rg.Point3d(R_DIFF, 0, Z_SEAT), rg.Point3d(R_DIFF, 0, Z_DIFF_TOP)).ToNurbsCurve(),
+               rg.Line(rg.Point3d(R_DIFF, 0, Z_DIFF_TOP), rg.Point3d(r_dome, 0, Z_DIFF_TOP)).ToNurbsCurve(),
+               rg.Arc(rg.Point3d(0, 0, Z_DIFF_TOP + DOME), X, rg.Point3d(r_dome, 0, Z_DIFF_TOP)).ToNurbsCurve(),
+               rg.Line(rg.Point3d(0, 0, Z_DIFF_TOP + DOME), rg.Point3d(0, 0, Z_SEAT)).ToNurbsCurve()]
         seg[3].Reverse()
         prof = rg.Curve.JoinCurves(seg, tol)[0]
         rs = rg.RevSurface.Create(prof, rg.Line(rg.Point3d(0, 0, 0), rg.Point3d(0, 0, 1)))
@@ -326,15 +334,24 @@ def make_geometry():
     for k, v in finals.items():
         report.append("%s: %s" % (k, "OK" if v is not None and v.IsSolid else "PROBLEM"))
     report += problems
-    report.append("outside: %.1f mm across the caps (grip ribs +/-%.1f), %.1f mm tall (%.1f to %.1f)"
-                  % (2 * CAP_R, GRIP_A, Z_TOP - Z_BOT, Z_BOT, Z_TOP))
+    ribs = int(round(GRIP)) >= 3 and GRIP_A > 0
+    report.append("outside: %.1f mm across the caps (%s), %.1f mm tall (%.1f to %.1f)"
+                  % (2 * CAP_R, "%d grip ribs +/-%.1f" % (int(round(GRIP)), GRIP_A) if ribs else "smooth",
+                     Z_TOP - Z_BOT, Z_BOT, Z_TOP))
     report.append("ring: inside %.1f, thread root %.1f / crest %.1f; zones %.1f..%.1f and %.1f..%.1f mm"
                   % (2 * RI, 2 * RO, 2 * RC, BOT_TH[0], BOT_TH[1], TOP_TH[0], TOP_TH[1]))
     report.append("thread: pitch %.1f, depth %.1f, crest %.2f, %.1f turns, radial clearance %.2f"
                   % (PITCH, TH_DEPTH, CREST, TURNS, TH_CLR))
-    report.append("diffuser: %.1f mm across, %.1f thick%s; underside %.1f mm above the board top, "
-                  "%.1f above the tallest part" % (2 * R_DIFF, DIFF_T, ", dome +%.1f" % DOME if DOME > 0.05 else "",
-                                                   LED_GAP, LED_GAP - TOP_PARTS_H))
+    if R_DHOLE > 0.05:
+        report.append("diffuser: retaining ring %.1f mm across (cut the filter to this), %.1f mm hole, %.1f thick, "
+                      "+ %.2f filter under the cap flange (flange overlap %.1f mm)%s"
+                      % (2 * R_DIFF, 2 * R_DHOLE, DIFF_T, FILTER_T, R_DIFF - R_OPEN,
+                         "; DOME ignored with a hole" if DOME > 0.05 else ""))
+    else:
+        report.append("diffuser: %.1f mm across, %.1f thick%s" % (2 * R_DIFF, DIFF_T,
+                                                                ", dome +%.1f" % DOME if DOME > 0.05 else ""))
+    report.append("diffuser underside %.1f mm above the board top, %.1f above the tallest part"
+                  % (LED_GAP, LED_GAP - TOP_PARTS_H))
     report.append("window: %.1f mm (cap flange %.1f thick)" % (2 * R_OPEN, CAP_T))
     if LED_GAP - TOP_PARTS_H < 1.0:
         report.append("WARNING: diffuser within 1 mm of the tallest part (QT Py on sockets may be taller: check)")

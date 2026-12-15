@@ -29,7 +29,7 @@ import clr
 RANGES = {
     "CLR": (0.1, 1.5), "WALL": (1.2, 4.0), "PITCH": (1.5, 5.0), "TH_DEPTH": (0.5, 2.0), "TURNS": (0.75, 4.0),
     "TH_CLR": (0.0, 0.8), "TH_AX_CLR": (0.0, 0.4), "LED_GAP": (12.0, 40.0), "DIFF_T": (0.6, 4.0),
-    "DOME": (0.0, 25.0), "CAP_OPENING": (20.0, 96.0), "CAP_T": (1.2, 5.0), "CAP_WALL": (1.2, 4.0),
+    "DOME": (0.0, 25.0), "DIFF_HOLE": (0.0, 96.0), "FILTER_T": (0.0, 0.5), "CAP_OPENING": (20.0, 96.0), "CAP_T": (1.2, 5.0), "CAP_WALL": (1.2, 4.0),
     "GRIP": (0, 72), "GRIP_A": (0.0, 1.5), "OPEN_CHAMFER": (0.0, 3.0), "BELOW": (14.5, 30.0),
     "FLOOR": (1.2, 4.0), "TAB_W": (7.0, 16.0), "TAB_SKIN": (0.8, 3.0), "TAB_REACH": (3.5, 8.0),
     "SCREW_D": (2.8, 4.0), "NUT_AF": (5.4, 6.5), "USB_SLOT": (0, 1), "USB_W": (9.0, 20.0),

@@ -438,3 +438,18 @@ Setup: carrier1, `ZONE_SW=1 BATT=1 RGB=1 BUDGET=450`, on the same AA NiMH cells 
 - Rough estimate, not measured: ~100 mA from the pack (QT Py + radio ~40–45 mA at 5 V, a little for the LED, boost losses), so ~1 Ah over 10 h, about half of a 2000 mAh Eneloop, which fits 1.21 V/cell.
 - Restarted by hand at ~07:18 (uptime 3,700 s at the read). In the hour after that: 6.5% lost, 87 dropouts > 500 ms totaling 211 s, longest gap 12.8 s, 2 radio re-inits, weakest −84 dBm, all from walking around with the puck. Back to −31 dBm, 20 fps, 0 lost once it was set down.
 - Not a runtime test (no timed start, no current measurement, LED nearly dark). Next: a timed run from freshly charged cells at a known LED level, logged until the puck goes dark.
+
+### 2026-12-15: Pro - carrier board 1, cap 600 at full white (test 5)
+
+Setup: carrier1 flashed `ZONE_SW=1 BATT=1 RGB=1 BUDGET=600` (default sag limit), on the same AA NiMH cells as the overnight run (about half used, 3.635 V resting). USB attached for the log, bridge next to the puck. Zone 1 full white, dimmer 255, logged 60 s, then left on with the case's top cap on and a 0.05 mm sheet of theatrical diffusion filter in place of a printed diffuser.
+
+| Cap | Output | Share of the LED's max white | Pack at rest → under load | Drop | Sag limit | Radio |
+| --- | --- | --- | --- | --- | --- | --- |
+| 450 (2026-12-14, fresh cells) | 165,165,165 | ~62% | 3.903 → ~3.715 V | ~190 mV | no cuts | 20 fps, 0 lost |
+| 600 (half-used cells) | 214,214,214 | ~83% | 3.635 → 3.375 → 3.346 V after 60 s | ~290 mV | no cuts (ceiling 600, floor 3.09 V) | 20 fps, 0 lost, −31 dBm |
+
+- Estimated ~0.64 A / ~2.1 W from the pack (from the drop and the ~0.45 Ω battery path), as predicted (~2.2 W). About 0.25 V above the sag floor on half-used cells; the pack crept down ~30 mV over the minute.
+- Pure red, green or blue at 255 is already the LED's maximum at any cap ≥ 255: the cap only trims mixed colors (white, pastels, yellow).
+- Heat, by touch with the top cap on after a few minutes: warm, not hot. Not yet a full 10–15 minute heat run.
+- Estimated runtime on held full white: ~3.5–4 h at cap 450 vs. ~2–2.5 h at 600 or no cap (2000 mAh Eneloops); real shows mix colors and dark, so much longer.
+- Still to do: 10–15 min at 600 with the case closed (feel the LED board, QT Py and cap); stall point as the pack drains and on alkaline; radio at 40 ft at the higher cap.
