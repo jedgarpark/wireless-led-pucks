@@ -421,7 +421,10 @@ void setup() {
 #ifdef STATUS_ON_PIXEL
   if (STATUS_PIXEL_POWER >= 0) { pinMode(STATUS_PIXEL_POWER, OUTPUT); digitalWrite(STATUS_PIXEL_POWER, HIGH); }
   statusPixel.begin();
-  statusPixel.setBrightness(20);
+#ifndef STATUS_BRIGHTNESS
+#define STATUS_BRIGHTNESS 5   // on-board status NeoPixel, 0..255 (was 20 until 2026-12-15): STATUS=n in flash.sh
+#endif
+  statusPixel.setBrightness(STATUS_BRIGHTNESS);
 #else
   pinMode(LED_BUILTIN, OUTPUT);
 #endif
