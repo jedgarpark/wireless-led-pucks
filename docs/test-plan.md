@@ -429,3 +429,12 @@ Setup: carrier1 on AA NiMH (the bring-up cells, ~3.92 V resting), USB attached f
 - The drop scales with power: the whole battery path behaves like ~0.45 Ω, mostly the cells' internal resistance (vs. 1.8–3.5 Ω for the breadboard's wiring). On fresh NiMH this confirms the simulation: no stall at the show cap, with ~0.4 V to spare above the sag floor.
 - `RESET BY WATCHDOG` printed at boot after every flash: picotool reboots the RP2040 through the watchdog, which the firmware's check can't tell from a hang. Not seen after a reset-button boot. Harmless; the check could use the SDK's `watchdog_enable_caused_reboot()` instead.
 - Still to do on the carrier: 10+ min at 450 for heat; stall point as the pack drains and on alkaline; radio dark vs. lit at 40 ft at cap 450; dimmer evenness by eye in 10% steps.
+
+### 2026-12-14/15: Pro - carrier board 1, left on overnight (unplanned runtime data point)
+
+Setup: carrier1, `ZONE_SW=1 BATT=1 RGB=1 BUDGET=450`, on the same AA NiMH cells after the cap 255/450 tests (resting 3.903 V at the end of those). **USB unplugged**, so the pack ran everything: QT Py, RFM69 and LED, through the MiniBoost. Zone 1 left at dimmer 104, R 104, G 76, B 0: out **14,11,0**, under 5% brightness. Bridge (`tft_bridge`) up the whole time, from ~22:07.
+
+- **Still running after ~10 h** (read 2026-12-15 08:20 with USB plugged back in): pack **3.625 V** (1.21 V/cell), resting 3.627 V, so the LED barely loads it. The sag limit never cut (ceiling 450, floor 3.083 V).
+- Rough estimate, not measured: ~100 mA from the pack (QT Py + radio ~40–45 mA at 5 V, a little for the LED, boost losses), so ~1 Ah over 10 h, about half of a 2000 mAh Eneloop, which fits 1.21 V/cell.
+- Restarted by hand at ~07:18 (uptime 3,700 s at the read). In the hour after that: 6.5% lost, 87 dropouts > 500 ms totaling 211 s, longest gap 12.8 s, 2 radio re-inits, weakest −84 dBm, all from walking around with the puck. Back to −31 dBm, 20 fps, 0 lost once it was set down.
+- Not a runtime test (no timed start, no current measurement, LED nearly dark). Next: a timed run from freshly charged cells at a known LED level, logged until the puck goes dark.
