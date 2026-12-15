@@ -416,3 +416,16 @@ Question: could a cluster of ordinary 5050 NeoPixels on the integrated puck PCB 
 - **Radio with the LED fitted:** first boot after fitting it, 40 ft away: RSSI −84 to −88 dBm, 42% lost, gaps up to 7.5 s, 0 CRC errors. Then, dimmer 0 vs. full (LED at the 32 cap): next to the bridge, RSSI −30 dBm, 0 lost either way; back at 40 ft with the antenna straight, RSSI −67 to −77 dBm, dark 15 lost in 18 s (mostly one 9 fps second, RSSI dips to −82: likely movement nearby), lit 1 lost in 27 s. **The lit LED doesn't hurt reception** at this cap; the 42% was the antenna or the puck's position after fitting the LED. Repeat dark vs. lit at 40 ft at higher caps (test 5), where the boost and LED currents are larger.
 - **Sag limit boot bug found and fixed (8e07be3):** on the carrier, A0 starts low after reset (RP2040 pull-down, then C3 recharging through the 1M/1M divider; first reading ~1.38 V), which the sag limit read as a deep sag, cutting the ceiling to 20 at every power-on. Fix: 300 ms settle after the pack reading comes up (`SAG_SETTLE_MS`), and no cuts while the LED is near dark (cost < 20). Tested on carrier1 at `BUDGET=128`: reset and SW1 off → on (USB attached) both keep the ceiling at 128; with `SAGFRAC=0.005` (floor ~20 mV below rest) the boot blink and a held full red cut it to ~45–55, holding the pack at the floor (3.903–3.910 V vs. 3.902 V), and 45 s dark made no cuts. Normal build at full red: pack 3.929 → 3.877 V, ceiling stays 128.
 - Board 1 bring-up complete. Next: test 5 on the carrier (path resistance, sag limit, raise the cap toward 450; `SAGFRAC=` sets the allowed drop for tuning).
+
+### 2026-12-14: Pro - carrier board 1, caps 255 and 450 at full white (test 5, first look)
+
+Setup: carrier1 on AA NiMH (the bring-up cells, ~3.92 V resting), USB attached for the log, bridge next to the puck. `ZONE_SW=1 BATT=1 RGB=1 BUDGET=255`, then `450` (default sag limit: 15%, 3.0 V floor). Zone 1 full white, dimmer 255, held ~30 s each.
+
+| Cap | Output | Pack at rest → under load | Drop | Sag limit | Boost | Radio |
+| --- | --- | --- | --- | --- | --- | --- |
+| 255 | 101,101,101 | ~3.92 → 3.805–3.812 V | ~115 mV (~3%) | no cuts (floor 3.324 V) | steady | 20 fps, 0 lost |
+| 450 | 165,165,165 | 3.903 → 3.711–3.722 V | ~190 mV (~5%) | no cuts (floor 3.318 V) | steady, no stall | 20 fps, 0 lost |
+
+- The drop scales with power: the whole battery path behaves like ~0.45 Ω, mostly the cells' internal resistance (vs. 1.8–3.5 Ω for the breadboard's wiring). On fresh NiMH this confirms the simulation: no stall at the show cap, with ~0.4 V to spare above the sag floor.
+- `RESET BY WATCHDOG` printed at boot after every flash: picotool reboots the RP2040 through the watchdog, which the firmware's check can't tell from a hang. Not seen after a reset-button boot. Harmless; the check could use the SDK's `watchdog_enable_caused_reboot()` instead.
+- Still to do on the carrier: 10+ min at 450 for heat; stall point as the pack drains and on alkaline; radio dark vs. lit at 40 ft at cap 450; dimmer evenness by eye in 10% steps.
