@@ -200,19 +200,29 @@ float a0V = 0, a0MinV = 99;
 // (a percentage reset to 100% whenever the LED went dim, so every jump to full flashed bright, then dropped).
 float sagBudget = POWER_BUDGET, sagMinBudget = POWER_BUDGET;   // ceiling now; lowest this 1 s report
 float restV = 0, packV = 0;                  // resting estimate (LED near dark), latest reading
+// Settle time after the pack reading comes up (boot, or SW1 switched on): on the carrier, A0 starts low (the RP2040's
+// reset pull-down, then C3 recharging through the 1M/1M divider, ~50 ms) and read as a deep sag, cutting the
+// ceiling to 20 at every power-on (2026-12-14).
+#ifndef SAG_SETTLE_MS
+#define SAG_SETTLE_MS 300
+#endif
 // Called every 10 ms with a fresh pack reading and the LED's current drive cost.
 void sagUpdate(float v, float cost) {
   packV = v;
-  if (v < 1.0f) return;                                   // pack switched off (USB powering the board)
+  static uint32_t onSince = 0;                            // when the pack reading came up; 0 = off
+  uint32_t t = millis();
+  if (v < 1.0f) { onSince = 0; return; }                  // pack switched off (USB powering the board)
+  if (!onSince) onSince = t ? t : 1;
+  if (t - onSince < SAG_SETTLE_MS) return;                // reading still settling
   if (restV < 1.0f || v > restV) restV = v;               // first reading, or the pack recovered
   else if (cost < 20.0f) restV += (v - restV) * 0.05f;    // LED near dark: follow the pack down as it drains
   float vmin = max(SAG_FLOOR_V, restV * (1.0f - SAG_FRAC));
   // Over the floor: cut below what's drawn now. The pack voltage takes a while to respond (cells, 1000 uF), so a
   // shallow dip gets one cut per 100 ms (else it keeps cutting until the voltage catches up: 2026-12-06, a 1 mV dip
   // cut the ceiling 35%); a deep one (> 0.15 V under, e.g. a jump to full) is cut every 10 ms.
+  // Only cut while the LED is drawing (cost >= 20): with it near dark, a dip isn't the LED's doing.
   static uint32_t lastCut = 0;
-  uint32_t t = millis();
-  if (v < vmin && (v < vmin - 0.15f || t - lastCut >= 100)) { sagBudget = min(sagBudget, cost) * 0.95f; lastCut = t; }
+  if (v < vmin && cost >= 20.0f && (v < vmin - 0.15f || t - lastCut >= 100)) { sagBudget = min(sagBudget, cost) * 0.95f; lastCut = t; }
   else if (v < vmin) {}                                   // shallow dip, waiting for the last cut to take effect
   else if (v > vmin + 0.10f && cost >= 0.9f * sagBudget) sagBudget += 0.2f;   // pushing it with headroom: +20/s
   else sagBudget += 0.01f;                                // otherwise drift up very slowly (+1/s)
