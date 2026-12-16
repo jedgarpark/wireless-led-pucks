@@ -591,6 +591,9 @@ LCSC numbers looked up 2026-12-05 in JLCPCB's parts library; stock moves. Ext = 
 - [x] LED screws reachable with the battery holders fitted: SMT standoffs on top, M3×4 (2026-12-05).
 - [x] Battery holder polarity: + is the peg end (pad 1), from LCSC photos and drawing (2026-12-05); confirm on a sample.
 - [ ] Firmware for this board: rotary switch read (4 bits, inverted), battery sense on A0 (1M/1M divider), `SHIM=0`.
+- [ ] Gamma and temporal dithering for the 7-pixel Jewel version (noted 2026-12-16): the dimmer curve and dithering were tuned on the 3W NeoPixel; check low-end fades and color mixes on the Jewel (carrier3, `PIXELS=7 ORDER=GRBW`), which also mixes colors differently from the 3W (side-by-side videos 2026-12-16).
+- [ ] 3D-printed actuator for the slide power switch SW1 (noted 2026-12-16), so it can be worked through the case.
+- [ ] Case for the Feather bridge (noted 2026-12-16): Feather RP2040 RFM69 + 3.5" TFT FeatherWing, Unit DMX on Grove, external antenna.
 
 ### Idea: Raspberry Pi Pico in place of the Xiao, LED raised on standoffs (noted 2026-12-09, not designed)
 

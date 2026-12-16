@@ -324,7 +324,7 @@ Adafruit_NeoPixel pixel((STRIP_BYTES + 2) / 3, SHOW_PIXEL_PIN, NEO_RGB + NEO_KHZ
 #ifdef STATUS_ON_PIXEL
 Adafruit_NeoPixel statusPixel(1, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
 #endif
-RF69 radio = puck::makeModule();
+SX1231 radio = puck::makeModule();   // SX1231 driver: also accepts chip revisions 0x21-0x23 (PuckProtocol.h)
 volatile bool rxFlag = false;
 volatile uint32_t irqCount = 0;    // DIO0 interrupts seen (diagnostic)
 void onRx() { rxFlag = true; irqCount++; }

@@ -196,7 +196,12 @@ inline Module* makeModule() {
 }
 
 // Bring up the radio with the shared settings. Returns RADIOLIB_ERR_NONE on success.
-inline int16_t beginRadio(RF69& radio, int8_t txPowerDbm) {
+// Templated on the driver: RF69 (RadioLib's RF69::begin accepts only chip version 0x24) or SX1231 (accepts
+// SX1231 revisions 0x21-0x24; same register setup otherwise). Pucks use SX1231: an RFM69HCW on Pro - carrier
+// board 3 reads 0x23 (SX1231 rev 2C, found 2026-12-16), and clone modules may too. RF69::begin isn't virtual,
+// so the driver type has to be known here, not passed as RF69&.
+template <class Radio>
+inline int16_t beginRadio(Radio& radio, int8_t txPowerDbm) {
   ConfigFSK_t cfg;
   cfg.frequency          = FREQ_HZ;
   cfg.bitRate            = BITRATE_BPS;
@@ -221,7 +226,8 @@ inline int16_t beginRadio(RF69& radio, int8_t txPowerDbm) {
 // power-on reset, so wait it out after power-up, then retry with backoff instead of failing on the first try
 // (a slow battery/boost ramp or switch bounce can leave it not ready yet). ~0.6 s worst case.
 constexpr uint32_t RADIO_POR_MS = 15;    // SX1231: ~10 ms from power-on reset to ready
-inline int16_t startRadio(RF69& radio, int8_t txPowerDbm, uint8_t tries = 6) {
+template <class Radio>
+inline int16_t startRadio(Radio& radio, int8_t txPowerDbm, uint8_t tries = 6) {
   while (millis() < RADIO_POR_MS) {}
   int16_t s = RADIOLIB_ERR_UNKNOWN;
   uint32_t wait = 20;
@@ -234,9 +240,10 @@ inline int16_t startRadio(RF69& radio, int8_t txPowerDbm, uint8_t tries = 6) {
 }
 
 // Is the radio still answering over SPI? A hung or browned-out chip reads back 0x00 / 0xFF instead of its
-// version register (0x24).
+// version register (0x24 on most RFM69HCW modules, 0x21-0x23 on older SX1231 revisions).
 inline bool radioAlive(RF69& radio) {
-  return radio.getChipVersion() == RADIOLIB_RF69_CHIP_VERSION;
+  int16_t v = radio.getChipVersion();
+  return v >= 0x21 && v <= RADIOLIB_RF69_CHIP_VERSION;
 }
 
 }  // namespace puck
