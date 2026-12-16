@@ -618,13 +618,13 @@ A side exercise, **separate from the Pro - carrier** (`hardware/carrier/` is unt
 | Block | Parts | Replaces |
 | --- | --- | --- |
 | MCU | RP2040 (QFN-56), 12 MHz crystal (20 pF load, 33 pF caps, 1k in XOUT), 1 µF on VREG_VIN / VREG_VOUT, 100 nF per IOVDD and DVDD pin; Raspberry Pi's minimal design | XIAO RP2040 |
-| Flash | W25Q64JVSSIQ, 8 MB SOIC-8 (same pinout as the W25Q32; far more stock at JLC). Room for the program, an OTA image in LittleFS and settings | XIAO's 2 MB |
-| Boot / reset | BOOT button (QSPI_SS to GND through 1k; also readable in firmware as BOOTSEL), RUN pad with 10k pull-up | XIAO buttons |
+| Flash | W25Q16JVSSIQ, 2 MB SOIC-8 208 mil (the Pico's flash; changed from 8 MB 2026-12-15). Room for the ~82 KB program, an OTA image in LittleFS and settings; the W25Q32/64 fit the same footprint if more is ever needed | XIAO's 2 MB |
+| Boot / reset | BOOT button (QSPI_SS to GND through 1k; also readable in firmware as BOOTSEL), RESET button (RUN to GND; was the MODE button until 2026-12-15) and RUN pad, 10k pull-up. Hold BOOT, tap RESET = USB bootloader without unplugging | XIAO buttons |
 | USB | USB-C (HRO TYPE-C-31-M-12) at the board edge, 5.1k CC pull-downs, 27 Ω series, USBLC6-2SC6 ESD. Flashing and serial; powers the logic only | XIAO's USB-C |
 | Boost | TPS61023 (the MiniBoost's chip), 1 µH 4×4 mm, 2 × 10 µF in, 2 × 22 µF out, FB 750k/100k = 5.06 V, EN tied to VIN | MiniBoost breakout |
 | Logic supply | VSYS = 5V_LED or USB VBUS through two SS14 Schottkys → ME6211 3.3 V LDO (500 mA) | XIAO regulator + D1 |
-| Radio | bare RFM69HCW-915 (16 × 16 mm, 2 × 8 castellated pads, 2 mm pitch), 3.3 V logic straight to the RP2040 (no level shifters), RESET on a GPIO (active high), antenna on a U.FL or a 78 mm wire pad (fit one) | Adafruit #3070 breakout |
-| User | MODE button (standalone modes / OTA arming), green status LED | (no free pins on the XIAO) |
+| Radio | DreamLNK DL-RFM69HC-915M (an RFM69HCW clone: same pinout, 16 × 16 mm, 2 × 8 castellated pads, 2 mm pitch; HopeRF's RFM69HCW fits the same footprint), 3.3 V logic straight to the RP2040 (no level shifters), RESET on a GPIO (active high), antenna: a 78 mm wire soldered in a hole (U.FL dropped 2026-12-15) | Adafruit #3070 breakout |
+| User | green status LED. No MODE button (dropped 2026-12-15 for RESET): BOOT doubles as a user button in firmware (BOOTSEL) for standalone modes / OTA arming | (no free pins on the XIAO) |
 | Test / jig | SWDIO, SWCLK, RUN, TX, RX, GND pogo pads; INA260 row as the carrier; 5V, VSYS, DATA, 3V3 test points | |
 
 ### RP2040 pin use (plenty spare)
@@ -635,16 +635,16 @@ A side exercise, **separate from the Pro - carrier** (`hardware/carrier/` is unt
 | 2–5 | zone bits 1 / 2 / 4 / 8 (internal pull-ups) | | 17 | RF_CS |
 | 6 / 7 | SDA / SCL (INA260 test row; I2C1) | | 18 | RF_SCK |
 | 22 | LED data → 74AHCT1G125 (PIO) | | 19 | RF_MOSI (SPI0 TX) |
-| 23 | MODE button | | 20 | RF_RST |
+| 23 | free (was MODE) | | 20 | RF_RST |
 | 25 | status LED | | 21 | RF_IRQ (DIO0) |
 | 26 (ADC0) | battery sense (1M/1M after the switch) | | 8–15, 24, 27–29 | free |
 
-Firmware needs a board variant (pin map above, 8 MB flash, 12 MHz crystal: the Philhower core's generic RP2040 board with these settings, or a custom variant).
+Firmware needs a board variant (pin map above, 2 MB flash (W25Q16JV, the Pico's: its standard boot2 works), 12 MHz crystal: the Philhower core's generic RP2040 board with these settings, or a custom variant).
 
 ### Layout (top view)
 
 - **Top band above the LED:** USB-C at the top edge (no notch needed: the receptacle sits on the edge), the RP2040 just below it, flash upper left, crystal under the QFN; power switch, battery sense, INA cut jumper and test row upper left (as the carrier); TPS61023 upper right where the MiniBoost was; LDO and the VSYS diodes between. 9 GND vias under the QFN's exposed pad.
-- **Below the LED:** the RFM69HCW module (centered), U.FL / wire pad toward the bottom edge (no pour around the wire pad), pogo row lower left.
+- **Below the LED:** the RFM69HCW module (centered), antenna wire hole toward the bottom edge (no pour around it), pogo row lower left.
 - **Sides:** as the carrier (zone switch lower left, LED pads and data buffer right, 1000 µF lower right).
 - Net classes: battery path 0.8 mm; boost loop and 5V_LED 0.45 mm (reaches the SOT-563 pins); VSYS / VBUS 0.4 mm; default 0.2 mm / 0.15 mm clearance (fits the 0.4 mm-pitch QFN, within JLC's standard 0.127 mm).
 
@@ -653,7 +653,7 @@ Firmware needs a board variant (pin map above, 8 MB flash, 12 MHz crystal: the P
 | Part | LCSC | Lib | Notes |
 | --- | --- | --- | --- |
 | RP2040 | C2040 | Ext | $0.76 @100, 71k in stock |
-| W25Q64JVSSIQ | C179171 | Ext | $2.42, 35k. W25Q32JVSSIQ (C179173 / C82344, ~$1.70) if 4 MB is enough |
+| W25Q16JVSSIQ | C82317 | Ext | 2 MB, **$0.74 @200** (2026-12-15). Was the 8 MB W25Q64JVSSIQ (C179171 / C2904572, $1.42 @200 now); W25Q32JVSSIQ (C179173 / C82344, ~$1.08–1.21 @200) on the same footprint |
 | 12 MHz X322512MSB4SI | C9002 | Basic | 20 pF load |
 | TPS61023DRLR | C919459 | Ext | $0.16 @150 |
 | 1 µH Changjiang FHD4020S-1R0MT | C602028 | Ext | 4 × 4 mm, 23 mΩ; **check Isat ≥ 3 A in the datasheet** |
@@ -661,32 +661,61 @@ Firmware needs a board variant (pin map above, 8 MB flash, 12 MHz crystal: the P
 | USB-C HRO TYPE-C-31-M-12 | C165948 | Ext | |
 | USBLC6-2SC6 | C7519 | Ext | low stock (2.6k): recheck |
 | TS-1187A tact switch ×2 | C318884 | Basic | |
-| U.FL Hirose U.FL-R-SMT-1 | C88374 | Ext | or BWIPX-1-001E (C496552) on the same footprint: check |
 | green LED 0603 KT-0603G | C12624 | Ext | the old Basic one (C72043) is out of stock |
 | 750k 1% / 100k / 27 Ω / 5.1k / 10k / 1k 0603 | C23240 / C25803 / C25190 / C23186 / C25804 / C21190 | Basic or Preferred | 732k (MiniBoost value) is out of stock: 750k gives 5.06 V |
 | 33 pF C0G 0603 | C1663 | | **not checked yet** |
 | 1 µF / 10 µF 0603, 22 µF 0805 | C15849 / C19702 / C45783 | Basic | |
-| **RFM69HCW-915 module** | (C5189430) | | **Out of stock at JLC** (2026-12-09). Hand-fit, or consign modules to JLC. A DreamLNK clone (DL-RFM69HC-915M, C2844478, 329 in stock) is the only stocked option; check its pinout before using it |
+| **DreamLNK DL-RFM69HC-915M** | C2844478 | Ext | **$2.72 @10+, 250 in stock** (2026-12-15); JLC can place it. Chosen over HopeRF's RFM69HCW-915S2R (C5189430): out of stock at LCSC (its $0.19 listing price isn't real), and Digi-Key / Mouser only sell it on Adafruit or SparkFun breakouts; HopeRF direct is the other source. See "Radio module: DreamLNK DL-RFM69HC" below |
 
 Everything else is the carrier's (AO3415A, SS14, 74AHCT1G125, SKAR-16S, MSK12C02, 1000 µF, SMT standoffs, holders).
 
 ### Status and open items
 
 - [x] Schematic generated, ERC clean (0 violations); netlist checked net by net.
-- [x] Footprints: KiCad library parts, plus a custom 16 × 16 mm RFM69HCW footprint (KiCad's `HOPERF_RFM69HW` is the older 20 × 16 mm RFM69HW). Land pattern after Adafruit's breakout (pads 2.0 mm pitch, centerd 8.1 mm off center, widened to 2.5 × 1.0 mm). **Check against a real module.**
+- [x] Footprints: KiCad library parts, plus a custom 16 × 16 mm RFM69HCW / DL-RFM69HC footprint (KiCad's `HOPERF_RFM69HW` is the older 20 × 16 mm RFM69HW). Pads 3.1 × 1.2 mm on 2.0 mm pitch, from 6.4 to 9.5 mm off center (2026-12-15; were 2.5 × 1.0 from 7.0 mm, which just missed the DL module's holes). **Check against a real module.**
 - [x] Placement: no courtyard overlaps except the 2.54 mm test-point row (as the carrier).
 - [x] Autorouted draft (Freerouting, kept as `puck-integrated.ses`): every signal routed; RF_ANT laid by `route.py` (Freerouting won't enter the antenna keepout). Locked pre-routes in `gen_board.py`: 9 GND vias under the QFN pad, and TESTEN (GND) run from the exposed pad out to a via, because tracks can box in the copper under the chip. `route.py import` now also checks that the GND pours are one connected piece and adds joining vias where it can.
-- [ ] **Hand cleanup in KiCad before any order** (DRC 2026-12-09: 1 unconnected, 2 track-width; the rest are silk warnings and the test-row courtyards):
-  - USB area: re-route D+/D− (Freerouting sent D+ through two vias), VBUS and CC2 by hand. The USB ESD (U6) and CC2 pull-down (R8) ground is boxed in by CC2 on the top and VBUS on the bottom: the one unconnected item. CC2 also has a 0.1 mm neck (min 0.15).
-  - Crystal: XOUT has a 0.12 mm neck at the QFN; keep the crystal loop short.
+- [x] Re-routed 2026-12-15 (U.FL dropped, MODE → RESET): Freerouting, best of 3 runs, kept as `puck-integrated.ses`. DRC: **0 unconnected, no electrical errors**; left are silk warnings and the test-row courtyards (as the carrier). The old USB-area problems are gone (ground in one piece, no CC2 neck, no thin XOUT). `route.py import` now also widens vias Freerouting lays with a 0.05 mm ring.
+- [ ] **Look over by hand in KiCad before any order:**
+  - USB: D+ and D− each pass through two vias between the connector and the 27 Ω resistors. Fine for full-speed USB (12 Mbps), but tidier routed on one layer.
+  - Crystal loop short; QFN fan-out and decoupling (cap to pin distance) by eye: Freerouting doesn't know what a decoupling cap is for.
   - Look over the QFN fan-out and decoupling (cap to pin distance) by eye; Freerouting doesn't know what a decoupling cap is for.
   - A few labels hidden for lack of room (small passives); silk over the holder outlines (as the carrier).
   - Freerouting results vary run to run: a run with more passes, or with keepouts under the QFN / USB area, routed worse (8–9 unrouted). Hand routing this small area beats more autorouter runs.
-- [ ] Inductor Isat, 33 pF part, U.FL alternative, RFM69HCW sourcing for 200.
-- [ ] Antenna: with the module at the bottom edge the wire leaves the board as now; a U.FL pigtail gives an enclosure-mounted antenna.
+- [ ] Inductor Isat, 33 pF part.
+- [ ] DL-RFM69HC: buy ~5 and test one on the Xiao breadboard (wires to its pads, no level shifter) with `zone_puck`: radio start OK (version register 0x24), 0 lost, RSSI like the Adafruit breakout at the same spot; caliper the hole positions against the footprint.
+- [ ] Antenna: with the module at the bottom edge the 78 mm wire leaves the board as on the carrier (no U.FL option any more).
+
+**First flash (no bootloader to install):** the RP2040's USB bootloader is in its mask ROM, not in the flash, so a new board needs nothing installed first. With the flash blank, the chip finds no program and starts that bootloader by itself: plug in USB and it shows up as `RPI-RP2` (or to `picotool`), and `tools/flash.sh` loads the firmware like any other board. Later, to get back to it: hold BOOT and tap RESET (or hold BOOT while plugging in). The SWD pogo pads (SWDIO, SWCLK, RUN, GND) are the other way in, with a debug probe (e.g. a Pico running debugprobe), if USB is damaged. JLC can also program boards during assembly for a fee, not worth it at this size.
 - [ ] Firmware board variant (pins above).
 
-**Rough cost per puck at 200 (2026-12-09, parts at JLC/LCSC prices, before shipping and duty):** on-board parts ~$7 (RP2040 $0.76, 8 MB flash $2.42 (4 MB: ~$1.70), zone switch $1.70, USB-C, ESD, boost, LDO, crystal, buttons, passives, the carrier's FETs / buffer / switches / cap / standoffs), PCB + assembly ~$1–1.5 (more joints than the carrier), so **~$8.5 per board**, plus the RFM69HCW module (a few dollars bare vs. $9.95 for the breakout) and the 3W LED and holders as now. Against the carrier at 200 (~$7.75 board + RFM69 breakout + MiniBoost ≈ $21.65), roughly **$8–9 less per puck, ~$1,700 over 200**, and no hand-soldered modules except the radio.
+### Radio module: DreamLNK DL-RFM69HC (checked 2026-12-15)
+
+Datasheet (LCSC C2844478) and LCSC's land pattern (`reference/C2844478_foot.jpg`):
+
+- **Pinout identical to the RFM69HCW:** 1 GND, 2 MISO, 3 MOSI, 4 SCK, 5 NSS, 6 RESET, 7 DIO5, 8 GND, 9 ANT, 10 GND, 11 DIO3, 12 DIO4, 13 3.3V, 14 DIO0, 15 DIO1, 16 DIO2. 16 × 16 × 1.8 mm, 2.0 mm pitch, first pad 1 mm from the edge; holes 13.6 mm apart, center to center.
+- **Chip:** "Semtech SX1231 based"; the photo shows HopeRF's RF69 chip, as on the RFM69HCW. RadioLib and our settings (100 kbps FSK, fixed 52-byte frames, sync word, whitening, CRC; 66-byte FIFO) should work unchanged. Not confirmed: the version register (our firmware expects 0x24).
+- **Power:** PA_BOOST output, −18 to +16.5/+17 dBm (RFM69HCW: +20); we send at 13 dBm. 95 mA at +17 dBm, 16 mA receive. Don't use RadioLib's +20 dBm mode with it.
+- **Names:** HopeRF's suffixes: H = high power (PA_BOOST), C = their later compact version, W = RFM12B-compatible pinout. "DL-RFM69HC" is DreamLNK's own name, so the datasheet, not the name, is what shows it's compatible.
+- **Building the radio from the SX1231 chip instead:** not cheaper (SX1231H $3.55 @100 on LCSC, 8 in stock, plus a 32 MHz crystal and ~15 matching parts) and a much bigger job (RF matching and layout, network-analyzer tuning, likely several spins, range risk). The module stays.
+
+**Cost per puck at 200 (2026-12-15 update, LCSC prices, before shipping, tax and tariffs):** board ~$6 (on-board parts ~$4.70 with the 2 MB flash at $0.74 and the SKAR-16S at ~$1.03 @200 (its $1.70 was the small-quantity price), PCB + assembly ~$1–1.5), radio DL-RFM69HC $2.72 (placed by JLC), three MYOUNG BH-AA-A5BJ012 holders $1.13 ($0.38 each, C5290180; hand-soldered, so no JLC through-hole fee; the footprint also takes the Keystone 2460 at ~$2.00 each all-in from Digi-Key), 3W NeoPixel $3.50: **~$13–14 per puck**. The first carrier run's JLC total came to about double its pre-shipping quote, so allow for shipping, tax and tariffs on top. Cheaper hex rotary switches (ES07MH-16RBZ, C50395976, $0.61) would save ~$0.40 more but need a new footprint from their datasheet; not done.
+
+**JLCPCB quotes (2026-12-16, from `hardware/puck-integrated/fab/`; before shipping, tariffs and tax):**
+
+| | 5 boards (Economic PCBA) | 200 boards, panelized (Standard PCBA) |
+| --- | --- | --- |
+| PCB | $3.30 | $217.75 ($178.80 board, $16.90 finish, $13 film, $8 engineering, $1.05 file check) |
+| Components (31 BOM lines, radio included) | $47.25 | $1,428.81 |
+| Setup, stencil, feeders, Extended-part fees, packaging | $56.14 (Extended-part fee $46.35) | $83.25 |
+| SMT assembly (+ nitrogen reflow on the 5) | $3.35 | $84.45 |
+| **Total** | **$110.04 = $22.01 / board** | **$1,814.26 = $9.07 / board** |
+
+Per puck at 200: board $9.07 + 3W NeoPixel $3.50 + three MYOUNG holders $1.13 = **~$13.70 before shipping and duty**.
+
+**All-in for 200 boards (JLC checkout estimate, 2026-12-16):** $1,814.26 + shipping $199.93 + customs duties and taxes $635.00 (~35% of the order) + duty and tax disbursement fee $15.80 = **$2,665.07** (JLC's total; within $0.08 of the sum). **$13.33 per board all-in**, about 1.47× the quote (the 5-board carrier run was ~2×). With the NeoPixel and holders (list prices, their own shipping not included): **~$18 per puck**. Prototype puck at 5: ~$26.64 before shipping, vs. $57.71 all-in for a Pro - carrier prototype. Order files: `./kpy fab.py` (every part's placement checked in JLC's preview 2026-12-16).
+
+**Earlier estimate (2026-12-09, parts at JLC/LCSC prices, before shipping and duty):** on-board parts ~$7 (RP2040 $0.76, 8 MB flash $2.42 (4 MB: ~$1.70), zone switch $1.70, USB-C, ESD, boost, LDO, crystal, buttons, passives, the carrier's FETs / buffer / switches / cap / standoffs), PCB + assembly ~$1–1.5 (more joints than the carrier), so **~$8.5 per board**, plus the RFM69HCW module (a few dollars bare vs. $9.95 for the breakout) and the 3W LED and holders as now. Against the carrier at 200 (~$7.75 board + RFM69 breakout + MiniBoost ≈ $21.65), roughly **$8–9 less per puck, ~$1,700 over 200**, and no hand-soldered modules except the radio.
 
 ## Real puck PCB: requirements for OTA updates
 

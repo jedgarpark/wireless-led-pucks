@@ -186,7 +186,7 @@ def rp2040_pins():
               "51": "QSPI_SD3", "52": "QSPI_SCLK", "53": "QSPI_SD0", "54": "QSPI_SD2", "55": "QSPI_SD1", "56": "QSPI_SS"})
     gpio = {0: "UART_TX", 1: "UART_RX", 2: "ZONE_1", 3: "ZONE_2", 4: "ZONE_4", 5: "ZONE_8", 6: "SDA", 7: "SCL",
             16: "RF_MISO", 17: "RF_CS", 18: "RF_SCK", 19: "RF_MOSI", 20: "RF_RST", 21: "RF_IRQ",
-            22: "LED_DATA_3V", 23: "USER_BTN", 25: "STATUS_LED", 26: "VBAT_SENSE"}
+            22: "LED_DATA_3V", 25: "STATUS_LED", 26: "VBAT_SENSE"}
     pin_of = {**{g: g + 2 for g in range(0, 8)}, **{g: g + 3 for g in range(8, 16)}, **{g: g + 11 for g in range(16, 22)},
               **{g: g + 12 for g in range(22, 30)}}
     for g in range(30):
@@ -249,9 +249,9 @@ PARTS = [
     # ======== MCU: RP2040, per Raspberry Pi's "Hardware design with RP2040" minimal design
     ("U2", ("MCU_RaspberryPi", "RP2040"), "RP2040", "Package_DFN_QFN:QFN-56-1EP_7x7mm_P0.4mm_EP3.2x3.2mm", "C2040",
      rp2040_pins(), (70, 136, 0, None)),
-    # 8 MB QSPI flash (OTA image + LittleFS; W25Q64: same pinout as the W25Q32, far more stock at JLC); BOOTSEL = flash CS pulled low through 1k at reset (button also readable as
+    # 2 MB QSPI flash W25Q16JVSSIQ (the Pico's flash; firmware ~82 KB + an OTA image + LittleFS fit easily; same SOIC-8 208 mil as the W25Q32/64 if more is ever needed); BOOTSEL = flash CS pulled low through 1k at reset (button also readable as
     # a second user button with BOOTSEL in the Philhower core)
-    ("U3", ("Memory_Flash", "W25Q32JVSS"), "W25Q64JVSSIQ", "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm", "C179171",
+    ("U3", ("Memory_Flash", "W25Q32JVSS"), "W25Q16JVSSIQ", "Package_SO:SOIC-8_5.3x5.3mm_P1.27mm", "C82317",
      {"1": "QSPI_SS", "2": "QSPI_SD1", "3": "QSPI_SD2", "4": "GND", "5": "QSPI_SD0", "6": "QSPI_SCLK", "7": "QSPI_SD3", "8": "3V3"},
      (124, 104, 0, None)),
     passive("C11", "C", "100n", C_100N, "3V3", "GND", 150, 98),
@@ -271,16 +271,16 @@ PARTS = [
     passive("C23", "C", "100n", C_100N, "1V1", "GND", 180, 136),
     passive("C24", "C", "100n", C_100N, "1V1", "GND", 180, 140),
 
-    # ======== RADIO: bare HopeRF RFM69HCW (915 MHz; out of stock at JLC 2026-12-09 -> hand-fitted, no LCSC number), 3.3 V logic straight to the RP2040; reset driven (active high)
-    ("U7", ("RF_Module", "RFM69HCW"), "RFM69HCW-915", "puck-integrated:HOPERF_RFM69HCW_16x16", "",
+    # ======== RADIO: DreamLNK DL-RFM69HC-915M (LCSC C2844478, same pinout and size as HopeRF's RFM69HCW, which is out of
+    # stock at LCSC and not sold bare by Digi-Key/Mouser; the RFM69HCW fits the same footprint as the alternate),
+    # 3.3 V logic straight to the RP2040; reset driven (active high)
+    ("U7", ("RF_Module", "RFM69HCW"), "DL-RFM69HC-915M", "puck-integrated:HOPERF_RFM69HCW_16x16", "C2844478",
      {"1": "GND", "8": "GND", "10": "GND", "2": "RF_MISO", "3": "RF_MOSI", "4": "RF_SCK", "5": "RF_CS", "6": "RF_RST",
       "7": None, "9": "RF_ANT", "11": None, "12": None, "13": "3V3", "14": "RF_IRQ", "15": None, "16": None},
      (226, 112, 0, None)),
     passive("C25", "C", "10u", C_10U, "3V3", "GND", 256, 100),
     passive("C26", "C", "100n", C_100N, "3V3", "GND", 256, 104),
-    # antenna: U.FL for a pigtail, or a 78 mm 1/4-wave wire in the pad beside it (fit one)
-    ("J4", ("Connector", "Conn_Coaxial"), "U.FL", "Connector_Coaxial:U.FL_Hirose_U.FL-R-SMT-1_Vertical", "C88374",
-     {"1": "RF_ANT", "2": "GND"}, (256, 116, 0, None)),
+    # antenna: a 78 mm 1/4-wave wire soldered in this hole (no U.FL: dropped 2026-12-15)
     ("TP17", ("Connector", "TestPoint"), "ANT wire", FP_TP_THT, "", {"1": "RF_ANT"}, (256, 126, 0, None)),
 
     # ======== LED DATA: 3.3 V -> 5 V buffer, series resistor, wire pads (unchanged from the carrier)
@@ -293,7 +293,8 @@ PARTS = [
     # ======== USER: zone switch, user button, status LED
     ("SW2", ("puck-integrated", "SW_Hex_Rotary"), "SKAR-16S", "puck-integrated:SW_SKAR-16S", "C2841467",
      {"C1": "GND", "C2": "GND", "1": "ZONE_1", "2": "ZONE_2", "4": "ZONE_4", "8": "ZONE_8"}, (294, 100, 0, None)),
-    ("SW4", ("Switch", "SW_Push"), "MODE", "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "C318884", {"1": "USER_BTN", "2": "GND"}, (294, 118, 0, None)),
+    # RESET button (was MODE, 2026-12-15): RUN to GND. With BOOT: hold BOOT, tap RESET = USB bootloader, no unplugging
+    ("SW4", ("Switch", "SW_Push"), "RESET", "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A", "C318884", {"1": "RUN", "2": "GND"}, (294, 118, 0, None)),
     passive("R14", "R", "1k", R_1K, "STATUS_LED", "STAT_A", 290, 126),
     ("D3", ("Device", "LED"), "green", "LED_SMD:LED_0603_1608Metric", "C12624", {"2": "STAT_A", "1": "GND"}, (306, 126, 180, None)),
 
@@ -344,7 +345,7 @@ TEXT = {
     "SW3": (0, -2, 0, 2, "center"), "SW4": (0, -2, 0, 2, "center"),
     "U2": (-18, -38, 2, -38, "left"), "U3": (-8, -12, 2, -12, "left"), "U4": (-7, -6.5, 1, -6.5, "left"),
     "U5": (-6, -7, 2, -7, "left"), "U6": (-4, -7, 2, -7, "left"), "U7": (-10, -13, 2, -13, "left"),
-    "J1": (-6, -20, 2, -20, "left"), "J4": (3, -1, 3, 1, "left"), "Y1": (4, -3, 4, -1.5, "left"),
+    "J1": (-6, -20, 2, -20, "left"), "Y1": (4, -3, 4, -1.5, "left"),
     "SW2": (-4, -6.7, -4, 7.7, "left"),
 }
 
@@ -357,7 +358,7 @@ def text_spot(ref):
 
 TITLES = [  # block titles (bold, 2.5 mm)
     ((8, 22), "POWER: 3x AA -> switch -> TPS61023 5.06 V boost"), ((186, 22), "LOGIC SUPPLY: VSYS -> 3.3 V"),
-    ((246, 22), "USB-C"), ((40, 90), "MCU: RP2040 + 8 MB flash + 12 MHz"), ((172, 90), "DECOUPLING"),
+    ((246, 22), "USB-C"), ((40, 90), "MCU: RP2040 + 2 MB flash + 12 MHz"), ((172, 90), "DECOUPLING"),
     ((210, 90), "RADIO: RFM69HCW module"), ((210, 144), "LED DATA (3.3 V -> 5 V)"), ((280, 90), "USER"),
     ((278, 144), "TEST / PROGRAMMING PADS"), ((24, 188), "MOUNTING"),
 ]
@@ -370,9 +371,9 @@ NOTES = [  # (x, y) top-left in grid units, text (wrapped)
     ((186, 58), "D1/D2: USB powers the logic only; it can't back-feed 5V_LED or the boost. ME6211 (500 mA): RP2040 + radio TX."),
     ((246, 74), "CC 5.1k pull-downs: a USB-C source gives 5 V. 27 R series on D+/D-, ESD at the connector."),
     ((96, 152), "BOOT (SW3): hold at reset/plug-in for the UF2 bootloader; readable in firmware (BOOTSEL). RUN pad: pull low to reset."),
-    ((210, 132), "RESET active high (driven by GPIO20; module pull-down keeps it running). DIO1-5 unused. Fit U.FL or the 78 mm wire, not both."),
+    ((210, 132), "RESET active high (driven by GPIO20; module pull-down keeps it running). DIO1-5 unused. Antenna: 78 mm wire in TP17."),
     ((210, 172), "3W NeoPixel #4544: DI-end leads soldered to J2; DO-end leads clipped."),
-    ((272, 132), "SW4 MODE: standalone modes / OTA arming. D3: status (updating, update failed, low battery)."),
+    ((272, 132), "SW4 RESET (RUN to GND); hold BOOT + tap RESET = bootloader. D3: status (updating, update failed, low battery)."),
     ((272, 176), "Zone 1-16 = code 0-F + 1. Common to GND, internal pull-ups."),
     ((24, 204), "H1-H3: M3 enclosure holes. H4-H7: SMT M3 standoffs for the 3W LED (M3x4 screws from the top)."),
 ]

@@ -14,7 +14,7 @@ Layout (see docs/hardware.md, "Integrated puck PCB"):
 - Top band above the LED: USB-C at the top edge (no notch: the receptacle sits at the edge), RP2040 under it with the
   QSPI flash to the upper left and the crystal below, decoupling around the QFN; power switch FETs, battery sense, INA
   cut jumper and the INA260 test row upper left; TPS61023 boost upper right; LDO and the VSYS diodes between.
-- Top band below the LED: the bare RFM69HCW module, its antenna (U.FL or a wire pad) toward the bottom edge, and the
+- Top band below the LED: the bare RFM69HCW module, its antenna wire hole toward the bottom edge, and the
   SWD / UART / RUN pogo row.
 - Sides: zone switch lower left, LED wire pads + data buffer right, 1000 uF cap lower right (as on the carrier).
 """
@@ -60,7 +60,7 @@ PLACE = {
     "R12": (7.2, -22.4, 90, "F"),
     "U3": (-8.9, -36.4, 0, "F"), "C11": (-8.9, -40.6, 0, "F"), "R13": (-7.6, -31.6, 90, "F"),
     "SW3": (-12.6, -27.2, 0, "F"),          # BOOT
-    "SW4": (13.0, -26.0, 0, "F"),           # MODE
+    "SW4": (13.0, -26.0, 0, "F"),           # RESET
     "D3": (9.6, -19.8, 0, "F"), "R14": (9.6, -17.6, 0, "F"),
     # ---- power switch, battery sense, INA cut + test row (upper left, as the carrier)
     "J3": (-31.5, -27.6, 0, "F"),
@@ -79,7 +79,7 @@ PLACE = {
     "TP4": (33.0, -31.0, 0, "F"),
     # ---- radio module below the LED, antenna toward the bottom edge
     "U7": (0.0, 27.0, 0, "F"), "C25": (12.6, 25.4, 0, "F"), "C26": (12.6, 27.4, 0, "F"),
-    "J4": (9.5, 38.8, 0, "F"), "TP17": (15.0, 40.0, 0, "F"),
+    "TP17": (15.0, 40.0, 0, "F"),
     # SWD / UART / RUN pogo row (2.54 mm pitch)
     "TP11": (-16.5, 41.0, 0, "F"), "TP12": (-13.96, 41.0, 0, "F"), "TP13": (-11.42, 41.0, 0, "F"),
     "TP14": (-8.88, 41.0, 0, "F"), "TP15": (-6.34, 41.0, 0, "F"), "TP16": (-3.8, 41.0, 0, "F"),
@@ -232,7 +232,7 @@ LABELS = [  # (text, x, y, side, size): board-level notes
     ("+", -29.4, -27.6, "F", 1.0), ("-", -29.4, -25.06, "F", 1.0), ("3-5V", -31.5, -23.1, "F", 0.8),
     ("RFM69HCW", 0.0, 27.0, "F", 1.2),
     ("INA260: cut JP1 (top)", -21.5, -40.6, "B", 0.8),
-    ("BOOT", -12.6, -31.4, "F", 0.8), ("MODE", 13.0, -21.8, "F", 0.8),
+    ("BOOT", -12.6, -31.4, "F", 0.8), ("RESET", 13.0, -21.8, "F", 0.8),
     ("#", -20.3, 30.9, "B", 1.0),
     # INA260 row names on the bottom (the pads are through-hole), staggered: no room on top this close to the edge
     ("VIN+", -27.9, -35.4, "B", 0.8), ("VIN-", -25.36, -34.0, "B", 0.8), ("GND", -22.82, -35.4, "B", 0.8),

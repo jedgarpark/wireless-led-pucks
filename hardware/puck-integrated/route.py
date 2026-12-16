@@ -62,8 +62,7 @@ def stitch(board, step=4.0, r_max=44.0, margin=0.9):
 
 def hand_routes(board):
     """Tracks Freerouting can't or won't lay, added after the import:
-    - RF_ANT (it won't enter the antenna keepout): module pad 9 -> the U.FL center pin from its open side (-x, between
-      the ground pads' ends) and pad 9 -> the antenna wire pad, 0.5 mm on the top.
+    - RF_ANT (it won't enter the antenna keepout): module pad 9 -> the antenna wire hole, 0.5 mm on the top.
     (The RP2040 TESTEN stub is a locked pre-route in gen_board.py.)"""
     def pad(ref, n):
         return next(p for p in board.FindFootprintByReference(ref).Pads() if p.GetNumber() == n).GetPosition()
@@ -73,10 +72,18 @@ def hand_routes(board):
             board.Add(t)
     off = lambda p, dx, dy: pcbnew.VECTOR2I(p.x + MM(dx), p.y + MM(dy))
     ant = board.FindNet("/RF_ANT")
-    p9, ufl, wire = pad("U7", "9"), pad("J4", "1"), pad("TP17", "1")
-    x_in = ufl.x - MM(1.4)
-    track([p9, pcbnew.VECTOR2I(x_in, p9.y + MM(1.6)), pcbnew.VECTOR2I(x_in, ufl.y), ufl], ant, 0.5)
+    p9, wire = pad("U7", "9"), pad("TP17", "1")
     track([p9, off(p9, 3.5, 0.4), wire], ant, 0.5)
+
+def fix_thin_vias(board, min_ring=0.1):
+    """Freerouting sometimes lays a via at the board's minimum size (0.5 mm) with its net class's larger drill
+    (0.4 mm), leaving a 0.05 mm ring. Give such vias their net class's diameter (drill + 0.4)."""
+    n = 0
+    for v in board.GetTracks():
+        if v.GetClass() == "PCB_VIA" and (pcbnew.ToMM(v.GetWidth(pcbnew.F_Cu)) - pcbnew.ToMM(v.GetDrillValue())) / 2 < min_ring:
+            d = max(0.6, pcbnew.ToMM(v.GetDrillValue()) + 0.4)   # the net classes: 0.3 drill / 0.6, 0.4 / 0.8
+            v.SetWidth(MM(d)); n += 1
+    print("thin vias widened:", n)
 
 def drop_floating_vias(board):
     """Remove GND stitching vias that ended up connected on fewer than both layers after the final fill."""
@@ -194,8 +201,8 @@ def ground_repair(board, margin=0.5, step=0.1):
                     y += MM(step)
                 x += MM(step)
         if not done:
-            print("  no spot to join the piece at", [(round(pcbnew.ToMM(isl[i][2].Center().x) - 100, 1),
-                                                      round(pcbnew.ToMM(isl[i][2].Center().y) - 100, 1)) for i in piece])
+            print("  no spot to join the piece at", [(round(pcbnew.ToMM(isl[i][2].GetCenter().x) - 100, 1),
+                                                      round(pcbnew.ToMM(isl[i][2].GetCenter().y) - 100, 1)) for i in piece])
     print("ground repair vias:", added)
     return added
 
@@ -205,8 +212,8 @@ def ground_check(board):
     isl, comps = ground_pieces(board)
     print(f"ground pour: {len(isl)} islands in {len(comps)} connected piece(s)")
     for m in comps[:-1]:
-        print("  separate piece:", [("F" if isl[i][0] == pcbnew.F_Cu else "B", round(pcbnew.ToMM(isl[i][2].Center().x) - 100, 1),
-                                    round(pcbnew.ToMM(isl[i][2].Center().y) - 100, 1)) for i in m])
+        print("  separate piece:", [("F" if isl[i][0] == pcbnew.F_Cu else "B", round(pcbnew.ToMM(isl[i][2].GetCenter().x) - 100, 1),
+                                    round(pcbnew.ToMM(isl[i][2].GetCenter().y) - 100, 1)) for i in m])
     return len(comps)
 
 def main():
@@ -220,6 +227,7 @@ def main():
         if not ok:
             raise SystemExit("SES import failed")
         hand_routes(board)
+        fix_thin_vias(board)
         # fill keeping islands, stitch them (pockets enclosed by tracks get a via), then fill again dropping
         # whatever is still floating
         pours = [z for z in board.Zones() if not z.GetIsRuleArea()]
