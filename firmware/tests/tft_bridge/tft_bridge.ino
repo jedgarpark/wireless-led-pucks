@@ -249,6 +249,9 @@ void infoLine(uint8_t k, const char* text, uint8_t size = 2) {
 
 // Zone page, two full-width lines about the pucks in zone z (from ping replies): the most recently heard one in
 // detail, plus how many more. Line 0: count, ID, mode, battery. Line 1: signal both ways, uptime, last heard.
+// The PUCKS button and the zone page's puck lines show only on zones 13-16 (switch positions C-F: C = NON-DMX, D-F reserved for similar modes).
+// Only NON-DMX pucks answer pings so far; a roll call of every zone's pucks is planned (docs/protocol.md).
+inline bool pucksZone(int8_t z0) { return z0 >= 12 && z0 < 16; }   // z0 = 0-based zone (selected)
 void puckLine(uint8_t k, const char* text, uint16_t color = TEXT_COLOR) {
   puckText.fillScreen(HX8357_BLACK);
   puckText.setTextColor(color);
@@ -263,6 +266,7 @@ void drawPuckLine(uint8_t k, uint8_t z) {
   for (uint8_t i = 0; i < numPucks; i++)
     if (pucks[i].zone == z) { n++; if (!p || (int32_t)(pucks[i].heardMs - p->heardMs) > 0) p = &pucks[i]; }
   char buf[48];
+  if (!pucksZone(z - 1)) { puckLine(k, ""); return; }   // zones 1-12: DMX pucks don't answer pings (yet)
   if (!p) { puckLine(k, k == 0 ? "Pucks: none heard (ping 1/s)" : ""); return; }
   uint32_t ago = (millis() - p->heardMs) / 1000;
   bool stale = millis() - p->heardMs >= PUCK_STALE_MS;
@@ -404,7 +408,8 @@ void drawInfoItem(uint8_t k) {
       btnText.fillScreen(HX8357_BLACK); btnText.setTextColor(TEXT_COLOR); btnText.setTextSize(2);
       btnText.setCursor((BTN_TXT_W - 12 * 7) / 2, 0); btnText.print("< ZONES");
       tft.drawRGBBitmap(BACK_X + (BACK_W - BTN_TXT_W) / 2, y + (h - 16) / 2, btnText.getBuffer(), BTN_TXT_W, 16);
-      drawButton(PUCKS_X, PUCKS_W, "PUCKS >");
+      if (pucksZone(selected)) drawButton(PUCKS_X, PUCKS_W, "PUCKS >");
+      else tft.fillRect(PUCKS_X, y, PUCKS_W, h, HX8357_BLACK);
       break;
     }
   }
@@ -515,16 +520,20 @@ void handleTouch(int16_t x, int16_t y) {
   // Zone page
   if (y >= H - BAR_H) {
     if (x >= BACK_X && x < BACK_X + BACK_W) { Serial.printf("[touch] back to the grid\n"); openPage(PAGE_GRID); }
-    else if (x >= PUCKS_X && x < PUCKS_X + PUCKS_W) { Serial.printf("[touch] pucks page\n"); openPage(PAGE_PUCKS); }
+    else if (x >= PUCKS_X && x < PUCKS_X + PUCKS_W && pucksZone(selected)) {
+      Serial.printf("[touch] pucks page\n"); openPage(PAGE_PUCKS);
+    }
     return;
   }
   if (y >= MINI_Y0) {                             // the strip: switch zones in place
     uint8_t i = (y - MINI_Y0) / MINI_H * 8 + x / TILE_W;
     if (i >= 16 || i == selected) return;
+    int8_t old = selected;
     selectZone(i);
     const uint8_t* f = &dmx[puck::dmxZoneStart(i + 1, DMX_START) - 1];
     for (uint8_t k = 0; k < 5; k++) zoneRaw[k] = f[k];
     infoDirty |= (1 << INFO_TITLE) | (1 << INFO_LINE1) | (1 << INFO_LINE2) | (1 << INFO_LINE3) | (1 << INFO_SWATCH) | INFO_PUCKS;
+    if (pucksZone(old) != pucksZone(i)) infoDirty |= 1 << INFO_BAR;   // PUCKS button appears / goes
     infoDrawnMs = 0;
     Serial.printf("[touch] zone page: zone %u\n", i + 1);
   }

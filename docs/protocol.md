@@ -107,6 +107,8 @@ First result (2026-12-15, carrier1 on the bench next to the bridge, at 13 dBm bo
 
 Still to add: chemistry flag (NiMH / alkaline) and firmware version; slotted or backed-off replies for many pucks.
 
+**Planned (noted 2026-12-15, not started): a roll call of every puck, not just NON-DMX ones.** So far only NON-DMX pucks answer pings, so a DMX zone's page shows "none heard" even with pucks in it, and the bridge shows its PUCKS button and the zone page's puck lines only on zones 13–16 (switch positions C–F). The plan: the ping names one zone (the open zone page's, or cycling 1–16), the pucks in that zone answer in time slots picked from their unique ID and only to some pings, so a dozen pucks don't collide, and a zone's roll call takes a few seconds while show frames keep going (the target zone needs a byte: frame one byte longer, every puck and the bridge reflashed once). The zone and PUCKS pages would then list every puck found in any zone with battery, signal both ways and seconds since heard (LOST after a few seconds), for a pre-show battery check; color swatches only for NON-DMX pucks, and later an identify (blink) button for DMX-zone pucks.
+
 ## Bridge → puck commands
 
 **First command working (2026-12-15): set color**, addressed to one puck by unique ID. On the bridge: zone page → **PUCKS >** → tap a puck → tap a color swatch (red, orange, yellow, green, cyan, blue, magenta, white) or **OFF**. The message in the bottom bar shows `OK n ms`, `REFUSED: DMX zone` or `no answer`.
