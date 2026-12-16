@@ -14,7 +14,7 @@ Layout (see docs/hardware.md, "Integrated puck PCB"):
 - Top band above the LED: USB-C at the top edge (no notch: the receptacle sits at the edge), RP2040 under it with the
   QSPI flash to the upper left and the crystal below, decoupling around the QFN; power switch FETs, battery sense, INA
   cut jumper and the INA260 test row upper left; TPS61023 boost upper right; LDO and the VSYS diodes between.
-- Top band below the LED: the bare RFM69HCW module, its antenna wire hole toward the bottom edge, and the
+- Top band below the LED: the bare radio module (DreamLNK DL-RFM69HC), its antenna wire hole toward the bottom edge, and the
   SWD / UART / RUN pogo row.
 - Sides: zone switch lower left, LED wire pads + data buffer right, 1000 uF cap lower right (as on the carrier).
 """
@@ -230,19 +230,18 @@ LABELS = [  # (text, x, y, side, size): board-level notes
     ("LED IN", 37.1, -10.0, "F", 0.8),
     ("ZONE", -33.0, 4.4, "F", 1.0), ("0-F = 1-16", -33.0, 6.2, "F", 0.8),
     ("+", -29.4, -27.6, "F", 1.0), ("-", -29.4, -25.06, "F", 1.0), ("3-5V", -31.5, -23.1, "F", 0.8),
-    ("RFM69HCW", 0.0, 27.0, "F", 1.2),
+    ("DL-RFM69HC", 0.0, 27.0, "F", 1.2),
     ("INA260: cut JP1 (top)", -21.5, -40.6, "B", 0.8),
     ("BOOT", -12.6, -31.4, "F", 0.8), ("RESET", 13.0, -21.8, "F", 0.8),
     ("#", -20.3, 30.9, "B", 1.0),
     # INA260 row names on the bottom (the pads are through-hole), staggered: no room on top this close to the edge
     ("VIN+", -27.9, -35.4, "B", 0.8), ("VIN-", -25.36, -34.0, "B", 0.8), ("GND", -22.82, -35.4, "B", 0.8),
     ("3V3", -20.28, -34.0, "B", 0.8), ("SDA", -17.74, -35.4, "B", 0.8), ("SCL", -15.2, -34.0, "B", 0.8),
-    ("JLCJLCJLCJLC", 0.0, 4.0, "B", 0.8),
 ]
-BRAND_TOP = BRAND + ("TOP",)
+BRAND_TOP = BRAND
 BRAND_TOP_AT = (25.0, 24.6)
-BRAND_BOT = BRAND + ("BOTTOM", "3xAA NiMH or alkaline")
-RADIO_BOT = (("RADIO: RFM69HCW", 0.9), ("915 MHz, 78 mm ANT", 0.8), ("433 MHz regions:", 0.8),
+BRAND_BOT = BRAND + ("3xAA NiMH or alkaline",)
+RADIO_BOT = (("RADIO: DL-RFM69HC", 0.9), ("915 MHz, 78 mm ANT", 0.8), ("433 MHz regions:", 0.8),
              ("433 MHz module", 0.8), ("+ 165 mm ANT", 0.8), ("+ set FREQ_HZ", 0.8))
 RADIO_AT = (10.0, 30.0, 1.6)
 NUMBER_BOX = (-19.0, 28.8, -28.0, 33.0)
