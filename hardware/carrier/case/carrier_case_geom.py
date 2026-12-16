@@ -64,14 +64,17 @@ CAP_WALL = P("CAP_WALL", 2.2)        # cap skirt wall outside the thread teeth
 GRIP = P("GRIP", 0)                 # grip ribs around each cap (0 = smooth)
 GRIP_A = P("GRIP_A", 0.5)            # rib height (half the peak-to-valley)
 OPEN_CHAMFER = P("OPEN_CHAMFER", 1.0)  # 45 deg chamfer on the window's outer edge
+TOP_FILLET = P("TOP_FILLET", 0.0)    # round on the top cap's top outer edge (0 = sharp; limited to keep the wall whole)
 BELOW = P("BELOW", 16.5)             # board underside to the base cap's floor (holders + the cells' overhang)
 FLOOR = P("FLOOR", 2.0)
+BASE_FILLET = P("BASE_FILLET", 0.0)  # round on the base cap's bottom outer edge (0 = sharp; limited likewise)
 TAB_W = P("TAB_W", 10.0)             # tab width (tangential)
 TAB_SKIN = P("TAB_SKIN", 1.2)        # plastic between the board and the nut
 TAB_REACH = P("TAB_REACH", 5.0)      # tab reaches this far inside the hole center
 SCREW_D = P("SCREW_D", 3.4)          # M3 clearance
 NUT_AF = P("NUT_AF", 5.8)            # M3 nut 5.5 across flats + clearance
-USB_SLOT = P("USB_SLOT", 1)          # 1 = opening for USB-C, 0 = none
+USB_SLOT = P("USB_SLOT", 1)          # 1 = opening for USB-C; 2 = notch open to the ring top (unscrew the top cap to
+                                     # plug in: lets LED_GAP go lower than the slot allows); 0 = none
 USB_W = P("USB_W", 13.0)
 USB_H = P("USB_H", 7.5)
 USB_Z = P("USB_Z", 10.5)             # USB-C center above the board top (QT Py on socket headers: measure)
@@ -109,6 +112,26 @@ R_OPEN = min(CAP_OPENING / 2.0, RO - 3.0)
 R_DIFF = RO - 0.3                    # passes the cap's female teeth (crest at RO + TH_CLR)
 R_DHOLE = max(0.0, min(DIFF_HOLE / 2.0, R_OPEN))   # never wider than the cap window: the flange must overlap it
 USB_ZC = PCB_T + USB_Z
+
+
+def _seg_dist(p, a, b):
+    ax, az = b[0] - a[0], b[1] - a[1]
+    t = max(0.0, min(1.0, ((p[0] - a[0]) * ax + (p[1] - a[1]) * az) / (ax * ax + az * az or 1e-9)))
+    return math.hypot(p[0] - a[0] - t * ax, p[1] - a[1] - t * az)
+
+
+def fit_fillet(want, r_edge, z_edge, down, inner, margin=0.8):
+    """Largest fillet <= want on the outer edge (r_edge, z_edge) whose arc stays margin clear of the part's inside
+    surface (inner: (r, z) polyline in the profile). down: the arc runs down from a top edge (else up)."""
+    f = max(0.0, want)
+    while f > 0.05:
+        cr, cz = r_edge - f, (z_edge - f) if down else (z_edge + f)
+        arc = [(cr + f * math.sin(math.radians(a)), cz + (1 if down else -1) * f * math.cos(math.radians(a)))
+               for a in range(0, 91, 5)]
+        if min(_seg_dist(p, inner[i], inner[i + 1]) for p in arc for i in range(len(inner) - 1)) >= margin:
+            return f
+        f -= 0.05
+    return 0.0
 ANT_ZC = PCB_T + ANT_Z
 
 
@@ -234,6 +257,20 @@ def make_geometry():
         path = rg.LineCurve(rg.Point3d(0, 0, za), rg.Point3d(0, 0, zb))
         return solidify(face.CreateExtrusion(path, True))
 
+    def fillet_cutter(f, r_edge, z_edge, down):
+        """Ring that rounds the outer edge (r_edge, z_edge) with radius f: what lies outside the quarter circle."""
+        s = 1.0 if down else -1.0
+        cr, cz = r_edge - f, z_edge - s * f
+        far = r_edge + GRIP_A + 3.0                      # past the grip ribs too (they are rounded on the same profile)
+        a, b = rg.Point3d(cr, 0, z_edge + s), rg.Point3d(cr, 0, z_edge)
+        m = rg.Point3d(cr + f * math.sqrt(0.5), 0, cz + s * f * math.sqrt(0.5))
+        c, d, e = rg.Point3d(r_edge, 0, cz), rg.Point3d(far, 0, cz), rg.Point3d(far, 0, z_edge + s)
+        segs = [rg.Line(a, b).ToNurbsCurve(), rg.Arc(b, m, c).ToNurbsCurve(), rg.Line(c, d).ToNurbsCurve(),
+                rg.Line(d, e).ToNurbsCurve(), rg.Line(e, a).ToNurbsCurve()]
+        prof = rg.Curve.JoinCurves(segs, tol)[0]
+        rs = rg.RevSurface.Create(prof, rg.Line(rg.Point3d(0, 0, 0), rg.Point3d(0, 0, 1)))
+        return solidify(rg.Brep.CreateFromRevSurface(rs, True, True))
+
     problems, report = [], []
     female_base = BASE_W - 2 * TH_AX_CLR
     female_crest = max(0.1, CREST - 2 * TH_AX_CLR)
@@ -259,7 +296,10 @@ def make_geometry():
         problems.append("ring: union of threads/tabs failed")
     cuts = list(tab_cuts)
     cuts.append(("SW1 slot", wall_slot(SW1_DEG, SW1_W, SW1_H, SW1_Z, 1.0, RI - 1.0, RC + 1.0)))
-    if USB_SLOT >= 0.5:
+    if USB_SLOT >= 1.5:   # notch: from the slot's bottom edge up through the ring's top end (and its thread)
+        z_lo, z_hi = USB_ZC - USB_H / 2.0, Z_SEAT + 3.0
+        cuts.append(("USB notch", wall_slot(USB_DEG, USB_W, z_hi - z_lo, (z_lo + z_hi) / 2.0, 2.0, RI - 1.0, RC + 1.0)))
+    elif USB_SLOT >= 0.5:
         cuts.append(("USB slot", wall_slot(USB_DEG, USB_W, USB_H, USB_ZC, 2.0, RI - 1.0, RC + 1.0)))
     cuts.append(("antenna groove", revolve([(RI - 0.5, ANT_ZC - ANT_W / 2.0), (RI + ANT_D, ANT_ZC - ANT_W / 2.0),
                                             (RI + ANT_D, ANT_ZC + ANT_W / 2.0), (RI - 0.5, ANT_ZC + ANT_W / 2.0)],
@@ -271,6 +311,10 @@ def make_geometry():
     void = revolve([(0.0, Z_FLOOR_TOP), (RI - 1.5, Z_FLOOR_TOP), (RI - 1.5, Z_RB), (BORE, Z_RB),
                     (BORE, BOT_TH[1] + 1.5), (0.0, BOT_TH[1] + 1.5)])
     base = diff(base, [("inside", void)], problems, "base cap")
+    f_base = fit_fillet(BASE_FILLET, CAP_R, Z_BOT, False,
+                        [(0.0, Z_FLOOR_TOP), (RI - 1.5, Z_FLOOR_TOP), (RI - 1.5, Z_RB), (BORE, Z_RB), (BORE, BOT_TH[1])])
+    if base is not None and f_base > 0.05:
+        base = diff(base, [("bottom fillet", fillet_cutter(f_base, CAP_R, Z_BOT, False))], problems, "base cap")
     if base is not None:
         base, ok = union([base, thread(BOT_TH[0] - PITCH / 2.0 + TH_AX_CLR, BORE, TH_DEPTH, female_base, female_crest, False, TURNS)])
         if not ok:
@@ -282,6 +326,9 @@ def make_geometry():
     void = revolve([(0.0, TOP_TH[0] - 1.5), (BORE, TOP_TH[0] - 1.5), (BORE, Z_FLANGE), (R_OPEN, Z_FLANGE),
                     (R_OPEN, Z_TOP - ch), (R_OPEN + ch + 1.0, Z_TOP + 1.0), (0.0, Z_TOP + 1.0)])
     top = diff(top, [("inside", void)], problems, "top cap")
+    f_top = fit_fillet(TOP_FILLET, CAP_R, Z_TOP, True, [(BORE, TOP_TH[0]), (BORE, Z_FLANGE), (R_OPEN, Z_FLANGE)])
+    if top is not None and f_top > 0.05:
+        top = diff(top, [("top fillet", fillet_cutter(f_top, CAP_R, Z_TOP, True))], problems, "top cap")
     if top is not None:
         top, ok = union([top, thread(TOP_TH[0] + PITCH / 2.0 + TH_AX_CLR, BORE, TH_DEPTH, female_base, female_crest, False, TURNS)])
         if not ok:
@@ -353,16 +400,22 @@ def make_geometry():
     report.append("diffuser underside %.1f mm above the board top, %.1f above the tallest part"
                   % (LED_GAP, LED_GAP - TOP_PARTS_H))
     report.append("window: %.1f mm (cap flange %.1f thick)" % (2 * R_OPEN, CAP_T))
+    for label, want, got in (("top cap top edge", TOP_FILLET, f_top), ("base cap bottom edge", BASE_FILLET, f_base)):
+        if want > 0.05:
+            report.append("fillet, %s: %.1f mm%s" % (label, got, "" if got >= want - 0.05 else
+                          " (asked %.1f: limited so the wall stays at least 0.8 thick)" % want))
     if LED_GAP - TOP_PARTS_H < 1.0:
         report.append("WARNING: diffuser within 1 mm of the tallest part (QT Py on sockets may be taller: check)")
-    if USB_SLOT >= 0.5 and USB_ZC + USB_H / 2.0 > TOP_TH[0] - 0.5:
-        report.append("WARNING: USB slot reaches the top thread zone / cap skirt (raise LED_GAP or lower USB_Z)")
+    if 0.5 <= USB_SLOT < 1.5 and USB_ZC + USB_H / 2.0 > TOP_TH[0] - 0.5:
+        report.append("WARNING: USB slot reaches the top thread zone / cap skirt (raise LED_GAP, lower USB_Z, "
+                      "or USB_SLOT 2 = notch)")
     report.append("base: floor %.1f mm under the board (%.1f below the holders)" % (BELOW, BELOW - BOTTOM_PARTS_D))
     report.append("tabs: M3 from the top, nut in a hex channel from below; screw length >= %.1f (M3 x 6 or x 8)"
                   % (PCB_T + TAB_SKIN + 2.4))
     report.append("antenna groove: %.0f deg (%.0f mm of wire) at %.1f mm above the board top"
                   % (ANT_ARC, math.radians(ANT_ARC) * (RI + ANT_D / 2.0), ANT_Z))
-    report.append("USB slot: %s" % ("open" if USB_SLOT >= 0.5 else "none"))
+    report.append("USB slot: %s" % ("notch open to the ring top (unscrew the top cap to plug in)" if USB_SLOT >= 1.5
+                                    else "open" if USB_SLOT >= 0.5 else "none"))
     return finals, fit, refs, report
 
 
