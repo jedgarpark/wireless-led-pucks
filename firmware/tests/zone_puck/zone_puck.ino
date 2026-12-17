@@ -305,9 +305,18 @@ constexpr int8_t   SEQ_SLACK = 4;        // packets of timing slack when telling
   constexpr int STATUS_PIXEL_POWER = NEOPIXEL_POWER;   // GPIO11 = on-board NeoPixel power
   #define STATUS_ON_PIXEL 1
 #elif defined(ARDUINO_ADAFRUIT_FEATHER_RP2040_RFM) && defined(PUCK_EXT_LED)
-  // Feather 3W puck (EXTLED=1): show LED on D5 (via 330 ohm -> NeoRGB shifter -> 3W NeoPixel), on-board
-  // NeoPixel (GPIO4, always powered: no power pin) is the status light. docs/hardware.md, "Feather 3W puck".
-  constexpr int SHOW_PIXEL_PIN = 5;
+  // Feather 3W puck (EXTLED=1): show LED on D5 (Pro - breadboard (Feather): via 330 ohm -> NeoRGB shifter -> 3W
+  // NeoPixel), on-board NeoPixel (GPIO4, always powered: no power pin) is the status light. docs/hardware.md.
+  // LEDPIN=<pin> (-DSHOW_PIN) moves the show LED: NeoPuck Lite uses LEDPIN=A1 (GPIO27, neater wiring; free because
+  // the Lite sets its zone with BOOT, not the zone switch pins A1/A2/A3/D24).
+  #ifndef SHOW_PIN
+  #define SHOW_PIN 5
+  #endif
+  constexpr int SHOW_PIXEL_PIN = SHOW_PIN;
+  #ifdef PUCK_ZONE_SWITCH
+  static_assert(SHOW_PIN != A1 && SHOW_PIN != A2 && SHOW_PIN != A3 && SHOW_PIN != 24,
+                "LEDPIN: that pin is a zone switch bit (A1/A2/A3/D24) in ZONE_SW builds");
+  #endif
   constexpr int STATUS_PIXEL_POWER = -1;
   #define STATUS_ON_PIXEL 1
 #else
