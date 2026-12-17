@@ -128,6 +128,27 @@ static_assert(PUCK_ZONE >= 1 && PUCK_ZONE <= 16, "PUCK_ZONE must be 1..16");
   #error "ZONE_SW: no zone switch pins for this board (QT Py RP2040, Xiao RP2040 or Feather RP2040 RFM)"
 #endif
 #endif
+// ZONE_BTN=1 builds (-DPUCK_ZONE_BUTTON), for the NeoPuck Lite: no zone switch. The zone is set with the board's
+// BOOT button and kept in flash (EEPROM emulation, last flash sector); PUCK_ZONE is used until one is saved.
+//   Within ZONE_BTN_WINDOW_MS of power-up or reset, hold BOOT for 2 s: the show light glows dim white (setup).
+//   Let go, then tap BOOT once per zone (1-16; 13 = NON-DMX). Each tap flashes white; after a short pause the
+//   puck blinks the count back (red, blue for 13). Hold BOOT 2 s to save: solid green, let go: three green flashes, restart
+//   and plays the new zone code. Holding without tapping, or 60 s without a press, leaves the zone unchanged.
+// (Holding BOOT while plugging in or pressing reset still enters the bootloader: start the hold after power-up.)
+#ifdef PUCK_ZONE_BUTTON
+#ifndef ARDUINO_ARCH_RP2040
+  #error "ZONE_BTN: needs an RP2040 board (reads the BOOTSEL button)"
+#endif
+#ifdef PUCK_ZONE_SWITCH
+  #error "ZONE_BTN and ZONE_SW: pick one way to set the zone"
+#endif
+#include <EEPROM.h>
+constexpr uint8_t  ZONE_EE_MAGIC = 0x5A;         // byte 0: marks a saved zone; byte 1: the zone (1..16)
+#ifndef ZONE_BTN_WINDOW_MS
+#define ZONE_BTN_WINDOW_MS 15000                 // the hold must start this soon after boot (covers the zone code)
+#endif
+bool zoneSaved = false;
+#endif
 uint8_t ZONE = PUCK_ZONE;
 uint8_t ZONE_CODE = 0xFF;          // raw switch code, 0xFF = no switch (build setting)
 // Zone switch position C (code 0xC, would be zone 13) is reserved: NON-DMX mode (2026-12-15). The puck
@@ -146,6 +167,12 @@ void readZone() {
   ZONE_CODE = code;
   ZONE = code + 1;
   nonDmx = code == NONDMX_CODE;
+#elif defined(PUCK_ZONE_BUTTON)
+  EEPROM.begin(256);
+  uint8_t z = EEPROM.read(1);
+  zoneSaved = EEPROM.read(0) == ZONE_EE_MAGIC && z >= 1 && z <= 16;
+  if (zoneSaved) ZONE = z;
+  nonDmx = ZONE == NONDMX_CODE + 1;   // ZONE_CODE stays 0xFF: no switch
 #endif
 }
 // Hard power cap: max total channel cost (capCost below; red at 255 costs 255). On the 3W NeoPixel
@@ -449,11 +476,14 @@ void setup() {
   logf("[puck] zone switch code %X (%s=%u %s=%u %s=%u %s=%u grounded) -> zone %u\n", ZONE_CODE,
        ZONE_PIN_NAMES[0], ZONE_CODE & 1, ZONE_PIN_NAMES[1], (ZONE_CODE >> 1) & 1,
        ZONE_PIN_NAMES[2], (ZONE_CODE >> 2) & 1, ZONE_PIN_NAMES[3], (ZONE_CODE >> 3) & 1, ZONE);
+#elif defined(PUCK_ZONE_BUTTON)
+  logf("[puck] zone %u %s; to change it, hold BOOT 2 s within %u s of power-up\n", ZONE,
+       zoneSaved ? "saved with the BOOT button" : "from the build (none saved yet)", ZONE_BTN_WINDOW_MS / 1000);
 #else
   logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
 #endif
   logf("[puck] unique ID %02X%02X%02X%02X%02X%02X%02X%02X\n", uid[0], uid[1], uid[2], uid[3], uid[4], uid[5], uid[6], uid[7]);
-  if (nonDmx) logf("[puck] switch position %X = NON-DMX mode: 13 blue blinks, then dark; show frames are received "
+  if (nonDmx) logf("[puck] zone 13 (switch position %X) = NON-DMX mode: 13 blue blinks, then dark; show frames are received "
                   "and counted but ignored\n", NONDMX_CODE);
   logf("[puck] zone %u (bank %u, DMX ch %u-%u), radio init: %s (%d)\n",
                 ZONE, MY_BANK, puck::dmxZoneStart(ZONE), puck::dmxZoneStart(ZONE) + puck::DMX_FOOTPRINT - 1,
@@ -548,6 +578,99 @@ bool renderBoot(uint32_t nowMs) {
   showBoot(0.0f);                                          // dark: pucks may be on before the bridge
   return true;
 }
+
+// ---- BOOT-button zone setup (ZONE_BTN=1, see the zone notes at the top) ----
+#ifdef PUCK_ZONE_BUTTON
+constexpr uint32_t ZB_HOLD_MS = 2000, ZB_PAUSE_MS = 1200, ZB_IDLE_MS = 60000, ZB_POLL_MS = 20;
+constexpr uint8_t  ZB_GLOW = 12, ZB_TAP = 80;            // setup glow / tap flash (white, each channel)
+
+// BOOTSEL is read by briefly switching off the flash chip select, so poll it at most every ZB_POLL_MS
+// (that also debounces it). Feeds the watchdog: setup blocks loop().
+bool zbPressed() {
+  static uint32_t last = 0;
+  static bool state = false;
+  rp2040.wdt_reset();
+  uint32_t now = millis();
+  if (now - last >= ZB_POLL_MS) { last = now; state = BOOTSEL; }
+  return state;
+}
+
+// Wait up to ms with the light at (r, g, b). Returns true as soon as BOOT is pressed.
+bool zbShowFor(uint32_t ms, uint8_t r, uint8_t g, uint8_t b) {
+  uint32_t t0 = millis();
+  while (millis() - t0 < ms) { writeShow(r, g, b); if (zbPressed()) return true; delay(1); }
+  return false;
+}
+
+// Show (r, g, b) for ms regardless of the button (save confirmation).
+void zbFlash(uint32_t ms, uint8_t r, uint8_t g, uint8_t b) {
+  uint32_t t0 = millis();
+  while (millis() - t0 < ms) { writeShow(r, g, b); rp2040.wdt_reset(); delay(1); }
+}
+
+// Blink n back: red, blue for zone 13 (NON-DMX), same timing as the boot code. Stops if BOOT is pressed.
+void zbBlinkCount(uint8_t n) {
+  bool blue = n == NONDMX_CODE + 1;
+  if (zbShowFor(BOOT_LEAD_MS, 0, 0, 0)) return;
+  for (uint8_t i = 0; i < n; i++) {
+    if (zbShowFor(BOOT_ON_MS, blue ? 0 : BOOT_LEVEL, 0, blue ? BOOT_LEVEL : 0)) return;
+    if (zbShowFor(BOOT_BLINK_MS - BOOT_ON_MS, 0, 0, 0)) return;
+  }
+}
+
+void zoneSetup() {
+  logf("[puck] zone setup: tap BOOT once per zone (1-16), then hold 2 s to save\n");
+  setStatus(false, 0, 0, 0);
+  while (zbPressed()) writeShow(ZB_GLOW, ZB_GLOW, ZB_GLOW);   // wait for the entry hold to end
+  uint8_t count = 0;
+  bool echoed = true;                                          // count already blinked back
+  uint32_t idleMs = millis();
+  for (;;) {
+    writeShow(ZB_GLOW, ZB_GLOW, ZB_GLOW);
+    if (zbPressed()) {
+      uint32_t t0 = millis();
+      while (zbPressed() && millis() - t0 < ZB_HOLD_MS) writeShow(ZB_TAP, ZB_TAP, ZB_TAP);
+      if (zbPressed()) {                                       // held 2 s: save (or cancel) and restart
+        if (count) {
+          EEPROM.write(0, ZONE_EE_MAGIC); EEPROM.write(1, count); EEPROM.commit();
+          logf("[puck] zone %u saved, restarting\n", count);
+          while (zbPressed()) writeShow(0, BOOT_LEVEL, 0);     // solid green while still held: saved, let go
+          for (int i = 0; i < 3; i++) { zbFlash(150, 0, BOOT_LEVEL, 0); zbFlash(150, 0, 0, 0); }
+        } else {
+          logf("[puck] zone setup cancelled (no taps), zone %u unchanged\n", ZONE);
+          while (zbPressed()) writeShow(0, 0, 0);
+          zbFlash(600, 0, 0, 0);
+        }
+        rp2040.reboot();
+      }
+      count = count % 16 + 1;                                  // tap
+      echoed = false;
+      idleMs = millis();
+      logf("[puck] zone setup: %u\n", count);
+    } else if (!echoed && millis() - idleMs >= ZB_PAUSE_MS) {
+      zbBlinkCount(count);
+      echoed = true;
+      idleMs = millis();
+    } else if (millis() - idleMs >= ZB_IDLE_MS) {
+      logf("[puck] zone setup timed out, zone %u unchanged\n", ZONE);
+      writeShow(0, 0, 0);
+      rp2040.reboot();
+    }
+    delay(1);
+  }
+}
+
+// Called from loop() in the first ZONE_BTN_WINDOW_MS: a 2 s hold of BOOT enters setup.
+void checkZoneButton(uint32_t now) {
+  static uint32_t downMs = 0;
+  static uint32_t last = 0;
+  if (now - last < ZB_POLL_MS) return;
+  last = now;
+  if (!BOOTSEL) { downMs = 0; return; }
+  if (!downMs) downMs = now | 1;
+  else if (now - downMs >= ZB_HOLD_MS) zoneSetup();            // doesn't return
+}
+#endif
 
 // ---- Reply to a ping (first round trip, 2026-12-15; PuckProtocol.h / docs/protocol.md) ----
 
@@ -759,6 +882,9 @@ void reinitRadio(const char* why, uint32_t now) {
 void loop() {
 #ifdef ARDUINO_ARCH_RP2040
   rp2040.wdt_reset();
+#endif
+#ifdef PUCK_ZONE_BUTTON
+  if (millis() < ZONE_BTN_WINDOW_MS) checkZoneButton(millis());
 #endif
 #ifdef PUCK_IRQ_POLL
   static uint32_t lastPollUs = 0;

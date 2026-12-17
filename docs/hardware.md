@@ -396,22 +396,21 @@ On-board NeoPixel (status) is GPIO12 with power on GPIO11, same as the QT Py RP2
 - No spare pads. Also usable without a cable: the on-board NeoPixel (status) and, on the QT Py RP2040, the BOOT button as an input (e.g. arming OTA updates).
 - The Pro - integrated PCB uses a bare RP2040 (30 GPIOs), so it can have radio RST and a status LED again; this budget only applies to QT Py/Xiao-based pucks.
 
-## NeoPuck Lite - breadboard: Feather RP2040 RFM69 + LiPo (design, not built yet)
+## NeoPuck Lite - breadboard: Feather RP2040 RFM69 + LiPo (built 2026-12-16)
 
-The simple build, for a Learn Guide: the Pro - breadboard (Feather) with its 3×AA pack, Schottky diode and power switch replaced by one LiPo cell in the Feather's JST jack. The Feather charges it over USB. Same show LED chain (D5 → 330 Ω → NeoRGB → 3W NeoPixel), same zone switch pins, same firmware build (`EXTLED=1`).
+The simple build, for a Learn Guide: the Pro - breadboard (Feather) with its 3×AA pack, Schottky diode and power switch replaced by one LiPo cell in the Feather's JST jack. The Feather charges it over USB. Same show LED chain minus the 330 Ω resistor (D5 → NeoRGB → 3W NeoPixel) and firmware build (`EXTLED=1`), but no zone switch: the zone is set with the Feather's BOOT button and saved in flash (`ZONE_BTN=1`, "Setting the zone" below; decided 2026-12-16, fewer parts and wires for a Learn Guide).
+
+Breadboard diagram (Adafruit Circuit Designer export v3, 2026-12-16): `reference/circuit-designer_NeoPuck_Lite_breadboard_v3/` (`NeoPuck_Lite_breadboard_v3@3x.png`, parts list in `-parts.csv`, project in `.acdc.json`, netlist in `.bundle.json`). It shows the circuit below: LiPo, off switch (#805) on both ENs, MiniBoost, 1000 µF, NeoRGB, 3W LED and the 78 mm wire antenna. No zone switch, no A0 divider, no 330 Ω. Checked against its netlist 2026-12-16. One open question: the netlist puts NeoRGB DOUT on the JST receptacle's port named GND and NeoRGB GND on the one named DATA, although the drawing's wire colors are right; probably the receptacle part's port names are swapped (check its pin labels in Circuit Designer before the guide uses the netlist).
 
 ```
-LiPo (JST) ──► Feather BAT ──┬──► MiniBoost IN
-                             └──► (optional) 1 M ──┬── A0
-                                                   1 M + 100 nF ──► GND
+LiPo (JST) ──► Feather BAT ──► MiniBoost IN
 MiniBoost OUT (5 V) ──┬──► NeoRGB VIN (JST red)
                       └──► 1000 µF (+) ──► 3W NeoPixel 5V
 
-Feather D5 ──► 330 Ω ──► NeoRGB SIG (JST white);  NeoRGB Neo Out ──► 3W NeoPixel DIN
-Zone switch: A1 / A2 / A3 / D24 = bits 1 / 2 / 4 / 8, common ──► GND
+Feather D5 ──► NeoRGB SIG (JST white);  NeoRGB Neo Out ──► 3W NeoPixel DIN
 Off switch (optional): Feather EN + MiniBoost EN ──► switch ──► GND
 Antenna: 78 mm wire on the Feather's antenna pad
-Common GND: Feather, MiniBoost, NeoRGB, 1000 µF (−), 3W NeoPixel, zone switch common
+Common GND: Feather, MiniBoost, NeoRGB, 1000 µF (−), 3W NeoPixel
 ```
 
 | From | To | Notes |
@@ -420,13 +419,17 @@ Common GND: Feather, MiniBoost, NeoRGB, 1000 µF (−), 3W NeoPixel, zone switch
 | Feather BAT | MiniBoost IN | The LED side runs from the cell directly. No Schottky to the USB pin: the Feather runs from BAT, and USB charges the cell |
 | MiniBoost OUT | NeoRGB VIN, 3W LED 5V + 1000 µF | As on the Pro |
 | Feather EN + MiniBoost EN | Switch to GND (optional) | Both are pulled up on their boards (MiniBoost EN measured 3.7 V open; check the Feather's), so grounding them turns off the 3.3 V regulator and the boost together. The cell still charges over USB with the switch off. Without a switch, unplug the battery |
-| D5, zone switch, NeoRGB → LED | As in Pro - breadboard (Feather) | |
-| A0 divider (optional) | 1 M from BAT, 1 M + 100 nF to GND | Only for battery telemetry. Build without `BATT=1` for now: the sag limit and cutoff are tuned for 3×AA (LiPo setting to do) |
+| D5 | NeoRGB SIG | Direct, no 330 Ω (decided 2026-12-16). The Pro's resistor limits current into an unpowered NeoRGB when USB is on and the pack is off; on the Lite the boost runs from BAT, so the NeoRGB is powered whenever the Feather is. Wire kept short |
+| NeoRGB Neo Out | 3W LED DIN | As in Pro - breadboard (Feather) |
+| A0 divider | Left out (decided 2026-12-16) | See "Battery monitoring" below |
 
 - **Power cap:** default to `BUDGET=128` (~0.5 W LED, ~180 mA from the cell, under the cells' 0.5C standard discharge). `BUDGET=255` (~1 W) works but draws ~320–350 mA, 0.65–0.75C; check the cell's rating first.
 - **Runtime (estimates):** 420 mAh: ~2.2 h at `BUDGET=128`, ~1.25 h at 255; 500 mAh: ~2.5 h / ~1.4 h; ~7–8 h with the LED dark. Based on the Pro's measured ~920 mW at full cap plus ~0.2 W estimated for the Feather and radio ("Power / runtime estimates" below).
 - **Charging:** ~200 mA from the Feather's charger, ~2½ h for 420–500 mAh. With the LED on while plugged in, the load can exceed the charge current, so the cell still drains slowly.
-- Firmware: `EXTLED=1 ZONE_SW=1 SHIM=1 RGB=1 BUDGET=128 tools/flash.sh puck firmware/tests/zone_puck` (`ZONE=n` instead of `ZONE_SW=1` before the switch is wired).
+- Firmware: `EXTLED=1 ZONE_BTN=1 SHIM=1 RGB=1 BUDGET=128 tools/flash.sh puck firmware/tests/zone_puck`. `ZONE=n` sets the zone used until one is saved with the button (default 1). First build (2026-12-16, the `puck` Feather, wired per the v3 diagram, no 330 Ω): 20 fps, 0 lost, RSSI ~−30 dBm on the bench; full magenta came out at 76,0,76 under `BUDGET=128`.
+- **Setting the zone (BOOT button):** within 15 s of power-up or reset, hold BOOT for 2 s until the 3W LED glows dim white. Let go, then tap BOOT once per zone (1–16). Each tap flashes white, and after a pause the puck blinks the count back in red. Hold BOOT 2 s to save: the LED turns solid green; let go and it flashes green three times, then the puck restarts and plays its new zone code. Zone 13 is NON-DMX mode and blinks blue. Holding without any taps, or 60 s without a press, cancels and keeps the old zone. The zone survives power-off, and normally reflashing too (it lives in the last flash sector, outside the sketch). Don't hold BOOT while plugging in or pressing reset: that enters the bootloader. **Tested 2026-12-16** on the first Lite - breadboard: entry, taps, blink-back, save (solid green, then three green flashes after release) and restart into the new zone all work.
+- **Battery monitoring: left out** (decided 2026-12-16). No A0 divider and no `BATT=1`: the LiPo's protection circuit stops over-discharge (cuts off at ~3.0 V), and the Feather's charger works without it. The cost: no low-battery warning (the boost holds the LED bright until the cell cuts off, then the puck goes dark at once), no battery level in ping replies, and no sag limit. If a LiPo setting is added (to-do below), the divider can come back as an optional step: 1 M from BAT to A0, 1 M + 100 nF from A0 to GND (wired to BAT without a switch it draws only ~2 µA).
+- [ ] LiPo battery setting for `BATT=1` (noted 2026-12-16): low-battery thresholds for one LiPo cell (about 4.2 V full, 3.6 V low, 3.3 V critical, under the cell's 3.0 V protection cutoff) in place of the 3×AA NiMH/alkaline ones, and a sag limit tuned for the cell; then an optional battery-monitoring step for the Lite guide.
 - **Lite - carrier** (custom PCB) and **Lite - perma** (Adafruit Perma-Proto board) are the same circuit made permanent; not designed yet.
 
 ## NeoPuck Pro - carrier: Xiao or QT Py RP2040 + breakouts (design spec, draft 2026-12-05)
