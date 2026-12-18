@@ -62,6 +62,16 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
   - **Recommendation:** (b), the resistive TFT, is the working option, for touch menus and color picking; (a) stays the simpler fallback if the screen only needs menus, status and the battery check. Either way, **the radio send is the bridge's clock, and display code must never block it.**
   - Stacking: the Feather sits on the Grove shield, so a wing needs stacking headers or a Feather Doubler/Tripler, with the Grove cable still reachable.
 
+**Open question: does the bridge need settings menu items?** (raised 2026-12-18, not decided.) For example, DMX universes or other setup. First thoughts, to check later:
+- **Universe:** a DMX cable carries one universe, so the universe is picked on the SHoW Baby (or on the console's output), not on the bridge. The bridge may only need to *show* that DMX is arriving.
+- **Start address:** `protocol.md` already assumes one (default 1); today it is fixed in code. This is the likeliest first menu item.
+- **Other candidates:**
+  - A radio channel or network ID, so two systems can run side by side without hearing each other.
+  - TX power.
+  - What to do when DMX is lost: hold the last frame, or go dark.
+  - A show lock, so the screen can't be changed by accident during a show.
+- If any of these exist, the bridge has to keep them through a power cycle (in flash), and the pucks have to match any radio setting.
+
 ### DMX input: Unit DMX → Feather RP2040 RFM69
 
 | Unit DMX Grove wire | Feather pin | Notes |
