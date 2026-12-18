@@ -3,7 +3,7 @@
 # This file is the body of the Grasshopper "Python 3 Script" component that make_bridge_case_gh.py builds,
 # and export_bridge_case.py runs it directly too (same pattern as hardware/carrier/case).
 # Inputs: number sliders named after the P("NAME", default) parameters below.
-# Outputs: out (text report), shell, bottom, slider, fit_test, boards (reference).
+# Outputs: out (text report), shell, bottom, slider, fit_test, boards (reference), hardware (screws and nuts).
 #
 # The bridge: Adafruit 3.5" TFT FeatherWing V2 (#3651) with a FeatherWing Tripler (#3417) plugged into its Feather
 # sockets by the Tripler's middle slot; Feather RP2040 RFM69 (#5712) on the Tripler's back slot, Grove + STEMMA QT
@@ -69,6 +69,12 @@ UNIT_W, UNIT_L, UNIT_T, UNIT_D = 24.0, 48.0, 8.5, 32.0
 UNIT_XLR_LEN = 20.0                  # XLR housing length along the unit (reference only)
 LATCH_OUT = 3.6                      # push latch beyond the XLR face (51.6 - 48)
 LEGO_FROM_END, LEGO_PITCH = 12.0, 16.0   # Lego holes: from the Grove end, apart
+# fasteners (McMaster STEP models in reference/, measured): M3 socket head 91290A113 (x 8) / 91290A600 (x 14),
+# M3 hex nut 90593A001, M2.5 x 6 thread-forming 96817A265
+M3_HEAD_D, M3_HEAD_H, M3_D, M3_SOCKET = 5.5, 3.0, 3.0, 2.5
+M3_NUT_AF, M3_NUT_T = 5.5, 2.4
+M25_HEAD_D, M25_HEAD_H, M25_D, M25_L = 4.25, 1.9, 2.5, 6.0
+PLATE_SCREW_L, UNIT_SCREW_L = 8.0, 14.0
 
 # ============================================================== parameters
 CLR = P("CLR", 0.4)                  # boards to the inside walls
@@ -98,8 +104,15 @@ USB_H = P("USB_H", 7.5)
 UNIT_X = P("UNIT_X", 21.0)           # Unit DMX center (X)
 XLR_D = P("XLR_D", 22.0)             # XLR opening (the plug barrel is ~19.5)
 XLR_Z = P("XLR_Z", 15.7)             # XLR center above the unit's flat back (on the floor)
-LATCH_W = P("LATCH_W", 8.0)          # slot for the push latch (open to the bottom: the latch rises through it)
-SMA_X = P("SMA_X", 30.0)             # SMA bulkhead in the back wall, hex inside, washer + nut outside. Default: beside
+LATCH_W = P("LATCH_W", 12.0)         # slot for the push latch, from the XLR opening up (the latch is at the top)
+LATCH_TOP = P("LATCH_TOP", 2.5)      # slot top above the Unit DMX's top: room for the latch to move when pressed
+CRADLE_H = P("CRADLE_H", 7.0)        # Unit DMX cradle on the bottom plate: L-shaped rails along both long sides,
+CRADLE_W = P("CRADLE_W", 4.4)        # each with a foot round the Grove-end corner (middle left open for the plug)
+CRADLE_CLR = P("CRADLE_CLR", 0.25)   # unit to the rails
+CRADLE_FOOT = P("CRADLE_FOOT", 6.3)  # foot reaches this far in under the unit's Grove end
+CRADLE_FOOT_T = P("CRADLE_FOOT_T", 3.1)
+CRADLE_BACK = P("CRADLE_BACK", 5.2)  # rails stop this far short of the XLR face
+SMA_X = P("SMA_X", 32.42)            # SMA bulkhead in the back wall, hex inside, washer + nut outside. Default: beside
 SMA_H = P("SMA_H", 36.8)             # the XLR latch slot, above the Unit DMX. Center height above the floor.
                                      # (Low, toward the USB-C side under the Feather: SMA_X -20, SMA_H 9)
 SMA_D = P("SMA_D", 6.6)              # 1/4-36 thread
@@ -295,10 +308,10 @@ def make_geometry():
                      box((bx, by - NUT_AF / 2.0, nz0), (bx - sx * (BOSS_R + 2.0), by + NUT_AF / 2.0, nz1))))
     # left wall: USB-C
     cuts.append(("USB", wall_hole("x", (X_IN[0] - WALL / 2.0, USB_Y, USB_ZC), USB_W, USB_H, 2.0, WALL + 2.0)))
-    # back wall: XLR keyhole (round opening + latch slot open to the bottom edge), SMA double-D
+    # back wall: XLR keyhole (round opening + latch slot above it), SMA double-D
     cuts.append(("XLR", cyl((UNIT_X, Y_IN[1] - 1.0, XLR_ZC), Y, XLR_D / 2.0, WALL + 2.0)))
-    cuts.append(("XLR latch slot", box((UNIT_X - LATCH_W / 2.0, Y_IN[1] - 1.0, Z_FLOOR - 1.0),
-                                       (UNIT_X + LATCH_W / 2.0, Y_OUT[1] + 1.0, Z_FLOOR + UNIT_D + 0.5))))
+    cuts.append(("XLR latch slot", box((UNIT_X - LATCH_W / 2.0, Y_IN[1] - 1.0, XLR_ZC),
+                                       (UNIT_X + LATCH_W / 2.0, Y_OUT[1] + 1.0, Z_FLOOR + UNIT_D + LATCH_TOP))))
     sma = cyl((SMA_X, Y_IN[1] - 1.0, SMA_ZC), Y, SMA_D / 2.0, WALL + 2.0)
     r = rg.Brep.CreateBooleanIntersection(sma, box((SMA_X - SMA_FLAT / 2.0, Y_IN[1] - 2.0, SMA_ZC - 5.0),
                                                    (SMA_X + SMA_FLAT / 2.0, Y_OUT[1] + 2.0, SMA_ZC + 5.0)), tol)
@@ -337,6 +350,17 @@ def make_geometry():
             box((lx1 - LIP_W, gy0, za), (lx1, gy1, zb))]                         # right
     bars = [bb for bb, (u0, u1) in zip(bars, [(gx0, gx1), (gx0, UNIT_XS[0] - 1.0), (UNIT_XS[1] + 1.0, gx1),
                                                (gy0, gy1), (gy0, gy1)]) if u1 - u0 > 2.0]
+    # Unit DMX cradle (after the user's mockup, 2026-12-17)
+    cy0 = UNIT_Y[0] - CRADLE_CLR - CRADLE_FOOT_T
+    for sgn, xe in ((-1, UNIT_XS[0] - CRADLE_CLR), (1, UNIT_XS[1] + CRADLE_CLR)):
+        xo = xe + sgn * CRADLE_W
+        y_end = UNIT_Y[1] - CRADLE_BACK
+        for bx, by in BOSSES:                      # stop short of a corner boss in the rail's path
+            if min(xe, xo) < bx + BOSS_R and max(xe, xo) > bx - BOSS_R and by > CY:
+                y_end = min(y_end, by - BOSS_R - 0.5)
+        bars.append(box((xe, cy0, Z_FLOOR - 0.2), (xo, y_end, Z_FLOOR + CRADLE_H)))
+        bars.append(box((xo, cy0, Z_FLOOR - 0.2), (xe - sgn * (CRADLE_CLR + CRADLE_FOOT), cy0 + CRADLE_FOOT_T,
+                                                    Z_FLOOR + CRADLE_H)))
     bottom, ok = union([bottom] + bars)
     if not ok:
         problems.append("bottom: union of lip failed")
@@ -391,6 +415,35 @@ def make_geometry():
             ("unit_latch", box((UNIT_X - 3.5, UNIT_Y[1] - 2.0, Z_FLOOR + UNIT_D - 6.0), (UNIT_X + 3.5, UNIT_Y[1] + LATCH_OUT, Z_FLOOR + UNIT_D))),
             ("sma_inside", cyl((SMA_X, Y_IN[1] - 9.0, SMA_ZC), Y, 4.0, 9.0))]
 
+    # ---------------------------------------------------------- hardware (reference: screws and nuts as assembled)
+    def socket_screw(x, y, z0, length):
+        """M3 socket head, head bottom at z0, pointing up."""
+        head = zcyl(x, y, M3_HEAD_D / 2.0, z0, z0 + M3_HEAD_H)
+        sock = hexprism(x, y, M3_SOCKET, z0 - 0.5, z0 + 1.6)
+        r = rg.Brep.CreateBooleanDifference(head, sock, tol)
+        head = max(r, key=vol) if r else head
+        return union([head, zcyl(x, y, M3_D / 2.0, z0 + M3_HEAD_H - 0.1, z0 + M3_HEAD_H + length)])[0]
+
+    def nut(x, y, z0):
+        n = hexprism(x, y, M3_NUT_AF, z0, z0 + M3_NUT_T)
+        r = rg.Brep.CreateBooleanDifference(n, zcyl(x, y, M3_D / 2.0, z0 - 1.0, z0 + M3_NUT_T + 1.0), tol)
+        return max(r, key=vol) if r else n
+
+    head_z = Z_BOT + min(CB_DEPTH, PLATE_T - 0.8) - M3_HEAD_H     # head top at the counterbore's floor
+    hardware = []
+    for i, (bx, by) in enumerate(BOSSES):
+        hardware.append(("plate_screw_%d" % (i + 1), socket_screw(bx, by, head_z, PLATE_SCREW_L)))
+        hardware.append(("plate_nut_%d" % (i + 1), nut(bx, by, Z_FLOOR + NUT_Z + (NUT_T - M3_NUT_T) / 2.0)))
+    for i, (lx, ly) in enumerate(LEGO):
+        hardware.append(("unit_screw_%d" % (i + 1), socket_screw(lx, ly, head_z, UNIT_SCREW_L)))
+        hardware.append(("unit_nut_%d" % (i + 1), nut(lx, ly, Z_FLOOR + UNIT_T)))
+    for i, (hx, hy) in enumerate(TFT_HOLES):
+        h0 = -PCB_T - M25_HEAD_H
+        hardware.append(("tft_screw_%d" % (i + 1), union([zcyl(hx, hy, M25_HEAD_D / 2.0, h0, -PCB_T),
+                                                          zcyl(hx, hy, M25_D / 2.0, -PCB_T - 0.1, -PCB_T + M25_L)])[0]))
+    unit_tip = head_z + M3_HEAD_H + UNIT_SCREW_L - (Z_FLOOR + UNIT_T + M3_NUT_T)
+    plate_tip = head_z + M3_HEAD_H + PLATE_SCREW_L - (Z_FLOOR + NUT_Z + NUT_T)
+
     finals = {"Shell": shell, "Bottom": bottom, "Slider": slider}
     # interference: each printed part against the boards (references shrunk 0.05 so face contact doesn't count)
     def shrunk(b):
@@ -417,6 +470,20 @@ def make_geometry():
         v = sum(x.GetVolume() for x in r) if r else 0.0
         if v > 0.01:
             hits.append("Shell / Slider: %.2f mm3" % v)
+    for hname, hb in hardware:                     # screws and nuts against the printed parts
+        if hb is None:
+            problems.append("hardware: no %s" % hname)
+            continue
+        for pname, part in finals.items():
+            if part is None or (pname == "Shell" and hname.startswith("tft_screw")):
+                continue   # the TFT screws thread into the posts' pilots
+            hs = shrunk(hb)
+            if "screw" in hname:                   # heads seat on the counterbore floors: lift off that contact
+                hs.Transform(rg.Transform.Translation(0, 0, -0.1 if hname.startswith(("plate", "unit")) else 0.1))
+            r = rg.Brep.CreateBooleanIntersection(part, hs, tol)
+            v = sum(x.GetVolume() for x in r) if r else 0.0
+            if v > 0.01:
+                hits.append("%s / %s: %.2f mm3" % (pname, hname, v))
     report.append("interference: " + ("none" if not hits else "; ".join(hits)))
     for k, v in finals.items():
         report.append("%s: %s" % (k, "OK" if v is not None and v.IsSolid else "PROBLEM"))
@@ -436,8 +503,10 @@ def make_geometry():
                                                                skin + NUT_Z + NUT_T + 0.3, skin + BOSS_H))
     report.append("floor %.1f below the Grove connectors; Unit DMX top %.1f, %.1f under the TFT board"
                   % (GROVE_BEND, Z_FLOOR + UNIT_D, -PCB_T - (Z_FLOOR + UNIT_D)))
-    report.append("XLR: %.1f opening, center %.1f above the floor at X %.1f; latch slot %.1f wide to the bottom edge"
-                  % (XLR_D, XLR_Z, UNIT_X, LATCH_W))
+    report.append("XLR: %.1f opening, center %.1f above the floor at X %.1f; latch slot %.1f wide above it, top %.1f "
+                  "above the Unit DMX" % (XLR_D, XLR_Z, UNIT_X, LATCH_W, LATCH_TOP))
+    report.append("screw ends: plate screws %.1f past their nuts, Unit DMX screws %.1f past theirs"
+                  % (plate_tip, unit_tip))
     report.append("Unit DMX: 2x M3 socket/pan head up through the plate and its Lego holes (X %.1f / %.1f), nuts on "
                   "top; screw length >= %.1f (M3 x 14)" % (LEGO[0][0], LEGO[1][0], skin + UNIT_T + 2.4 + 0.5))
     report.append("SMA: X %.1f, %.1f above the floor (D hole %.1f / flats %.1f); hex body %.1f above the Unit DMX, %.1f "
@@ -447,7 +516,7 @@ def make_geometry():
                                                                                  RST_GAP))
     report.append("Enable slider: stem %.1f in a %.1f slot (+/-%.2f travel), lever %.1f wide x %.1f high (measured)"
                   % (EN_STEM, EN_SLOT_Y, (EN_SLOT_Y - EN_STEM) / 2.0, EN_LEVER_W, EN_LEVER_H))
-    return finals, fit, refs, report
+    return finals, fit, refs, report, hardware
 
 
 try:
@@ -457,9 +526,10 @@ except ImportError:
     _IN_RHINO = False
 
 if _IN_RHINO and not globals().get("_NO_AUTORUN"):
-    _f, fit_test, _refs, _report = make_geometry()
+    _f, fit_test, _refs, _report, _hw = make_geometry()
     shell, bottom, slider = _f["Shell"], _f["Bottom"], _f["Slider"]
     fit_test = [fit_test, slider]
     boards = [_b for _, _b in _refs]
+    hardware = [_b for _, _b in _hw]
     for _line in _report:
         print(_line)

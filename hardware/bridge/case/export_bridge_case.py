@@ -30,7 +30,7 @@ LOG = []
 MODE = "Arctic"
 SECTION_X = 21.5
 OUR_LAYERS = ("bridge_shell", "bridge_bottom", "bridge_slider", "bridge_fit_test", "bridge_reference",
-              "bridge_reference_tft", "bridge_preview")   # own names: the carrier export uses the plain ones
+              "bridge_reference_tft", "bridge_preview", "bridge_hardware")   # own names: the carrier export uses the plain ones
 
 
 def log(*a):
@@ -201,7 +201,7 @@ def other_layers(hide, saved=None):
 def export():
     t0 = time.time()
     g = load_geom()
-    finals, fit, refs, report = g["make_geometry"]()
+    finals, fit, refs, report, hardware = g["make_geometry"]()
     for line in report:
         log(line)
     log("geometry built in %.1f s" % (time.time() - t0))
@@ -213,6 +213,10 @@ def export():
     L_board = layer(doc, "bridge_reference_tft", (30, 110, 60))
     L_fit = layer(doc, "bridge_fit_test", (220, 120, 40))
     L_prev = layer(doc, "bridge_preview", (150, 150, 160))
+    L_hw = layer(doc, "bridge_hardware", (40, 40, 44))
+    for hname, hb in hardware:
+        if hb is not None:
+            add(doc, hb, L_hw)
     for name, brep in finals.items():
         if brep is not None:
             add(doc, brep, L[name])

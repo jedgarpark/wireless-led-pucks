@@ -32,7 +32,8 @@ RANGES = {
     "GROVE_BEND": (4.0, 20.0), "PLATE_T": (2.0, 6.0), "LIP_H": (0.0, 4.0), "LIP_W": (0.8, 3.0), "LIP_CLR": (0.1, 0.8),
     "BOSS_R": (3.5, 6.0), "BOSS_H": (5.0, 14.0), "NUT_AF": (5.4, 6.5), "NUT_T": (2.2, 3.5), "NUT_Z": (1.0, 6.0),
     "SCREW_D": (2.8, 4.0), "CB_D": (5.5, 8.0), "CB_DEPTH": (0.0, 4.0), "USB_W": (9.0, 18.0), "USB_H": (3.5, 12.0),
-    "UNIT_X": (18.0, 26.0), "XLR_D": (18.0, 26.0), "XLR_Z": (12.0, 20.0), "LATCH_W": (5.0, 12.0),
+    "UNIT_X": (18.0, 26.0), "XLR_D": (18.0, 26.0), "XLR_Z": (12.0, 20.0), "LATCH_W": (5.0, 16.0), "LATCH_TOP": (0.0, 6.0), "CRADLE_H": (0.0, 15.0), "CRADLE_W": (1.5, 8.0), "CRADLE_CLR": (0.0, 1.0),
+    "CRADLE_FOOT": (0.0, 10.0), "CRADLE_FOOT_T": (1.0, 6.0), "CRADLE_BACK": (0.0, 20.0),
     "SMA_X": (-35.0, 40.0), "SMA_H": (6.0, 40.0), "SMA_D": (6.2, 7.2),
     "SMA_FLAT": (5.6, 7.2), "RST_TAB_L": (6.0, 16.0), "RST_TAB_H": (3.0, 7.0), "RST_SLOT": (0.3, 1.2),
     "RST_TAB_T": (0.6, 2.4), "RST_GAP": (0.0, 1.0), "RST_NUB_D": (1.5, 4.0), "EN_LEVER_H": (0.5, 3.0),
@@ -40,9 +41,9 @@ RANGES = {
     "EN_PLATE_T": (0.6, 2.0), "EN_ARM_T": (0.8, 2.0),
 }
 INTEGER = ()
-OUTPUTS = ("shell", "bottom", "slider", "fit_test", "boards")
-SHOWN = ("shell", "bottom", "slider")
-LIST_OUTPUTS = ("fit_test", "boards")
+OUTPUTS = ("shell", "bottom", "slider", "fit_test", "boards", "hardware")
+SHOWN = ("shell", "bottom", "slider", "hardware")
+LIST_OUTPUTS = ("fit_test", "boards", "hardware")
 LOG = []
 
 
