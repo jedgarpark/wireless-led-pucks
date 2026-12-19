@@ -70,6 +70,7 @@ Mount the antenna high, on a metal lid/plate for a ground plane.
   - TX power.
   - What to do when DMX is lost: hold the last frame, or go dark.
   - A show lock, so the screen can't be changed by accident during a show.
+- **Planned: screen dimming / screen off** (decided 2026-12-19). A settings item sets the backlight level and a timeout after which the screen dims or goes off, so it doesn't glow backstage. A touch anywhere wakes it, and that first touch only wakes the screen: it presses nothing underneath. Needs the wing's LITE pad wired to a free PWM pin (D11 or D12; LITE is unconnected today, see "Pins" above). With the backlight off the panel can also be put to sleep (HX8357 display off / sleep commands). The touch controller (TSC2007, IRQ on D6) keeps working, which is what wakes it.
 - If any of these exist, the bridge has to keep them through a power cycle (in flash), and the pucks have to match any radio setting.
 
 ### DMX input: Unit DMX → Feather RP2040 RFM69
