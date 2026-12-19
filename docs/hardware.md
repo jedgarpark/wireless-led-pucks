@@ -632,6 +632,14 @@ A side exercise, **separate from the Pro - carrier** (`hardware/carrier/` is unt
 
 **What stays the same:** 97 mm round, the same three AA holders on the bottom, 3W LED mount (SMT standoffs + exposed heat pad), slide switch and back-to-back P-FET power switch, zone switch, LED wire pads, 74AHCT1G125 + 330 Ω + 1000 µF, INA260 cut jumper and test row, enclosure holes. So it drops into the same enclosure.
 
+**Future option: a second 3W LED for spheres** (noted 2026-12-18, nothing designed). Inside a sphere, the 97 mm board and its AA holders shade everything below the LED, so the lower half of the sphere stays dark. A second #4544, chained from the first one's DO and facing down, would light it. A good diffuser alone won't fix the board's shadow.
+- **Electrically easy:** the #4544 is chainable (DO → the next LED's DI, same 5V_LED and GND). The board needs a set of DO pads again: the DO leads are clipped today (see "3W LED" above). A short data wire needs no second buffer.
+- **Where it sits:** under the AA holders, facing down, on a bracket or standoffs (part of the sphere mount), or at the end of a short lead. Heat sinking is the same question as on the raised-LED Pico idea: it loses the PCB copper as a heatsink.
+- **Power: split the cap, don't double it.** Today the firmware applies `POWER_BUDGET` to *each* pixel (`PIXELS=2` would double the draw). Two LEDs at today's `BUDGET=600` (~2.1 W each) is ~4.2 W, above what the MiniBoost delivers on a tired pack (~0.8 A at 3 V in, see the strip note under the Pro - carrier). The firmware needs the cap applied to the total, so each LED gets half: same runtime, the same light spread over the whole sphere. More total light means more boost current, more sag and shorter runtime.
+- **Heat:** two LEDs at half power each run cooler than one at full power, which helps in a closed sphere.
+- **Firmware:** `PIXELS=2` exists already (all pixels show the zone color). Still needed: the total-power cap above. Later, maybe a separate top/bottom color.
+- **Build flag, not a second board:** the same PCB with the DO pads fitted, the second LED fitted only for sphere builds.
+
 ### Blocks
 
 | Block | Parts | Replaces |
