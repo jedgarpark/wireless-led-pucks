@@ -13,7 +13,8 @@ XIAO2040=rp2040:rp2040:seeed_xiao_rp2040
 role() {   # prints "<fqbn> <serial or -> [build flags]"
   case "$1" in
     bridge) echo "$FEATHER DF657856A3463925" ;;                   # first Feather RP2040 RFM
-    puck)   echo "$FEATHER DF657856A3325021 -DPUCK_ZONE=1" ;;     # second Feather RP2040 RFM, zone 1
+    bridge2) echo "$FEATHER DF657856A3325021" ;;                  # second bridge Feather (the old `puck` Feather, turned into a bridge 2026-12-18): tft_bridge
+    puck)   echo "$FEATHER DF657856A3325021 -DPUCK_ZONE=1" ;;     # same board as bridge2 (was the NeoPuck Lite - breadboard until 2026-12-18), zone 1
     qtpuck) echo "$QTPY2040 DF63C857470B322B -DPUCK_ZONE=2" ;;   # QT Py RP2040 + RFM69 breakout (breadboard), zone 2
     carrier1) echo "$QTPY2040 DF63344893605034 -DPUCK_ZONE=1" ;;   # Pro - carrier v0.1 board 1: QT Py RP2040 (build with ZONE_SW=1: zone from SW2)
     carrier2) echo "$QTPY2040 DF63C857476A322B -DPUCK_ZONE=1" ;;   # Pro - carrier v0.1 board 2: QT Py RP2040 (build with ZONE_SW=1: zone from SW2)
