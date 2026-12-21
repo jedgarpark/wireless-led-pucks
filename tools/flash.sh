@@ -37,6 +37,7 @@ read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
 [[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (channel power cost, 0..765): BUDGET=255 for the 3W LED
 [[ -n "${TOTAL:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_CAP_TOTAL=1"   # BUDGET covers all PIXELS together, split evenly (two 3W LEDs for a sphere): TOTAL=1
+[[ -n "${AUTO2:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_AUTO_PIXELS=1 -DSHOW_PIXELS=2"   # one or two 3W LEDs, found at power-on from the pack dip (yellow flash on LED 2); BUDGET = total, split across them; needs BATT=1: AUTO2=1
 [[ -n "${RGB:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_RGB=1"   # show LED is RGB order (3W NeoPixel #4544): RGB=1
 [[ -n "${ORDER:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_NEO=NEO_$ORDER"   # show LED byte order, any Adafruit NEO_ type incl. RGBW (W sent 0): ORDER=GRBW
 [[ -n "${PIXELS:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_PIXELS=$PIXELS -DTEST_PIXELS=$PIXELS"   # show light = this many identical pixels (7-pixel Jewel): PIXELS=7

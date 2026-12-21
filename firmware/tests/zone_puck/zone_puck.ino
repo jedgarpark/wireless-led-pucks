@@ -188,12 +188,23 @@ void readZone() {
 // PUCK_CAP_TOTAL (TOTAL=1): BUDGET is for ALL the show pixels together, split evenly (two chained 3W LEDs for a
 // sphere: BUDGET=600 PIXELS=2 TOTAL=1 = 300 each, the same pack power as one LED at 600). Without it the budget
 // applies to EACH pixel (the Jewel builds: PIXELS=7 BUDGET=765 = uncapped). Everything below works per pixel.
-#ifdef PUCK_CAP_TOTAL
-constexpr uint16_t POWER_BUDGET = PUCK_POWER_BUDGET / SHOW_PIXELS;
-#else
-constexpr uint16_t POWER_BUDGET = PUCK_POWER_BUDGET;
+// PUCK_AUTO_PIXELS (AUTO2=1, needs BATT=1): one or two 3W LEDs, found at power-on (autoLedTest below); BUDGET is
+// the total, split across the LEDs found. Until the test has run, two are assumed (the lower, safe per-LED cap).
+#if defined(PUCK_AUTO_PIXELS) && !defined(PUCK_BATT_SENSE)
+#error "AUTO2=1 needs BATT=1: the second LED is found from the pack voltage on A0"
 #endif
-static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channel costs");
+#if defined(PUCK_CAP_TOTAL) || defined(PUCK_AUTO_PIXELS)
+#define BUDGET_PER_PIXEL (PUCK_POWER_BUDGET / SHOW_PIXELS)
+#else
+#define BUDGET_PER_PIXEL PUCK_POWER_BUDGET
+#endif
+static_assert(BUDGET_PER_PIXEL <= 765, "POWER_BUDGET is a sum of three 0..255 channel costs");
+#ifdef PUCK_AUTO_PIXELS
+uint16_t POWER_BUDGET = BUDGET_PER_PIXEL;   // per LED; set at power-on from the number of LEDs found
+uint8_t  showLeds = SHOW_PIXELS;            // LEDs assumed until the test has run
+#else
+constexpr uint16_t POWER_BUDGET = BUDGET_PER_PIXEL;
+#endif
 // Channel cost model, from a sweep of 44 colors on the 3W LED from 3xAA through the MiniBoost
 // (firmware/tests/cap_sweep, test 2, 2026-12-05). Pack POWER adds up across channels (pack current
 // doesn't: it climbs as the pack sags), and each channel is close to linear above a small threshold:
@@ -502,7 +513,9 @@ void setup() {
   logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
 #endif
   logf("[puck] show light: %u pixel(s), power cap %u per pixel%s\n", SHOW_PIXELS, POWER_BUDGET,
-#ifdef PUCK_CAP_TOTAL
+#if defined(PUCK_AUTO_PIXELS)
+       " (AUTO2: two LEDs assumed until the power-on LED test)");
+#elif defined(PUCK_CAP_TOTAL)
        " (BUDGET split across all of them)");
 #else
        "");
@@ -571,6 +584,117 @@ void showBoot(float level) {
   else        writeShow(v, 0, 0);
 }
 
+#ifdef PUCK_AUTO_PIXELS
+// ---- Second-LED test (AUTO2=1) ----
+// WS2811s only receive, so the puck can't ask how many LEDs are chained. Instead, once the pack reading has settled
+// (power-on, or SW1 switched on with USB already in), it reads the pack with both LEDs dark, then with only the
+// SECOND LED lit YELLOW for 150 ms (yellow so it can't be mistaken for the red zone-code blinks; ~0.9 W, the cost of
+// red 255), then dark again. One LED: that data goes nowhere and the pack doesn't move. Two: the pack dips (~45 mV
+// measured on carrier 4, fresh NiMH). The dip is the yellow reading against the AVERAGE of the dark readings before
+// and after it, which cancels a slowly drifting pack. Both LEDs are held dark from the moment the pack comes up:
+// with SW1 switched on mid-show the LEDs were lit until the test, and the pack, still recovering, ROSE during it
+// (2026-12-21: -126 and -61 mV "dips" with two LEDs, read as one). It also waits for the pack reading to stop
+// moving (A0's 1M/1M + 100 nF filter charges for ~50 ms after SW1 on), not just a fixed time. (A wrap bug, now - autoT0
+// with autoT0 = now | 1, once started the test the instant the pack came up: readings 3.25 -> 3.77 -> 3.90 V while
+// the filter charged.) The zone code waits for the result. Runs again whenever the pack is switched back on; while it's off (USB only)
+// the LEDs have no power, and the safe two-LED cap stays in place.
+constexpr uint32_t AUTO_SETTLE_MS = 300, AUTO_BASE_MS = 100, AUTO_LOAD_MS = 150, AUTO_MEASURE_MS = 80, AUTO_POST_MS = 150;
+constexpr uint32_t AUTO_STABLE_MS = 100;     // the reading counts as settled after two steps this long ...
+constexpr float    AUTO_STABLE_V = 0.005f;   // ... that each moved less than this
+constexpr uint32_t AUTO_MAX_WAIT_MS = 3000;  // never settled: skip the test, keep the two-LED cap
+constexpr uint32_t AUTO_GIVE_UP_MS = 1500;   // no pack by then (USB only): show the zone code anyway
+constexpr float    AUTO_DROP_V = 0.030f;     // dip that means a second LED is there
+enum AutoState : uint8_t { AUTO_WAIT, AUTO_BASE, AUTO_LOAD, AUTO_POST, AUTO_DONE };
+AutoState autoState = AUTO_WAIT;
+uint32_t autoT0 = 0;                         // when this state began (AUTO_WAIT: when the pack came up; 0 = off)
+float    autoBaseSum = 0, autoLoadSum = 0, autoPostSum = 0, autoDropMv = 0;
+uint16_t autoBaseN = 0, autoLoadN = 0, autoPostN = 0;
+uint32_t autoSettleMs = 0;                   // how long the pack reading took to settle (logged)
+bool     autoTested = false;                 // a test has finished since boot
+
+// First LED dark, second LED r,g,b (no data reaches it if it isn't there).
+void autoWritePixels(uint8_t r, uint8_t g, uint8_t b) {
+  uint8_t* buf = pixel.getPixels();
+  memset(buf, 0, pixel.numPixels() * 3);
+  uint8_t* px = buf + 3 * SHIM_PIXELS + SHOW_BPP;   // pixel 2
+  px[OFF_R] = r; px[OFF_G] = g; px[OFF_B] = b;
+  pixel.show();
+  r0 = g0 = b0 = 1;   // makes the next writeShow() send; the sag limit sees this as dark (cost 0)
+}
+
+// The test owns the show light from the moment the pack comes up (held dark) until its result.
+bool autoLedTestRunning() { return (autoState == AUTO_WAIT && autoT0) || autoState == AUTO_BASE || autoState == AUTO_LOAD || autoState == AUTO_POST; }
+// The zone code may start: the test is done, or there's been no pack to test with.
+bool autoLedReady(uint32_t nowMs) {
+  return autoTested || (nowMs >= AUTO_GIVE_UP_MS && !autoT0) || nowMs >= AUTO_SETTLE_MS + AUTO_MAX_WAIT_MS + 1000;
+}
+
+// Called every 10 ms with a fresh A0 pack reading.
+void autoLedSample(float v, uint32_t now) {
+  if (v < 1.0f) {                                              // pack off: test again when it comes back
+    autoState = AUTO_WAIT; autoT0 = 0;
+    return;
+  }
+  switch (autoState) {
+    case AUTO_WAIT: {                                          // pack up: LEDs dark until the reading settles
+      static float lastV = 0; static uint32_t lastStep = 0; static uint8_t still = 0;
+      if (!autoT0) { autoT0 = now ? now : 1; lastV = v; lastStep = now; still = 0; }   // (not now | 1: that can be
+                                                                                    // 1 ms ahead, and now - autoT0 wraps)
+      if ((now - autoT0) % 100 < 10) autoWritePixels(0, 0, 0);  // resent: an LED powering up may come up lit
+      if (now - lastStep >= AUTO_STABLE_MS) {
+        still = fabsf(v - lastV) < AUTO_STABLE_V ? still + 1 : 0;
+        lastV = v; lastStep = now;
+      }
+      if (now - autoT0 >= AUTO_SETTLE_MS + AUTO_MAX_WAIT_MS) {
+        autoState = AUTO_DONE; autoTested = true;
+        showLeds = SHOW_PIXELS; POWER_BUDGET = BUDGET_PER_PIXEL; sagBudget = sagMinBudget = POWER_BUDGET;   // safe cap
+        logf("[puck] show LEDs: pack reading never settled (%.3f V after %lu ms): test skipped, cap stays %u per LED\n",
+             v, now - autoT0, POWER_BUDGET);
+        break;
+      }
+      if (now - autoT0 >= AUTO_SETTLE_MS && still >= 2) {
+        autoSettleMs = now - autoT0;
+        autoState = AUTO_BASE; autoT0 = now; autoBaseSum = 0; autoBaseN = 0;
+        autoWritePixels(0, 0, 0);
+      }
+      break;
+    }
+    case AUTO_BASE:                                            // dark; read the second half
+      if (now - autoT0 >= AUTO_BASE_MS / 2) { autoBaseSum += v; autoBaseN++; }
+      if (now - autoT0 >= AUTO_BASE_MS) {
+        autoState = AUTO_LOAD; autoT0 = now; autoLoadSum = 0; autoLoadN = 0;
+        float y = capScale(255, 255, 0, min(255.0f, (float)BUDGET_PER_PIXEL));   // yellow, ~red 255's power
+        autoWritePixels((uint8_t)(255 * y), (uint8_t)(255 * y), 0);
+      }
+      break;
+    case AUTO_LOAD:                                            // second LED yellow; read the last 80 ms
+      if (now - autoT0 >= AUTO_LOAD_MS - AUTO_MEASURE_MS) { autoLoadSum += v; autoLoadN++; }
+      if (now - autoT0 >= AUTO_LOAD_MS) {
+        autoState = AUTO_POST; autoT0 = now; autoPostSum = 0; autoPostN = 0;
+        autoWritePixels(0, 0, 0);
+      }
+      break;
+    case AUTO_POST:                                            // dark again; read the last 80 ms
+      if (now - autoT0 >= AUTO_POST_MS - AUTO_MEASURE_MS) { autoPostSum += v; autoPostN++; }
+      if (now - autoT0 >= AUTO_POST_MS) {
+        float pre = autoBaseSum / (autoBaseN ? autoBaseN : 1), load = autoLoadSum / (autoLoadN ? autoLoadN : 1);
+        float post = autoPostSum / (autoPostN ? autoPostN : 1), base = (pre + post) / 2.0f;
+        autoDropMv = (base - load) * 1000.0f;
+        showLeds = (base - load) >= AUTO_DROP_V ? 2 : 1;
+        POWER_BUDGET = min(765, PUCK_POWER_BUDGET / showLeds);
+        sagBudget = sagMinBudget = POWER_BUDGET;
+        autoState = AUTO_DONE; autoTested = true;
+        logf("[puck] show LEDs: %u found (pack dark %.3f V, LED 2 yellow %.3f V, dark again %.3f V: dip %.0f mV, "
+             "threshold %.0f; settled after %lu ms) -> cap %u per LED (BUDGET %u total)\n", showLeds, pre, load, post,
+             autoDropMv, AUTO_DROP_V * 1000.0f, autoSettleMs, POWER_BUDGET, PUCK_POWER_BUDGET);
+      }
+      break;
+    case AUTO_DONE:
+      break;
+  }
+}
+#endif
+
 // NON-DMX: the bridge's color, under the power cap (and the sag ceiling when lower), like show output.
 void showStandalone() {
   float limit = POWER_BUDGET;
@@ -587,6 +711,9 @@ void showStandalone() {
 // then dark until the first packet arrives.
 bool renderBoot(uint32_t nowMs) {
   static uint32_t startMs = 0;
+#ifdef PUCK_AUTO_PIXELS
+  if (!startMs && !autoLedReady(nowMs)) { showBoot(0.0f); return true; }   // dark until the LED count is known
+#endif
   if (!startMs) startMs = nowMs | 1;
   uint32_t t = nowMs - startMs;
   if (t < BOOT_CODE_MS) {
@@ -821,6 +948,9 @@ void handlePacket() {
 }
 
 void render(uint32_t nowMs, uint32_t nowUs) {
+#ifdef PUCK_AUTO_PIXELS
+  if (autoLedTestRunning()) return;   // the second-LED test owns the show light (~0.25 s)
+#endif
   if (renderBoot(nowMs)) return;   // zone code, then dark until the first packet
 
   // Strobe gate
@@ -943,6 +1073,9 @@ void loop() {
     for (int i = 0; i < 4; i++) sum += analogRead(A0);
     a0V = sum / 4.0f / 4095.0f * 3.3f * BATT_DIVIDER;
     if (a0V > 1.0f && a0V < a0MinV) a0MinV = a0V;   // > 1 V: ignore the pack switched off
+  #ifdef PUCK_AUTO_PIXELS
+    autoLedSample(a0V, now);
+  #endif
   #ifndef PUCK_INA260
     sagUpdate(a0V, capCost(r0, g0, b0));
   #endif

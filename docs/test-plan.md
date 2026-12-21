@@ -480,3 +480,17 @@ Why: in a sphere the board and AA holders shade the lower half from the one top 
 - **Works** (user, by eye): both LEDs follow the console together.
 - Log, 191 s: 20 fps, 1 lost of 3,760, RSSI −31 dBm avg, no radio re-inits or resets. Pack 4.005 V at rest, lowest 3.94 V; sag ceiling held at 300 (no cuts, floor 3.40 V).
 - Not yet checked: full white held for a heat run (the second LED has only its own aluminum board), black ↔ full white snaps and strobe logged, how even the light is inside a sphere, and the boost stall point as the pack drains.
+
+### 2026-12-21: Pro - carrier board 4, finding one or two 3W LEDs at power-on (`AUTO2=1`)
+
+New build option `AUTO2=1` (needs `BATT=1`): `BUDGET` is the puck's total, split across the 3W LEDs the puck finds when the pack comes up. WS2811s can't be read back, so the puck holds both LEDs dark until the A0 pack reading stops moving, reads it, lights only the **second** LED yellow (~140,140,0, the power of red 255) for 150 ms, then reads it dark again. A dip of ≥ 30 mV against the average of the two dark readings = two LEDs. Yellow so it can't be confused with the red zone-code blinks, which wait for the result. Flashed `ZONE_SW=1 BATT=1 RGB=1 BUDGET=600 AUTO2=1`; SW1 switched off and on with USB in for the log; fresh NiMH.
+
+| Second LED | Dark → yellow → dark again | Dip | Result | Reading settled after |
+| --- | --- | --- | --- | --- |
+| Plugged in (3 tries) | 3.921 → 3.838 → 3.908 V, 3.919 → 3.828 → 3.904 V, 3.917 → 3.831 → 3.905 V | 76, 84, 80 mV | 2 found, cap 300 per LED | 600–700 ms |
+| Unplugged (3 tries) | 3.921 → 3.921 → 3.922 V (and twice more alike) | 0–1 mV | 1 found, cap 600 | 600–700 ms |
+
+- **Passes:** 6 of 6 right, with a wide margin either side of the 30 mV threshold.
+- Two earlier versions failed, both read as one LED with two plugged in. (1) The LEDs were still lit from the show when SW1 came on, and the recovering pack rose during the test (−126 and −61 mV "dips"). Fix: the LEDs are held dark from pack-up, and the test compares against dark readings before and after. (2) A wrap bug (`now - autoT0` with `autoT0 = now | 1`) started the test the instant the pack came up, while A0's filter was still charging (3.25 → 3.77 → 3.90 V). Fix: the start time is set without the `| 1`, and the test waits for a steady reading.
+- **To do: test on alkaline cells** (higher internal resistance than NiMH, so the dip differs), plus a tired pack and a cold power-up with USB unplugged.
+- Not settled as the final method: see `docs/hardware.md` (Pro - integrated, "how a puck should know it has two LEDs": solder jumper, bridge setting or a DMX channel instead).
