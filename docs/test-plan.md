@@ -472,3 +472,11 @@ Diagnostic build (`IRQPOLL=1 tools/flash.sh ...`, added for this: reads the radi
 - **Fix:** moved the RFM69 breakout down one breadboard row. Right after: `OpMode 0x10 (RX)`, `PllLock 1`, RSSI floor −98 dBm, 20 fps, 0 lost at about −71 dBm.
 
 Lesson: a breadboard contact good enough for SPI can still be too poor for the radio's PLL and receiver (~16 mA), and the firmware can't tell: start "OK", no magenta, just silence. On a solid-red puck with the bridge sending, reseat the radio's VIN/GND (or the whole breakout) before suspecting G0 or the antenna, or run the `IRQPOLL=1` build: −128 dBm with `PllLock 0` points at power. The Xiao is back on its normal build (`ZONE_SW=1`), now the current firmware (answers pings and commands like carrier1).
+
+### 2026-12-21: Pro - carrier board 4, two chained 3W LEDs (sphere variant, first look)
+
+Why: in a sphere the board and AA holders shade the lower half from the one top LED (`docs/hardware.md`, Pro - integrated, "a second 3W LED for spheres"). Setup: carrier board 4 (new, role `carrier4`) built with the first LED's DO-end JST leads left on; a second #4544 plugged into them by its DI-end lead, so it takes 5 V, GND and data through the first LED's board. Flashed `ZONE_SW=1 BATT=1 RGB=1 BUDGET=600 PIXELS=2 TOTAL=1`: the new `TOTAL=1` splits `BUDGET` across the show pixels (300 each), so both LEDs together draw about what one LED draws at 600 (~2.1 W). Fresh NiMH, USB for the log, bridge nearby.
+
+- **Works** (user, by eye): both LEDs follow the console together.
+- Log, 191 s: 20 fps, 1 lost of 3,760, RSSI −31 dBm avg, no radio re-inits or resets. Pack 4.005 V at rest, lowest 3.94 V; sag ceiling held at 300 (no cuts, floor 3.40 V).
+- Not yet checked: full white held for a heat run (the second LED has only its own aluminum board), black ↔ full white snaps and strobe logged, how even the light is inside a sphere, and the boost stall point as the pack drains.

@@ -638,7 +638,8 @@ A side exercise, **separate from the Pro - carrier** (`hardware/carrier/` is unt
 - **Where it sits:** under the AA holders, facing down, on a bracket or standoffs (part of the sphere mount), or at the end of a short lead. Heat sinking is the same question as on the raised-LED Pico idea: it loses the PCB copper as a heatsink.
 - **Power: split the cap, don't double it.** Today the firmware applies `POWER_BUDGET` to *each* pixel (`PIXELS=2` would double the draw). Two LEDs at today's `BUDGET=600` (~2.1 W each) is ~4.2 W, above what the MiniBoost delivers on a tired pack (~0.8 A at 3 V in, see the strip note under the Pro - carrier). The firmware needs the cap applied to the total, so each LED gets half: same runtime, the same light spread over the whole sphere. More total light means more boost current, more sag and shorter runtime.
 - **Heat:** two LEDs at half power each run cooler than one at full power, which helps in a closed sphere.
-- **Firmware:** `PIXELS=2` exists already (all pixels show the zone color). Still needed: the total-power cap above. Later, maybe a separate top/bottom color.
+- **Firmware:** `PIXELS=2 TOTAL=1` (added 2026-12-21): both LEDs show the zone color, and `TOTAL=1` splits `BUDGET` between them. Later, maybe a separate top/bottom color.
+- **Tested 2026-12-21 on Pro - carrier board 4** (second LED plugged into the first one's DO leads, `BUDGET=600 PIXELS=2 TOTAL=1`): works, 20 fps, no sag cuts (`test-plan.md`). Heat and evenness in a sphere not checked yet.
 - **Build flag, not a second board:** the same PCB with the DO pads fitted, the second LED fitted only for sphere builds.
 
 ### Blocks

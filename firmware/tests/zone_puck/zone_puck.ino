@@ -182,7 +182,17 @@ void readZone() {
 #ifndef PUCK_POWER_BUDGET
 #define PUCK_POWER_BUDGET 765
 #endif
+#ifndef SHOW_PIXELS
+#define SHOW_PIXELS 1   // (defined here too: the cap below needs it)
+#endif
+// PUCK_CAP_TOTAL (TOTAL=1): BUDGET is for ALL the show pixels together, split evenly (two chained 3W LEDs for a
+// sphere: BUDGET=600 PIXELS=2 TOTAL=1 = 300 each, the same pack power as one LED at 600). Without it the budget
+// applies to EACH pixel (the Jewel builds: PIXELS=7 BUDGET=765 = uncapped). Everything below works per pixel.
+#ifdef PUCK_CAP_TOTAL
+constexpr uint16_t POWER_BUDGET = PUCK_POWER_BUDGET / SHOW_PIXELS;
+#else
 constexpr uint16_t POWER_BUDGET = PUCK_POWER_BUDGET;
+#endif
 static_assert(POWER_BUDGET <= 765, "POWER_BUDGET is a sum of three 0..255 channel costs");
 // Channel cost model, from a sweep of 44 colors on the 3W LED from 3xAA through the MiniBoost
 // (firmware/tests/cap_sweep, test 2, 2026-12-05). Pack POWER adds up across channels (pack current
@@ -490,6 +500,12 @@ void setup() {
        zoneSaved ? "saved with the BOOT button" : "from the build (none saved yet)", ZONE_BTN_WINDOW_MS / 1000);
 #else
   logf("[puck] zone %u from the build (no zone switch: ZONE_SW=1 to read it)\n", ZONE);
+#endif
+  logf("[puck] show light: %u pixel(s), power cap %u per pixel%s\n", SHOW_PIXELS, POWER_BUDGET,
+#ifdef PUCK_CAP_TOTAL
+       " (BUDGET split across all of them)");
+#else
+       "");
 #endif
   logf("[puck] unique ID %02X%02X%02X%02X%02X%02X%02X%02X\n", uid[0], uid[1], uid[2], uid[3], uid[4], uid[5], uid[6], uid[7]);
   if (nonDmx) logf("[puck] zone 13 (switch position %X) = NON-DMX mode: 13 blue blinks, then dark; show frames are received "

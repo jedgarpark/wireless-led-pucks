@@ -19,6 +19,7 @@ role() {   # prints "<fqbn> <serial or -> [build flags]"
     carrier1) echo "$QTPY2040 DF63344893605034 -DPUCK_ZONE=1" ;;   # Pro - carrier v0.1 board 1: QT Py RP2040 (build with ZONE_SW=1: zone from SW2)
     carrier2) echo "$QTPY2040 DF63C857476A322B -DPUCK_ZONE=1" ;;   # Pro - carrier v0.1 board 2: QT Py RP2040 (build with ZONE_SW=1: zone from SW2)
     carrier3) echo "$QTPY2040 DF653C952767442E -DPUCK_ZONE=1" ;;   # Pro - carrier v0.1 board 3: QT Py RP2040 (build with ZONE_SW=1: zone from SW2)
+    carrier4) echo "$QTPY2040 DF633448931F2B30 -DPUCK_ZONE=1" ;;   # Pro - carrier v0.1 board 4: QT Py RP2040 (build with ZONE_SW=1: zone from SW2)
     liteperma) echo "$FEATHER DF661417279E2C29 -DPUCK_ZONE=1" ;;   # NeoPuck Lite - perma (Feather Doubler): EXTLED=1 LEDPIN=A1 ZONE_BTN=1 SHIM=1 RGB=1 BUDGET=128
     xiaopuck) echo "$XIAO2040 4250304B38363118 -DPUCK_ZONE=2" ;;   # Seeed Xiao RP2040 on the QT Py breadboard, zone 2
     qtpuckm0) echo "$QTPY 0E28C0DC50324630572E3120FF0D201C -DPUCK_ZONE=2" ;;   # QT Py M0 + RFM69 breakout (earlier breadboard puck), zone 2
@@ -35,6 +36,7 @@ read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${LEDPIN:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_PIN=$LEDPIN"   # Feather EXTLED: show LED pin (default D5); NeoPuck Lite: LEDPIN=A1
 [[ -n "${SHIM:-}" ]] && FLAGS="${FLAGS:-} -DSHIM_PIXELS=$SHIM"   # temporary shifter pixel(s) before the show LED: SHIM=1
 [[ -n "${BUDGET:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_POWER_BUDGET=$BUDGET"   # show LED power cap (channel power cost, 0..765): BUDGET=255 for the 3W LED
+[[ -n "${TOTAL:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_CAP_TOTAL=1"   # BUDGET covers all PIXELS together, split evenly (two 3W LEDs for a sphere): TOTAL=1
 [[ -n "${RGB:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_RGB=1"   # show LED is RGB order (3W NeoPixel #4544): RGB=1
 [[ -n "${ORDER:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_NEO=NEO_$ORDER"   # show LED byte order, any Adafruit NEO_ type incl. RGBW (W sent 0): ORDER=GRBW
 [[ -n "${PIXELS:-}" ]] && FLAGS="${FLAGS:-} -DSHOW_PIXELS=$PIXELS -DTEST_PIXELS=$PIXELS"   # show light = this many identical pixels (7-pixel Jewel): PIXELS=7
