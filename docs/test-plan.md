@@ -494,3 +494,12 @@ New build option `AUTO2=1` (needs `BATT=1`): `BUDGET` is the puck's total, split
 - Two earlier versions failed, both read as one LED with two plugged in. (1) The LEDs were still lit from the show when SW1 came on, and the recovering pack rose during the test (−126 and −61 mV "dips"). Fix: the LEDs are held dark from pack-up, and the test compares against dark readings before and after. (2) A wrap bug (`now - autoT0` with `autoT0 = now | 1`) started the test the instant the pack came up, while A0's filter was still charging (3.25 → 3.77 → 3.90 V). Fix: the start time is set without the `| 1`, and the test waits for a steady reading.
 - **To do: test on alkaline cells** (higher internal resistance than NiMH, so the dip differs), plus a tired pack and a cold power-up with USB unplugged.
 - Not settled as the final method: see `docs/hardware.md` (Pro - integrated, "how a puck should know it has two LEDs": solder jumper, bridge setting or a DMX channel instead).
+
+### 2026-12-21: Pro - carrier board 5 bring-up, solid red until the RFM69 was reflowed
+
+New QT Py RP2040 (role `carrier5`, still running Adafruit's factory test program) on a newly built Pro - carrier board. Flashed `ZONE_SW=1 BATT=1 RGB=1 BUDGET=600 tools/flash.sh carrier5 firmware/tests/zone_puck`. It played its zone code (3), then the status light stayed **solid red** (no frames). The radio started "OK".
+
+- Same failure as the Xiao breadboard puck on 2026-12-15. The `IRQPOLL=1` build showed `OpMode 0x08 (FS)`, `ModeReady 0`, `PllLock 0`, and live RSSI pinned at −128 dBm. Version 0x23 and the 915 MHz setting (`RegFrf E4C000`) read back fine, so SPI worked. Pack 3.93 V.
+- **Fix:** the user reflowed the RFM69HCW module on the carrier. Right after: `OpMode 0x10 (RX)`, `PllLock 1`, RSSI floor about −100 dBm, 20 fps at −34 dBm. Back on the normal build: 20 fps, about −44 dBm, 1 lost of ~120.
+- Lesson for carrier assembly: a radio module joint that passes SPI can still starve the PLL and receiver. A solid-red puck with the radio starting "OK" calls for an `IRQPOLL=1` check, then a reflow of the module (VIN/GND first).
+- Flashing note: the board was already in BOOTSEL, and Homebrew's `picotool` (2.3.0) segfaulted reading it. The Arduino core's `pqt-picotool` (what `flash.sh` uses) worked.
