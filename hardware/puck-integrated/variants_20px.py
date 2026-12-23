@@ -119,6 +119,13 @@ H_MOVES.update({
 H_MOVES.update({"TP%d" % (11 + k): (-29.5 + 2.54 * k, 30.0, 0) for k in range(6)})
 H_SWAP = {"TP%d" % (11 + k): ("TestPoint", "TestPoint_THTPad_D2.0mm_Drill1.0mm") for k in range(6)}
 YR = 7.2                       # ring center: middle of y -14.4 .. 29
+# 5V / DO / GND through-hole pads on 2.54 mm (a 1 x 3 header, JST or soldered wires) for a second 19-pixel ring on
+# another board, for a two-sided orb: DO is the last pixel's data out. Lower right, under the moved maker text.
+LED_OUT_PADS = dict(ref="J4", value="LED OUT", lib="Connector_PinHeader_2.54mm", fp="PinHeader_1x03_P2.54mm_Vertical",
+                    x=23.46, y=30.6, rot=90, nets=("5V_LED", "/LED_DOUT", "GND"),
+                    labels=[("5V", 23.46, 28.7, 0.9), ("DO", 26.0, 28.7, 0.9), ("GND", 28.54, 28.7, 0.9),
+                            ("LED OUT", 26.0, 32.6, 0.9)])
+
 DESIGNS = {
     "A_grid_tight": dict(pts=grid(5, 4, 7.2, 7.4, yc=YM),
                          note="5 x 4 block at the tightest pitch (7.2 x 7.4 mm): most compact, nearest a single source"),
@@ -141,8 +148,9 @@ DESIGNS = {
     "H_rings_centered_19_v2": dict(pts=[(0.0, 0.0, 0, 1)] + ring(6, 8.6, yc=0.0, phase=-60) +
                                        ring(12, 16.1, yc=0.0, phase=-75),
                                    moves=H_MOVES, swap=H_SWAP, ant_keepout=ANT_KEEPOUT_DOWN,
-                                   texts={"BOOT": (35.0, -7.6), "RESET": (35.0, 7.6)},
-                                   same_row=set(H_SWAP),
+                                   texts={"BOOT": (35.0, -7.6), "RESET": (35.0, 7.6),
+                                          "JEP Productions": (25.0, 23.6), "NeoPuck-i v0.1 2026": (25.0, 25.8)},
+                                   adds=[LED_OUT_PADS], same_row=set(H_SWAP),
                                    note="G with the RP2040 turned 90 deg (crystal beside XIN/XOUT), status LED at the "
                                         "USB-C mouth, SWD/UART/RUN as through-hole pads on 2.54 mm, farther from the radio"),
     # (6 + 14 with no center pixel needs r 16.8: its outer ring reaches 20.5 mm from the center and always lands on
@@ -253,7 +261,7 @@ def build(name, spec):
             if hasattr(d, "GetText") and d.GetText() == "DL-RFM69HC":
                 d.Move(pcbnew.VECTOR2I(0, pcbnew.FromMM(spec["moves"]["U7"][1] - 27.0)))
     for d in board.GetDrawings():                # loose silkscreen labels that follow moved parts
-        if hasattr(d, "GetText") and d.GetText() in spec.get("texts", {}):
+        if hasattr(d, "GetText") and d.GetText() in spec.get("texts", {}) and d.GetLayer() != pcbnew.B_SilkS:
             tx, ty = spec["texts"][d.GetText()]
             d.SetPosition(V(tx, ty))
     for old in [f for f in board.GetFootprints() if f.GetReference() in spec.get("swap", {})]:
@@ -271,6 +279,26 @@ def build(name, spec):
         new.Reference().SetVisible(False)
         board.Delete(old)
         board.Add(new)
+    for a in spec.get("adds", []):              # new parts: through-hole pads with their nets and silk labels
+        fp = pcbnew.FootprintLoad(os.path.join(KICAD_FP, a["lib"] + ".pretty"), a["fp"])
+        fp.SetReference(a["ref"]); fp.SetValue(a["value"])
+        fp.SetPosition(V(a["x"], a["y"])); fp.SetOrientationDegrees(a["rot"])
+        fp.Reference().SetVisible(False); fp.Value().SetVisible(False)
+        for g in fp.GraphicalItems():              # no header outline (to a comment layer: Remove() breaks KiCad 10's
+            if g.GetLayer() == pcbnew.F_SilkS:     # Python wrappers): the pads' own labels mark them
+                g.SetLayer(pcbnew.Cmts_User)
+        board.Add(fp)
+        for pad, netname in zip(sorted(fp.Pads(), key=lambda q: int(q.GetNumber())), a["nets"]):
+            net = board.FindNet(netname)
+            if net is None:
+                net = pcbnew.NETINFO_ITEM(board, netname); board.Add(net)
+            pad.SetNet(net)
+        for text, tx, ty, size in a["labels"]:
+            t = pcbnew.PCB_TEXT(board)
+            t.SetText(text); t.SetLayer(pcbnew.F_SilkS); t.SetPosition(V(tx, ty))
+            t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size)))
+            t.SetTextThickness(pcbnew.FromMM(size * 0.15))
+            board.Add(t)
     for fp in board.GetFootprints():
         mv = spec.get("moves", {}).get(fp.GetReference())
         if mv:
@@ -322,7 +350,7 @@ def build(name, spec):
             for poly in courtyard_polys(fp):
                 placed.append((fp.GetReference(), poly))
 
-    moved = set(spec.get("moves", {}))
+    moved = set(spec.get("moves", {})) | {a["ref"] for a in spec.get("adds", [])}
     moved_polys = [(r, p) for r, p in obstacles if r in moved]
     for i, (ref, poly) in enumerate(moved_polys):
         far = max(math.hypot(px, py) for px, py in poly)
