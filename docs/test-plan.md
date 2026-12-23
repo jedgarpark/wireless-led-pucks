@@ -513,3 +513,22 @@ Symptom: solid red (no frames) with the bridge sending and a 3W puck on the same
 - **Correction, same day: fixed by another reflow.** After the user reflowed it again (this module's third reflow, counting the two at its 2026-12-16 bring-up), the same `IRQPOLL=1` build received 20 frames/s: 1,960 packets, 0 lost, 0 CRC errors, RSSI about −35 dBm, longest gap 51 ms, no radio re-inits. So it was a joint, not the module: an open or intermittent pin can still let the radio reach receive, lock and read RSSI while nothing is decoded. Lesson: a reflow that changes nothing isn't proof the module is dead; reflow again (or swap the module onto a good board) before replacing it.
 - Treat this module as suspect: three reflows suggest a marginal pad or a warped breakout. Watch it on long runs, flex/tap test it, and replace it if it drops again. The log also showed 29 of the 1,960 packets found by polling before the DIO0 interrupt handled them (no packets lost); compare with a known-good board before reading anything into it.
 
+- Later the same day, after a 12-pixel ring was swapped onto it, the radio failed at start-up again: `radio init: FAIL (-16)` (RadioLib "SPI write failed": a register write doesn't read back), QT Py blinking magenta. Not firmware: the same 19-pixel build had been receiving minutes before. Most likely the same marginal joint, disturbed by handling. Next: check for stray solder or wire near the module, run with the ring unplugged, press on the module while powered; replace the breakout rather than reflow a fourth time.
+
+### 2026-12-22: 19 pixels on Pro - carrier board 3 (Jewel + 12 RGBW ring): sag, low-level stepping, dithering
+
+Setup: the 7-pixel RGBW Jewel with a 12-pixel RGBW ring chained from its DOUT (as the Pro - integrated 19-pixel option), 3×NiMH, no radio (`firmware/tests/demo_fade`, `PIXELS=19`, no power cap, W sent 0). A WWA ring tried first looked very bright but isn't comparable: white phosphor LEDs make far more light per watt, and its 3-byte pixels were fed 4-byte GRBW data.
+
+**Sag** (`demo_fade` now logs the A0 pack voltage once a second with that second's minimum): rest ~3.89 V; full red, green or blue ~3.79 V (−0.10 V); rainbow 3.70 V; full white 3.59 V (−0.30 V). Above the sag limiter's floor (~3.33 V for this pack) on fresh cells; a tired pack or alkalines would get close at full white. Still to do: the same demo on the 3W puck (`RGB=1 PIXELS=1 BUDGET=600`, board 4) on the same pack, and a meter in the pack line, to compare draw and set an equal-power cap.
+
+**Flicker at the bottom of fades = stepping.** `firmware/tests/low_levels` holds raw levels 10 → 1 for 1 s each per color: each level is steady; the jumps between levels (3 → 2 → 1 → 0) are what shows. Not the pixels' PWM and not data errors.
+
+**Dithering** (`demo_fade`, levels kept as fractions after a 2.6 gamma):
+- Spatial (`DITHER=1`): the fraction spread as +1 on some pixels in a spread-out order. Smoother overall, but the pixels that change as the pattern shifts are visible ("dancing").
+- Temporal (`DITHER=3`): every pixel the same; the fraction becomes how often a frame is one level up (accumulator per channel), with frames sent as fast as the pixels take them (~1,030 frames/s for 19). Looks good.
+- Temporal, staggered (`DITHER=4`): the same, with each pixel's accumulator at a different phase, so the level-up frames are spread over the pixels. Looks good; preferred, since one pixel makes it plain temporal (also suits the 3W puck).
+- `DITHER=5` (default) cycles temporal → staggered → plain, ~42 s each; serial names the mode.
+
+For the show firmware, temporal dithering needs ~1 kHz pixel frames: send them by DMA, not a blocking `show()` (which would take ~60% of the CPU beside the radio).
+
+**Watch for:** once dithering (temporal, staggered or spatial) goes into the show firmware and pucks are back receiving DMX, treat any odd behavior as possibly caused by it until ruled out: missed or late packets, radio re-inits, watchdog resets, sag-limit trips, timing jitter in strobe or effects, shimmer on camera (beating with the pixels' own PWM), or more current draw. First check: rebuild with dithering off and compare.
