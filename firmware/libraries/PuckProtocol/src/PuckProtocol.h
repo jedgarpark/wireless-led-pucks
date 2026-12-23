@@ -22,10 +22,16 @@
 namespace puck {
 
 // ---- Radio PHY (RFM69HCW on Feather RP2040 RFM) ----
-constexpr uint32_t FREQ_HZ      = 915000000;  // 915 MHz ISM
+#ifndef PUCK_FREQ_OFFSET_HZ
+#define PUCK_FREQ_OFFSET_HZ 0     // radio test builds only (FOFS=n in flash.sh): tune this board n Hz off 915 MHz
+#endif
+constexpr uint32_t FREQ_HZ      = 915000000 + (PUCK_FREQ_OFFSET_HZ);  // 915 MHz ISM
 constexpr uint32_t BITRATE_BPS  = 100000;     // ~5 ms per 55-byte frame
 constexpr uint32_t FREQ_DEV_HZ  = 50000;      // modulation index 1.0
-constexpr uint32_t RX_BW_HZ     = 250000;     // RadioLib uses double-sided BW; must be >= 2*(Fdev + BR/2)
+#ifndef PUCK_RX_BW_HZ
+#define PUCK_RX_BW_HZ 250000      // radio test builds only (RXBW=n in flash.sh): wider filter to find a crystal offset
+#endif
+constexpr uint32_t RX_BW_HZ     = PUCK_RX_BW_HZ;  // RadioLib uses double-sided BW; must be >= 2*(Fdev + BR/2)
 constexpr uint16_t PREAMBLE_BITS = 32;
 static uint8_t SYNC_WORD[] = {0x4E, 0x50, 0x55, 0x4B};  // "NPUK": rejects other RFM69 traffic
 

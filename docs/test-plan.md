@@ -503,3 +503,11 @@ New QT Py RP2040 (role `carrier5`, still running Adafruit's factory test program
 - **Fix:** the user reflowed the RFM69HCW module on the carrier. Right after: `OpMode 0x10 (RX)`, `PllLock 1`, RSSI floor about −100 dBm, 20 fps at −34 dBm. Back on the normal build: 20 fps, about −44 dBm, 1 lost of ~120.
 - Lesson for carrier assembly: a radio module joint that passes SPI can still starve the PLL and receiver. A solid-red puck with the radio starting "OK" calls for an `IRQPOLL=1` check, then a reflow of the module (VIN/GND first).
 - Flashing note: the board was already in BOOTSEL, and Homebrew's `picotool` (2.3.0) segfaulted reading it. The Arduino core's `pqt-picotool` (what `flash.sh` uses) worked.
+
+### 2026-12-22: Pro - carrier board 3 (Jewel) solid red: radio module receives but can't decode
+
+Symptom: solid red (no frames) with the bridge sending and a 3W puck on the same zone working. Radio start "OK".
+- `IRQPOLL=1`: `OpMode 0x10 (RX)`, `ModeReady 1`, `PllLock 1`, version 0x23, 915 MHz set; RSSI peaks −64 dBm, but 0 interrupts, 0 packets found by polling, 0 CRC errors, `SyncMatch 0`. Unlike board 5 (2026-12-21), the radio does reach receive.
+- Reflowing the module: no change.
+- New test-only flags (`tools/flash.sh`, `PuckProtocol.h`): `RXBW=` (receive filter, Hz) and `FOFS=` (tune off 915 MHz, Hz). With the bridge a few cm away: RSSI −1 to −34 dBm, still nothing decoded at 250 or 500 kHz filter width, or at offsets 0, ±150 and ±300 kHz (±400 kHz covered). So not the antenna and not a crystal offset: **the module is faulty; replace the RFM69 breakout.** Board 3 is back on its normal Jewel build.
+

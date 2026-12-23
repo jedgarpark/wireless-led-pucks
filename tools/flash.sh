@@ -50,6 +50,8 @@ read -r FQBN SERIAL FLAGS <<<"$(role "$ROLE")" || true
 [[ -n "${BATT:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_BATT_SENSE=1"   # pack divider on A0 (carrier PCB) for the sag limit, when there is no INA260: BATT=1
 [[ -n "${SAGFRAC:-}" ]] && FLAGS="${FLAGS:-} -DSAG_FRAC=${SAGFRAC}f"   # sag limit: allowed pack drop under load, fraction of resting voltage (default 0.15): SAGFRAC=0.10
 [[ -n "${STATUS:-}" ]] && FLAGS="${FLAGS:-} -DSTATUS_BRIGHTNESS=$STATUS"   # on-board status NeoPixel brightness, 0..255 (default 5): STATUS=10
+[[ -n "${RXBW:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_RX_BW_HZ=$RXBW"   # radio test: receive filter width in Hz (default 250000): RXBW=500000
+[[ -n "${FOFS:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_FREQ_OFFSET_HZ=$FOFS"   # radio test: tune this board n Hz off 915 MHz (crystal offset): FOFS=-30000
 [[ -n "${IRQPOLL:-}" ]] && FLAGS="${FLAGS:-} -DPUCK_IRQ_POLL=1"   # radio diagnostic: poll PayloadReady over SPI (bypasses the G0/DIO0 wire), log live RSSI peaks: IRQPOLL=1
 if [[ -n "${HOLD:-}" ]]; then   # rundown test: hold this color at full dimmer, ignore DMX: HOLD=255,0,0
   IFS=, read -r HR HG HB <<<"$HOLD"
