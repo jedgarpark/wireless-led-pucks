@@ -504,10 +504,12 @@ New QT Py RP2040 (role `carrier5`, still running Adafruit's factory test program
 - Lesson for carrier assembly: a radio module joint that passes SPI can still starve the PLL and receiver. A solid-red puck with the radio starting "OK" calls for an `IRQPOLL=1` check, then a reflow of the module (VIN/GND first).
 - Flashing note: the board was already in BOOTSEL, and Homebrew's `picotool` (2.3.0) segfaulted reading it. The Arduino core's `pqt-picotool` (what `flash.sh` uses) worked.
 
-### 2026-12-22: Pro - carrier board 3 (Jewel) solid red: radio module receives but can't decode
+### 2026-12-22: Pro - carrier board 3 (Jewel) solid red: radio receives but can't decode (fixed by a third reflow)
 
 Symptom: solid red (no frames) with the bridge sending and a 3W puck on the same zone working. Radio start "OK".
 - `IRQPOLL=1`: `OpMode 0x10 (RX)`, `ModeReady 1`, `PllLock 1`, version 0x23, 915 MHz set; RSSI peaks −64 dBm, but 0 interrupts, 0 packets found by polling, 0 CRC errors, `SyncMatch 0`. Unlike board 5 (2026-12-21), the radio does reach receive.
 - Reflowing the module: no change.
-- New test-only flags (`tools/flash.sh`, `PuckProtocol.h`): `RXBW=` (receive filter, Hz) and `FOFS=` (tune off 915 MHz, Hz). With the bridge a few cm away: RSSI −1 to −34 dBm, still nothing decoded at 250 or 500 kHz filter width, or at offsets 0, ±150 and ±300 kHz (±400 kHz covered). So not the antenna and not a crystal offset: **the module is faulty; replace the RFM69 breakout.** Board 3 is back on its normal Jewel build.
+- New test-only flags (`tools/flash.sh`, `PuckProtocol.h`): `RXBW=` (receive filter, Hz) and `FOFS=` (tune off 915 MHz, Hz). With the bridge a few cm away: RSSI −1 to −34 dBm, still nothing decoded at 250 or 500 kHz filter width, or at offsets 0, ±150 and ±300 kHz (±400 kHz covered). So not the antenna and not a crystal offset; at the time this looked like a faulty module.
+- **Correction, same day: fixed by another reflow.** After the user reflowed it again (this module's third reflow, counting the two at its 2026-12-16 bring-up), the same `IRQPOLL=1` build received 20 frames/s: 1,960 packets, 0 lost, 0 CRC errors, RSSI about −35 dBm, longest gap 51 ms, no radio re-inits. So it was a joint, not the module: an open or intermittent pin can still let the radio reach receive, lock and read RSSI while nothing is decoded. Lesson: a reflow that changes nothing isn't proof the module is dead; reflow again (or swap the module onto a good board) before replacing it.
+- Treat this module as suspect: three reflows suggest a marginal pad or a warped breakout. Watch it on long runs, flex/tap test it, and replace it if it drops again. The log also showed 29 of the 1,960 packets found by polling before the DIO0 interrupt handled them (no packets lost); compare with a known-good board before reading anything into it.
 
