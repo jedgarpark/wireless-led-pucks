@@ -126,6 +126,42 @@ LED_OUT_PADS = dict(ref="J4", value="LED OUT", lib="Connector_PinHeader_2.54mm",
                     labels=[("5V", 23.46, 28.7, 0.9), ("DO", 26.0, 28.7, 0.9), ("GND", 28.54, 28.7, 0.9),
                             ("LED OUT", 26.0, 32.6, 0.9)])
 
+
+# I: as H, but one pogo-clip row at the upper left, near the USB-C, in a straight row turned to run tangent to the
+# edge (a 1 x 6, 2.54 mm pogo clip such as Adafruit #5433 comes in from the edge, reach 25 mm): VBUS, D+, D- (on the
+# connector side of the ESD chip), GND, BOOT (the button side of R13, so the jig can force the bootloader) and RUN.
+# One clip powers a bare board, resets it, puts it in the bootloader, flashes it and reads its USB serial. SWD
+# (SWDIO, SWCLK, GND) stays as small SMD pads right beside the RP2040's SWD pins, for wired debugging only; TX/RX
+# dropped (USB serial replaces them). The INA260 row is split: VIN+ / VIN- beside JP1 (they carry the pack current
+# when it's cut), its logic pads (GND, 3V3, SDA, SCL) to the lower left, clear of the puck-number box.
+def tangent_row(n, phi_deg, r, pitch=2.54):
+    """n pad centers in a straight row tangent to the circle r at screen angle phi (y down), in order of increasing
+    phi, plus the KiCad orientation that turns a footprint's local +x along the row."""
+    f = math.radians(phi_deg)
+    cx, cy = r * math.cos(f), r * math.sin(f)
+    dx, dy = -math.sin(f), math.cos(f)
+    pts = [(round(cx + (k - (n - 1) / 2.0) * pitch * dx, 3), round(cy + (k - (n - 1) / 2.0) * pitch * dy, 3))
+           for k in range(n)]
+    return pts, (270.0 - phi_deg) % 360.0
+I_R = 44.6                    # pad centers: 3.9 mm in from the edge
+I_CLIP_PHI = 240.0
+_clip, I_CLIP_ROT = tangent_row(6, I_CLIP_PHI, I_R)
+I_MOVES = dict(H_MOVES)
+I_MOVES.update({"TP11": (12.6, -20.4, 0), "TP12": (14.8, -20.4, 0), "TP16": (17.0, -20.4, 0)})   # SWD, small SMD
+I_MOVES.update({"TP1": (-15.6, -31.0, 0), "TP2": (-15.6, -28.0, 0)})                  # VIN+ / VIN- beside JP1
+_ina, I_INA_ROT = tangent_row(4, 140.0, I_R)        # INA260 logic: lower left, clear of the puck-number box
+I_MOVES.update({ref: (x, y, I_INA_ROT) for ref, (x, y) in zip(("TP8", "TP7", "TP9", "TP10"), _ina)})
+_inward = (-math.cos(math.radians(140.0)) * 2.3, -math.sin(math.radians(140.0)) * 2.3)
+I_CLIP = [dict(ref="TP%d" % (18 + k), value=v, net=n, x=x, y=y, rot=I_CLIP_ROT)
+          for k, ((x, y), (v, n)) in enumerate(zip(_clip, [("VBUS", "VBUS"), ("D+", "/USB_DP_C"), ("D-", "/USB_DM_C"),
+                                                           ("GND", "GND"), ("BOOT", "/BOOT_R"), ("RUN", "/RUN")]))]
+I_SILK = {   # bottom-side INA labels: (text, old x) -> new (x, y)
+    ("VIN+", -27.9): (-15.6, -33.0), ("VIN-", -25.36): (-15.6, -26.0),
+    ("INA260: cut JP1 (top)", -21.5): (-15.6, -36.4),
+}
+I_SILK.update({(t, ox): (x + _inward[0], y + _inward[1]) for (t, ox), (x, y) in
+               zip((("SCL", -15.2), ("SDA", -17.74), ("3V3", -20.28), ("GND", -22.82)), _ina)})
+
 DESIGNS = {
     "A_grid_tight": dict(pts=grid(5, 4, 7.2, 7.4, yc=YM),
                          note="5 x 4 block at the tightest pitch (7.2 x 7.4 mm): most compact, nearest a single source"),
@@ -153,6 +189,17 @@ DESIGNS = {
                                    adds=[LED_OUT_PADS], same_row=set(H_SWAP),
                                    note="G with the RP2040 turned 90 deg (crystal beside XIN/XOUT), status LED at the "
                                         "USB-C mouth, SWD/UART/RUN as through-hole pads on 2.54 mm, farther from the radio"),
+    "I_rings_19_pogo_top": dict(pts=[(0.0, 0.0, 0, 1)] + ring(6, 8.6, yc=0.0, phase=-60) +
+                                    ring(12, 16.1, yc=0.0, phase=-75),
+                                moves=I_MOVES, ant_keepout=ANT_KEEPOUT_DOWN, remove={"TP13", "TP14", "TP15"},
+                                texts={"BOOT": (35.0, -7.6), "RESET": (35.0, 7.6),
+                                       "JEP Productions": (25.0, 23.6), "NeoPuck-i v0.1 2026": (25.0, 25.8)},
+                                adds=[LED_OUT_PADS], pads=I_CLIP, silk_moves=I_SILK,
+                                same_row={u["ref"] for u in I_CLIP} |
+                                         {"TP1", "TP2", "TP7", "TP8", "TP9", "TP10", "TP11", "TP12", "TP16"},
+                                note="H with one 1 x 6 pogo-clip row at the upper left, tangent to the edge (VBUS, "
+                                     "D+, D-, GND, BOOT, RUN), SWD as small SMD pads beside the RP2040, TX/RX "
+                                     "dropped, INA260 logic pads to the lower left, VIN+/VIN- beside JP1"),
     # (6 + 14 with no center pixel needs r 16.8: its outer ring reaches 20.5 mm from the center and always lands on
     #  one of the holder screw holes at (+/-20.5, 0), whichever way it's turned. Not kept.)
     "D_core_satellites": dict(pts=grid(4, 4, 7.3, 7.4, yc=YM) +
@@ -236,7 +283,7 @@ def build(name, spec):
     # Collect everything to take off first, then Delete: in KiCad 10's Python, listing board items again after a
     # Remove() returns untyped objects.
     gone = list(board.GetTracks())
-    gone += [fp for fp in board.GetFootprints() if fp.GetReference() in REMOVE]
+    gone += [fp for fp in board.GetFootprints() if fp.GetReference() in REMOVE | spec.get("remove", set())]
     zones = list(board.Zones())
     gone += [z for z in zones if z.GetZoneName() in ("LED_pad_keepout", "standoff_keepout")]
     for d in board.GetDrawings():          # the 3W LED's outline, heat pad and label (inside 36 x 26 mm); edge kept
@@ -299,6 +346,23 @@ def build(name, spec):
             t.SetTextSize(pcbnew.VECTOR2I(pcbnew.FromMM(size), pcbnew.FromMM(size)))
             t.SetTextThickness(pcbnew.FromMM(size * 0.15))
             board.Add(t)
+    for u in spec.get("pads", []):               # single through-hole pads in a turned row, labels like the swap's
+        fp = pcbnew.FootprintLoad(os.path.join(KICAD_FP, "TestPoint.pretty"), "TestPoint_THTPad_D2.0mm_Drill1.0mm")
+        fp.SetReference(u["ref"]); fp.SetValue(u["value"]); fp.SetPosition(V(u["x"], u["y"]))
+        fp.Reference().SetVisible(False)
+        fp.Value().SetLayer(pcbnew.F_SilkS); fp.Value().SetVisible(True)
+        up = spec["pads"].index(u) % 2 == 0
+        fp.Value().SetPos(fp.GetPosition() + pcbnew.VECTOR2I(0, pcbnew.FromMM(-2.0 if up else 2.0)))
+        fp.SetOrientationDegrees(u["rot"])
+        board.Add(fp)
+        net = board.FindNet(u["net"])
+        for p in fp.Pads():
+            p.SetNet(net)
+    for d in board.GetDrawings():                # bottom-side labels that follow moved parts, matched by text + old x
+        if hasattr(d, "GetText") and d.GetLayer() == pcbnew.B_SilkS:
+            for (text, ox), (nx, ny) in spec.get("silk_moves", {}).items():
+                if d.GetText() == text and abs(pcbnew.ToMM(d.GetPosition().x) - OX - ox) < 0.05:
+                    d.SetPosition(V(nx, ny))
     for fp in board.GetFootprints():
         mv = spec.get("moves", {}).get(fp.GetReference())
         if mv:
@@ -350,7 +414,8 @@ def build(name, spec):
             for poly in courtyard_polys(fp):
                 placed.append((fp.GetReference(), poly))
 
-    moved = set(spec.get("moves", {})) | {a["ref"] for a in spec.get("adds", [])}
+    moved = set(spec.get("moves", {})) | {a["ref"] for a in spec.get("adds", [])} | \
+            {u["ref"] for u in spec.get("pads", [])}
     moved_polys = [(r, p) for r, p in obstacles if r in moved]
     for i, (ref, poly) in enumerate(moved_polys):
         far = max(math.hypot(px, py) for px, py in poly)
