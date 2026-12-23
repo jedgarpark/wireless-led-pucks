@@ -514,6 +514,7 @@ Symptom: solid red (no frames) with the bridge sending and a 3W puck on the same
 - Treat this module as suspect: three reflows suggest a marginal pad or a warped breakout. Watch it on long runs, flex/tap test it, and replace it if it drops again. The log also showed 29 of the 1,960 packets found by polling before the DIO0 interrupt handled them (no packets lost); compare with a known-good board before reading anything into it.
 
 - Later the same day, after a 12-pixel ring was swapped onto it, the radio failed at start-up again: `radio init: FAIL (-16)` (RadioLib "SPI write failed": a register write doesn't read back), QT Py blinking magenta. Not firmware: the same 19-pixel build had been receiving minutes before. Most likely the same marginal joint, disturbed by handling. Next: check for stray solder or wire near the module, run with the ring unplugged, press on the module while powered; replace the breakout rather than reflow a fourth time.
+- **2026-12-23: came back by itself.** With nothing changed, the same 19-pixel build connected normally the next morning, and power cycling and pressing on the module couldn't make it fail. So the fault is intermittent: a marginal joint (or the module) that opens when the board is warm or handled. Still to try: run it warm (e.g. a stretch at full white), then power-cycle. **Board 3 is retired from show use** (bench and test duty only), whatever that shows.
 
 ### 2026-12-22: 19 pixels on Pro - carrier board 3 (Jewel + 12 RGBW ring): sag, low-level stepping, dithering
 
