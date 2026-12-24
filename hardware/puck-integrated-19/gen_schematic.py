@@ -293,9 +293,16 @@ PARTS = [
     passive("C2", "C", "100n", C_100N, "5V_LED", "GND", 256, 150),
     passive("R3", "R", "330", R_330, "LED_DI_RAW", "LED_DI", 256, 156),
 
-    # ======== LEDS: 19 x WS2812B-B/T 5050 (LCSC C2761795) in one chain, each with 100 nF 0402 (C1525) at its VDD.
+    # ======== LEDS: 19 x OPSCO SK6812-B-012 (LCSC C5380881, black body) in one chain, each with 100 nF 0402 (C1525) at VDD.
+    # Chosen 2026-12-23 because JLC's BOM tool accepts it for Economic PCBA. The XINGLIGHT XL-5050RGBC-WS2812B
+    # (C2843785) and the Worldsemi WS2812B-B/T-V6 (C55629353) both came up "Standard Only" there (JLC lists them MSL 5 /
+    # 5a), which moves the whole board to Standard; the WS2812B-B/T (C2761795) is discontinued. Datasheet in
+    # reference/SK6812-B-012_C5380881.pdf. Its pin NUMBERS differ (1 GND, 2 DIN, 3 VDD, 4 DOUT) but the corners match
+    # this footprint, top view: VDD top-left, DIN top-right, DOUT bottom-left, GND bottom-right at the cut corner. So the
+    # footprint pads keep the WS2812B numbering below. GRB 800 kHz, T0H 0.2-0.4 us, T1H 0.6-1.0 us, reset > 200 us,
+    # VIH 0.7 VDD, VDD 3.7-5.5 V, 12 mA per color, 5.4 x 5.0 mm over the leads.
     # Chain: LED1 (center) -> inner ring -> outer ring; LED19's DOUT goes to J4 for a second ring (two-sided orb).
-    *[("LED%d" % (k + 1), ("LED", "WS2812B"), "WS2812B-B/T", "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm", "C2761795",
+    *[("LED%d" % (k + 1), ("LED", "WS2812B"), "SK6812-B", "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm", "C5380881",
        {"1": "5V_LED", "3": "GND", "4": "LED_DI" if k == 0 else "LED_D%d" % k, "2": "LED_D%d" % (k + 1) if k < 18 else "LED_DOUT"},
        (24 + 20 * (k % 10), 226 + 26 * (k // 10), 0, None)) for k in range(19)],
     *[passive("C%d" % (101 + k), "C", "100n", "C1525", "5V_LED", "GND", 24 + 20 * (k % 10), 240 + 26 * (k // 10),
@@ -377,7 +384,7 @@ TITLES = [  # block titles (bold, 2.5 mm)
     ((246, 22), "USB-C"), ((40, 90), "MCU: RP2040 + 2 MB flash + 12 MHz"), ((172, 90), "DECOUPLING"),
     ((210, 90), "RADIO: RFM69HCW module"), ((210, 144), "LED DATA (3.3 V -> 5 V)"), ((280, 90), "USER"),
     ((278, 144), "TEST / PROGRAMMING PADS"), ((24, 188), "MOUNTING"),
-    ((10, 214), "LEDS: 19 x WS2812B-B/T 5050, center + 6 + 12, one chain"),
+    ((10, 214), "LEDS: 19 x SK6812 5050 (SK6812-B, WS2812B-compatible), center + 6 + 12, one chain"),
 ]
 
 NOTES = [  # (x, y) top-left in grid units, text (wrapped)

@@ -6,8 +6,12 @@ PCB quote), and the assembly files (upload with "PCB Assembly", top side):
   puck-integrated-19-jlc-bom.csv / -jlc-cpl.csv   every top-side part with an LCSC field (the radio and the
                                                   19 WS2812B included)
   puck-integrated-19-hand-fit.csv                 parts JLC doesn't place (AA holders, antenna wire, headers)
-HOLDERS=1 ./kpy fab.py also writes a quote variant in which JLC solders the three AA holders (through-hole, bottom):
-  puck-integrated-19-holders-jlc-bom.csv / -holders-jlc-cpl.csv / -holders-hand-fit.csv  (Gerbers unchanged)
+  puck-integrated-19-lcsc-cart.csv                the hand-fit parts that have an LCSC number (the AA holders),
+                                                  for BOARDS boards (default 5): upload to LCSC's BOM tool. JLC
+                                                  won't ship loose parts with an assembly order (customs), so the
+                                                  holders you solder yourself come as a separate LCSC order.
+and the variant in which JLC solders the three AA holders too (through-hole, bottom; Gerbers unchanged):
+  puck-integrated-19-holders-jlc-bom.csv / -holders-jlc-cpl.csv / -holders-hand-fit.csv
 Same layers, drill and CPL conventions as hardware/carrier/variant.py + jlc_bom.py.
 
 CPL: mm, X = page x, Y = -page y. Rotation = KiCad's (top side), plus ROT_FIX where JLC's library model has another
@@ -32,13 +36,18 @@ ACCEPTED_DRC = ("courtyards_overlap",     # test-pad rows at 2.54 mm (clip row, 
                 "lib_footprint_mismatch") # J4: its header outline moved off the silk on purpose (gen_board.py)
 ROT_FIX = {"U1": 180, "Q1": 180, "Q2": 180,   # as the carrier (SOT-23 / SOT-23-5, checked in JLC's preview 2026-12-06)
            # found in JLC's preview for this board 2026-12-16 ("rotate 90 clockwise" = -90 in JLC's CCW angles)
-           "U3": 270, "U4": 180, "U5": 270, "U6": 270, "U7": 270}
+           "U3": 270, "U4": 180, "U5": 270, "U6": 270, "U7": 270,
+           # Pixels: no fix for the SK6812-B (C5380881), confirmed in JLC's preview 2026-12-23. With the old 270 fix its "VDD"
+           # label one corner clockwise of the silk "1" (and its pin-1/GND triangle one corner clockwise of the GND pad),
+           # so 270 + 90 = 0. (The XL-5050RGBC-WS2812B C2843785 and WS2812B-B/T C2761795 models needed 270: put it back
+           # if the pixel changes again.)
+           }
 # Parts whose JLC model is centered on its pads, not on KiCad's footprint origin: the CPL gives the pads' bounding-box
 # center. J1 (HRO TYPE-C-31-M-12): KiCad's origin sits 1.5 mm toward the mouth, so JLC showed it hanging off the edge.
 PAD_CENTER = {"J1"}
-CHECK = ("LED1-LED19 (WS2812B-B/T, C2761795: pin 1 VDD at the marked corner) and C101-C119 (new parts); U2 and Y1 "
-         "(turned 90 degrees from the 3W board); every part that moved from the 3W board (radio, crystal group, "
-         "BOOT/RESET, status LED): the 3W board's ROT_FIX values are kept but not yet checked here")
+# Checked in JLC's preview 2026-12-23: LED1-LED19 (SK6812-B, no rotation fix), U2, U7, Y1, SW3/SW4, D3. Add any part
+# that moves or is new here until it has been looked at.
+CHECK = ""
 HAND = {  # not placed by JLC: what goes there
     "BT1": "AA holder (MYOUNG BH-AA-A5BJ012, LCSC C5290180, or Keystone 2460), hand-soldered on the bottom",
     "BT2": "AA holder, as BT1", "BT3": "AA holder, as BT1",
@@ -132,16 +141,30 @@ def assembly_files(pcb_out, holders=False):
         w = csv.writer(f)
         w.writerow(["Designator", "Value", "Part / note", "LCSC (order loose)"])
         w.writerows(hand)
+    if not holders:
+        boards = int(os.environ.get("BOARDS", "5"))
+        cart = {}
+        for ref, val, note, lcsc in hand:
+            if lcsc:
+                cart.setdefault(lcsc, []).append(ref)
+        with open(os.path.join(OUT, BASE + "-lcsc-cart.csv"), "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["Quantity", "LCSC Part Number", "Designator", "Comment"])
+            for lcsc, refs in sorted(cart.items()):
+                w.writerow([len(refs) * boards, lcsc, ",".join(refs), f"{len(refs)} per board x {boards} boards"])
+        print(f"  LCSC cart (hand-soldered parts, {boards} boards): "
+              f"{', '.join(f'{len(r) * boards} x {l}' for l, r in sorted(cart.items())) or 'none'}")
     sides = "top + through-hole AA holders on the bottom" if holders else "one-sided, top"
     print(f"JLC{tag} ({sides}): {len(place)} placements in {len(groups)} BOM lines; hand-fit: "
           f"{', '.join(r[0] for r in hand)}")
-    print(f"  check in JLC's placement preview: {CHECK}")
+    if CHECK:
+        print(f"  check in JLC's placement preview: {CHECK}")
 
 
 if __name__ == "__main__":
     pcb_out, ok = board_files()
     assembly_files(pcb_out)
-    if os.environ.get("HOLDERS") == "1":
-        assembly_files(pcb_out, holders=True)
-        print("  holders variant: BT1-BT3 checked in JLC's preview 2026-12-16 (pin 1 = + = peg end, centered)")
+    assembly_files(pcb_out, holders=True)
+    print("  holders variant: BT1-BT3 sit where they did on the 3W board, checked in JLC's preview 2026-12-16 "
+          "(pin 1 = + = peg end, centered)")
     raise SystemExit(0 if ok else 1)
