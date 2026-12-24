@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "puck-integrated")(type "KiCad")(uri "${KIPRJMOD}/puck-integrated.pretty")(options "")(descr "Integrated puck custom footprints"))
+)
